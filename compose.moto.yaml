@@ -1,0 +1,9 @@
+# Use Moto (https://github.com/getmoto/moto) instead of Floci:
+#   docker compose -f compose.yaml -f compose.moto.yaml up --build
+# Moto lags behind some newer AWS APIs. For example it drops the tags that Terraform's AWS
+# provider (v6) sends when it creates an S3 bucket, so the "first-resource" lab cannot pass.
+services:
+  cloudmock:
+    image: motoserver/moto:latest
+    environment:
+      MOTO_PORT: "4566"

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "macros.html" import meter %}
+{% block title %}Exam result · {{ course.short_title }}{% endblock %}
+{% block crumbs %}<a href="/courses/{{ course.id }}">{{ course.short_title }}</a>{{ icon('chevron-right') }}<a href="/courses/{{ course.id }}/exam">Practice exam</a>{{ icon('chevron-right') }}<span>Result</span>{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <div class="score-hero">
+    <div class="score">{{ attempt.score|round|int }}%</div>
+    <div>
+      {% if attempt.passed %}<div class="status good" style="font-size:1.1rem">{{ icon('check-circle', 'lg') }}Passed</div>
+      {% else %}<div class="status critical" style="font-size:1.1rem">{{ icon('x-circle', 'lg') }}Not passed yet</div>{% endif %}
+      <div class="muted small">{{ attempt.correct }} of {{ attempt.question_ids|length }} correct · pass mark {{ attempt.passing_score }}% · {{ minutes }} min · {{ attempt.started_at|datetime(tz) }}</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="row wrap">
+      <form method="post" action="/courses/{{ course.id }}/exam"><button class="btn primary" type="submit">{{ icon('refresh', 'sm') }}New attempt</button></form>
+      <a class="btn" href="/review?course={{ course.id }}">{{ icon('repeat', 'sm') }}Review mistakes</a>
+    </div>
+  </div>
+  {% if attempt.domain_results %}
+  <h3 style="margin-top:24px">By domain</h3>
+  <div class="meter-list">
+    {% for key, d in attempt.domain_results.items() %}
+    {% set pct = 100 * d.correct / d.total if d.total else 0 %}
+    <span class="name" title="{{ d.title }}">{{ d.title }}</span>{{ meter(pct, d.title) }}<span class="fig">{{ d.correct }}/{{ d.total }}</span>
+    {% endfor %}
+  </div>
+  <p class="tiny muted" style="margin:10px 0 0">Every answer was added to your spaced-repetition schedule: missed questions come back first.</p>
+  {% endif %}
+</div></div>
+
+<h2 style="margin-top:28px">Answers</h2>
+{% for q in questions %}
+<div class="qblock">
+  <div class="qhead">
+    {% if q.is_correct %}<span class="status good">{{ icon('check-circle') }}Correct</span>{% elif q.answer %}<span class="status critical">{{ icon('x-circle') }}Incorrect</span>{% else %}<span class="status warning">{{ icon('alert') }}Not answered</span>{% endif %}
+    <span>· Question {{ loop.index }}</span>{% if q.domain %}<span>· {{ q.domain }}</span>{% endif %}{% if q.flagged %}<span class="badge warning">{{ icon('flag') }}flagged</span>{% endif %}
+  </div>
+  <div class="prompt">{{ q.prompt_html|safe }}</div>
+  <div class="choices">
+    {% for c in q.choices %}
+    {% set chosen = c.index in q.answer %}{% set right = c.index in q.solution %}
+    <div class="choice {{ 'correct' if right else ('wrong' if chosen else '') }}" style="cursor:default">
+      <span class="key">{{ 'ABCDEFGHIJ'[loop.index0] }}</span>
+      <span class="text" style="flex:1">{{ c.html|safe }}{% if q.why.get(c.index) %}<span class="why" style="display:block">{{ q.why[c.index]|safe }}</span>{% endif %}</span>
+      {% if right %}<span class="mark status good" title="Correct answer">{{ icon('check') }}</span>{% elif chosen %}<span class="mark status critical" title="Your answer">{{ icon('x') }}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% if q.explanation_html %}<div class="feedback">{{ q.explanation_html|safe }}</div>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}
+{% block scripts %}
+{% if reward %}<script>document.addEventListener("DOMContentLoaded", function () { CL.reward({{ reward|tojson }}); });</script>{% endif %}
+{% endblock %}

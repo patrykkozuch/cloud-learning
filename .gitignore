@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Local data (SQLite DB, lab workspaces)
+.data/
+
+# Frontend libraries downloaded by `cloudlearn fetch-assets`
+src/cloudlearn/web/static/vendor/
+
+# Environment
+.env
+
+# Terraform artefacts inside course folders (labs are copied into workspaces)
+.terraform/
+*.tfstate
+*.tfstate.backup
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CloudLearn{% endblock %} · CloudLearn</title>
+  <link rel="icon" href="{{ static_url('img/logo.svg') }}" type="image/svg+xml">
+  <script>(function () { var t = localStorage.getItem("cl-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; })();</script>
+  <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+  <link rel="stylesheet" href="/assets/pygments.css">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block body %}
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/"><span class="brand-mark">{{ icon('cloud') }}</span>CloudLearn</a>
+    <nav class="nav" aria-label="Main">
+      <a href="/" class="{{ 'active' if path == '/' }}">{{ icon('home') }}Dashboard</a>
+      {% set queue = chrome.due + chrome.new_today %}
+      <a href="/review" class="{{ 'active' if path.startswith('/review') }}">{{ icon('repeat') }}Review{% if queue %}<span class="count" id="nav-due">{{ queue }}</span>{% endif %}</a>
+      <a href="/courses" class="{{ 'active' if path == '/courses' }}">{{ icon('layers') }}Courses</a>
+      <a href="/labs" class="{{ 'active' if path.startswith('/labs') }}">{{ icon('flask') }}Labs</a>
+      <a href="/stats" class="{{ 'active' if path.startswith('/stats') }}">{{ icon('chart') }}Progress</a>
+      <a href="/achievements" class="{{ 'active' if path.startswith('/achievements') }}">{{ icon('trophy') }}Achievements</a>
+      <a href="/notes" class="{{ 'active' if path.startswith('/notes') }}">{{ icon('notebook') }}Notes</a>
+      <a href="/settings" class="{{ 'active' if path.startswith('/settings') }}">{{ icon('sliders') }}Settings</a>
+    </nav>
+    {% if nav_courses %}
+    <div class="nav-section">Courses</div>
+    <nav class="nav" aria-label="Courses">
+      {% for c in nav_courses %}
+      <a class="course-link {{ 'active' if path.startswith('/courses/' ~ c.id) }}" href="/courses/{{ c.id }}"><span class="dot" style="background: {{ c.meta.color }}"></span>{{ c.short_title }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    <div class="sidebar-foot">CloudLearn {{ version }}{% if content_errors %} · <a href="/settings#content">{{ content_errors }} content issue{{ 's' if content_errors != 1 }}</a>{% endif %}</div>
+  </aside>
+  <div class="app-main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" type="button" aria-label="Menu" onclick="document.getElementById('sidebar').classList.toggle('open')">{{ icon('menu') }}</button>
+      <div class="crumbs">{% block crumbs %}{% endblock %}</div>
+      <div class="topbar-right">
+        {% set s = chrome.streak %}
+        <a id="chrome-streak" class="chip streak{{ ' cold' if not s.active_today }}{{ ' at-risk' if s.at_risk }}" href="/stats"
+           title="{% if s.active_today %}You studied today. {% elif s.at_risk %}Study today to keep your streak. {% endif %}Longest streak: {{ s.longest }} days. Streak freezes: {{ s.freezes }}.">
+          {{ icon('flame') }}<span class="v">{{ s.current }}</span><span class="sr-only"> day streak</span>
+        </a>
+        {% set goal_pct = [100, (100 * chrome.daily_xp / chrome.daily_goal)|round|int]|min %}
+        <div id="chrome-goal" class="goal-mini{{ ' done' if chrome.daily_xp >= chrome.daily_goal }}" title="Daily goal: {{ chrome.daily_goal }} XP">
+          <div class="track" role="progressbar" aria-label="Daily goal" aria-valuenow="{{ goal_pct }}" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width: {{ goal_pct }}%"></div></div>
+          <span class="v num">{{ chrome.daily_xp }}/{{ chrome.daily_goal }} XP</span>
+        </div>
+        <a id="chrome-level" class="chip level" href="/achievements" title="{{ chrome.level.title }} · {{ chrome.total_xp|num }} XP total · {{ chrome.level.xp_for_next - chrome.level.xp_into_level }} XP to the next level">
+          {{ icon('zap') }}<span class="v">Level {{ chrome.level.level }}</span>
+        </a>
+        <button class="icon-btn" type="button" x-data="themeToggle" @click="cycle()" :title="'Theme: ' + mode" aria-label="Change theme">
+          <span x-show="mode === 'system'">{{ icon('monitor') }}</span>
+          <span x-show="mode === 'light'" x-cloak>{{ icon('sun') }}</span>
+          <span x-show="mode === 'dark'" x-cloak>{{ icon('moon') }}</span>
+        </button>
+      </div>
+    </header>
+    {% if not assets_ok %}
+    <div class="content" style="padding-bottom:0"><div class="banner warning">{{ icon('alert') }}<div><strong>Front-end assets are missing.</strong> Run <code>uv run cloudlearn fetch-assets</code> (the Docker image includes them) and reload.</div></div></div>
+    {% endif %}
+    <main class="content {% block content_class %}{% endblock %}" id="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script>window.CL_ICONS = {{ icons_json }}; window.CL_TZ_AUTO = {{ (not prefs.timezone)|tojson }};</script>
+<script src="{{ static_url('js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+<script defer src="{{ static_url('vendor/alpine/alpine.min.js') }}"></script>
+</body>
+</html>

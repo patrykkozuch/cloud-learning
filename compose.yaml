@@ -1,0 +1,100 @@
+# CloudLearn: web app + lab runner + local AWS emulator.
+#
+#   docker compose up --build        then open http://localhost:8000
+#
+# Other emulators: add an override file, e.g.
+#   docker compose -f compose.yaml -f compose.moto.yaml up --build
+# Settings can go in a .env file next to this one (see .env.example).
+
+name: cloudlearn
+
+x-runner-secret: &runner-secret
+  CLOUDLEARN_RUNNER_TOKEN_FILE: /secrets/runner-token
+
+services:
+  app:
+    build:
+      context: .
+      target: app
+    image: cloudlearn-app
+    ports:
+      # Only reachable from this computer. To use it from other devices, change the address
+      # and add their host name to CLOUDLEARN_ALLOWED_HOSTS.
+      - "127.0.0.1:${CLOUDLEARN_PORT:-8000}:8000"
+    environment:
+      <<: *runner-secret
+      CLOUDLEARN_RUNNER_URL: http://runner:8001
+      CLOUDLEARN_CLOUD_ENDPOINT: http://cloudmock:4566
+      CLOUDLEARN_ALLOWED_HOSTS: ${CLOUDLEARN_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      CLOUDLEARN_TIMEZONE: ${CLOUDLEARN_TIMEZONE:-}
+      CLOUDLEARN_CHECK_TIMEOUT: ${CLOUDLEARN_CHECK_TIMEOUT:-180}
+    volumes:
+      - app-data:/data
+      - runner-secret:/secrets:ro
+      # Edit courses on the host: the app reloads them automatically.
+      - ./courses:/courses:ro
+    depends_on:
+      - runner
+    restart: unless-stopped
+
+  runner:
+    build:
+      context: .
+      target: runner
+    image: cloudlearn-runner
+    # No published port: only the app talks to the runner.
+    environment:
+      <<: *runner-secret
+      CLOUDLEARN_CLOUD_ENDPOINT: http://cloudmock:4566
+      # What lab terminals and checks use; set here too for `docker compose exec runner bash`.
+      AWS_ENDPOINT_URL: http://cloudmock:4566
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1
+    volumes:
+      - workspaces:/workspaces
+      - terraform-plugins:/cache/terraform-plugins
+      - runner-secret:/secrets
+      # Same path as in the app: lab checks and starter files are found by path.
+      - ./courses:/courses:ro
+    init: true
+    depends_on:
+      - cloudmock
+    restart: unless-stopped
+
+  cloudmock:
+    image: floci/floci:2.6.0
+    environment:
+      # The host name AWS returns in URLs (queue URLs, ...), as the other containers see it.
+      FLOCI_HOSTNAME: cloudmock
+      # Keep emulated resources across restarts, in step with the Terraform state in your
+      # workspaces. "memory" forgets everything when the container stops.
+      FLOCI_STORAGE_MODE: hybrid
+      # Without the Docker socket (see below) Floci checks for Docker every few seconds; this
+      # keeps those checks out of the log.
+      QUARKUS_LOG_CATEGORY__ORG_APACHE_HC__LEVEL: WARN
+    volumes:
+      - cloudmock-data:/app/data
+      # Lambda, EC2, RDS, ECS and a few other services run real containers and need Docker.
+      # Mounting the socket gives the emulator full control of Docker on this computer, so
+      # only enable it when a lab needs those services:
+      # - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      # Optional: lets tools on this computer use the emulator too (aws --endpoint-url ...).
+      - "127.0.0.1:${CLOUDLEARN_CLOUD_PORT:-4566}:4566"
+    networks:
+      default:
+        aliases:
+          # The AWS SDKs prefix some endpoints with the account id (S3 Control, used by
+          # Terraform's S3 resources): 000000000000 for Floci and LocalStack, 123456789012 for Moto.
+          - 000000000000.cloudmock
+          - 123456789012.cloudmock
+    restart: unless-stopped
+
+volumes:
+  app-data:          # progress database (back it up with Settings -> Export)
+  workspaces:        # your lab files
+  terraform-plugins: # downloaded Terraform providers, shared by all labs
+  runner-secret:     # random secret the runner creates for the app
+  cloudmock-data:    # resources in the AWS emulator

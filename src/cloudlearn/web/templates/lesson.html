@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% from "learn_macros.html" import question_ui, feedback_ui, confidence_buttons %}
+{% block title %}{{ lesson.title }}{% endblock %}
+{% block crumbs %}<a href="/courses/{{ course.id }}">{{ course.short_title }}</a>{{ icon('chevron-right') }}<span>{{ module.title }}</span>{% endblock %}
+{% block content %}
+<div class="lesson-layout" x-data="lessonPage(CL_LESSON)">
+  <article style="min-width:0">
+    <header class="lesson-head">
+      <div class="eyebrow">
+        <span>Lesson {{ position }} of {{ course.lessons|length }}</span>
+        {% if lesson.meta.minutes %}<span>· {{ icon('clock', 'sm') }} {{ lesson.meta.minutes }} min</span>{% endif %}
+        {% if domain %}<span class="badge accent">{{ domain.title }}</span>{% endif %}
+        <span class="badge good" x-show="done.completed" x-cloak>{{ icon('check') }}Completed</span>
+      </div>
+      <h1>{{ lesson.title }}</h1>
+      {% if lesson.meta.objectives %}
+      <div class="objectives"><h3>You will be able to</h3><ul>{% for o in lesson.meta.objectives %}<li>{{ o|markdown(inline=True) }}</li>{% endfor %}</ul></div>
+      {% endif %}
+    </header>
+
+    {# ---------------------------------------------------------------- warm-up (pretest) #}
+    <template x-if="phase === 'pretest'">
+      <section class="step-card">
+        <h2><span class="step-icon">{{ icon('sparkles') }}</span>Warm-up: take a guess</h2>
+        <p class="muted">Before reading, answer {{ page.pretest|length }} question{{ 's' if page.pretest|length != 1 }} about this lesson. Wrong guesses are expected — trying first makes the answers stick when you meet them below.</p>
+        <template x-for="q in cfg.pretest" :key="q.id">
+          <div class="qblock" x-data="question(q, pre, {})">{{ question_ui() }}</div>
+        </template>
+        <template x-if="!pre.results">
+          <div class="row wrap"><button class="btn primary" @click="submitTest('pretest', $event)" :disabled="pre.busy">Check my guesses</button><button class="btn ghost" @click="phase = 'lesson'">Skip</button></div>
+        </template>
+        <template x-if="pre.results">
+          <div class="row wrap">
+            <span class="badge accent" x-text="pre.correct + ' of ' + pre.total + ' right'"></span>
+            <span class="small muted">Keep an eye out for these in the lesson — they come back at the end.</span>
+            <button class="btn primary" @click="startLesson()">Start the lesson {{ icon('arrow-right', 'sm') }}</button>
+          </div>
+        </template>
+      </section>
+    </template>
+
+    <div class="gate" :class="{ locked: phase === 'pretest' }">
+      <div class="prose" id="lesson-body">{{ html|safe }}</div>
+    </div>
+
+    {# ---------------------------------------------------------------- after the lesson #}
+    <div x-show="phase === 'lesson'">
+      {% if page.recallEnabled %}
+      <section class="step-card">
+        <h2><span class="step-icon">{{ icon('brain') }}</span>Recall: what do you remember?</h2>
+        <template x-if="!recall.submitted">
+          <div>
+            <p class="muted">Without scrolling up, jot down the main ideas of this lesson. Retrieving them now is one of the most effective ways to remember them later.</p>
+            <textarea x-model="recall.text" placeholder="Key ideas, terms, how things fit together…" aria-label="What you remember"></textarea>
+            <div class="row" style="margin-top:10px"><button class="btn primary" @click="submitRecall($event)" :disabled="!recall.text.trim() || recall.busy">Compare with the key points</button></div>
+          </div>
+        </template>
+        <template x-if="recall.submitted">
+          <div>
+            <div class="grid cols-2">
+              <div><div class="small muted" style="margin-bottom:4px">You wrote</div><div class="feedback" style="margin:0; white-space:pre-wrap" x-text="recall.text"></div></div>
+              <div><div class="small muted" style="margin-bottom:4px">Key points</div>
+                <div class="feedback" style="margin:0"><template x-if="recall.keyPoints.length"><ul style="margin:0; padding-left:18px"><template x-for="k in recall.keyPoints"><li x-html="k"></li></template></ul></template>
+                <template x-if="!recall.keyPoints.length"><span class="small muted">This lesson lists no key points — compare with the headings above.</span></template></div></div>
+            </div>
+            <div class="row wrap" style="margin-top:12px">
+              <span class="small muted">How much did you recall?</span>
+              <template x-for="opt in [[1, 'Nearly all'], [0.75, 'Most'], [0.5, 'Some'], [0.25, 'Little']]">
+                <button class="btn sm" :class="recall.score === opt[0] ? 'primary' : ''" @click="rateRecall(opt[0])" x-text="opt[1]"></button>
+              </template>
+            </div>
+          </div>
+        </template>
+      </section>
+      {% endif %}
+
+      {% if page.posttest %}
+      <section class="step-card">
+        <h2><span class="step-icon">{{ icon('target') }}</span>Check yourself</h2>
+        <p class="muted">The warm-up questions again{{ ', now that you have read the lesson' }}.</p>
+        <template x-for="q in cfg.posttest" :key="q.id">
+          <div class="qblock" x-data="question(q, post, {})">{{ question_ui() }}{{ feedback_ui() }}</div>
+        </template>
+        <template x-if="!post.results"><button class="btn primary" @click="submitTest('posttest', $event)" :disabled="post.busy">Check answers</button></template>
+        <template x-if="post.results">
+          <div class="row wrap">
+            <span class="badge" :class="post.correct === post.total ? 'good' : 'accent'" x-text="post.correct + ' of ' + post.total + ' right'"></span>
+            <template x-if="cfg.pretestScore"><span class="small muted" x-text="'Warm-up: ' + cfg.pretestScore[0] + ' of ' + cfg.pretestScore[1] + (post.correct > cfg.pretestScore[0] ? ' — that is real progress.' : '')"></span></template>
+          </div>
+        </template>
+      </section>
+      {% endif %}
+
+      <section class="step-card xp">
+        <h2><span class="step-icon">{{ icon('check-circle') }}</span><span x-text="done.completed ? 'Lesson completed' : 'Finish the lesson'"></span></h2>
+        <template x-if="!done.completed">
+          <div>
+            <p class="muted">Completing the lesson adds its questions and cards to your spaced-repetition reviews{% if lesson.item_ids %} ({{ lesson.item_ids|length }} item{{ 's' if lesson.item_ids|length != 1 }}){% endif %}.</p>
+            <button class="btn good lg" @click="complete($event)" :disabled="done.busy">{{ icon('check') }}Complete lesson</button>
+          </div>
+        </template>
+        <template x-if="done.completed">
+          <div>
+            <p class="muted" x-text="done.result ? (done.result.added ? done.result.added + ' new item' + (done.result.added === 1 ? ' was' : 's were') + ' added to your reviews. The scheduler brings them back just before you would forget.' : 'Your reviews are up to date.') : 'This lesson’s items are in your reviews.'"></p>
+            <div class="row wrap">
+              {% if page.nextUrl %}<a class="btn primary" href="{{ page.nextUrl }}">Next: {{ upcoming.title|truncate(40) }} {{ icon('arrow-right', 'sm') }}</a>{% endif %}
+              {% for lab in labs %}<a class="btn" href="/courses/{{ course.id }}/labs/{{ lab.id }}">{{ icon('flask', 'sm') }}Lab: {{ lab.title|truncate(36) }}</a>{% endfor %}
+              <a class="btn ghost" href="/courses/{{ course.id }}">Back to the course</a>
+            </div>
+          </div>
+        </template>
+      </section>
+    </div>
+
+    <nav class="lesson-nav">
+      {% if previous_url %}<a href="{{ previous_url }}"><div class="dir">Previous</div>{{ previous.title }}</a>{% else %}<span></span>{% endif %}
+      {% if page.nextUrl %}<a class="next" href="{{ page.nextUrl }}"><div class="dir">Next</div>{{ upcoming.title }}</a>{% endif %}
+    </nav>
+  </article>
+
+  <aside class="toc" aria-label="On this page">
+    {% if toc %}
+    <h4>On this page</h4>
+    {% for anchor, title in toc %}<a href="#{{ anchor }}" data-toc="{{ anchor }}">{{ title }}</a>{% endfor %}
+    {% endif %}
+    {% if labs %}
+    <h4 style="margin-top:20px">Practise it</h4>
+    {% for lab in labs %}<a href="/courses/{{ course.id }}/labs/{{ lab.id }}">{{ icon('flask', 'sm') }} {{ lab.title }}</a>{% endfor %}
+    {% endif %}
+  </aside>
+</div>
+
+{# Templates for interactive blocks inside the lesson body (hydrated by learn.js). #}
+<template id="tpl-question">
+  <div class="qhead">{{ icon('help') }}Question</div>
+  {{ question_ui() }}
+  <template x-if="!result">
+    <div>{{ confidence_buttons('check', 'canSubmit', 'opts.confidence') }}</div>
+  </template>
+  {{ feedback_ui() }}
+</template>
+<template id="tpl-card">
+  <div class="qhead">{{ icon('layers') }}Flashcard</div>
+  <div class="prompt" x-html="q.front_html"></div>
+  <template x-if="!flipped"><button class="btn sm" style="margin-top:12px" @click="flipped = true">{{ icon('eye', 'sm') }}Show answer</button></template>
+  <template x-if="flipped"><div class="flashcard"><div class="back" x-html="q.back_html"></div></div></template>
+</template>
+<template id="tpl-reflect">
+  <div class="qhead">{{ icon('pen') }}Explain it in your own words</div>
+  <div class="prompt" x-html="b.prompt_html"></div>
+  <textarea style="margin-top:12px" x-model="text" placeholder="A few sentences are enough…" aria-label="Your explanation"></textarea>
+  <div class="row" style="margin-top:10px">
+    <button class="btn primary sm" @click="save($event)" :disabled="!text.trim() || busy" x-text="answer || savedOnce ? 'Update' : 'Save and compare'"></button>
+    <span class="small muted" x-show="savedOnce" x-cloak>{{ icon('check', 'sm') }} Saved to your notes</span>
+  </div>
+  <template x-if="answer"><div class="feedback"><div class="verdict">{{ icon('lightbulb') }}A model answer to compare with</div><div x-html="answer"></div></div></template>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>window.CL_LESSON = {{ page|tojson }}; window.CL_PREFS = { confidence: {{ prefs.confidence_enabled|tojson }} };</script>
+<script src="{{ static_url('js/learn.js') }}"></script>
+{% endblock %}

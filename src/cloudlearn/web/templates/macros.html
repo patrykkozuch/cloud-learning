@@ -1,0 +1,47 @@
+{% macro meter(value, label=None, cls="") -%}
+<div class="meter {{ cls }}" role="progressbar" aria-valuenow="{{ value|round|int if value is not none else 0 }}" aria-valuemin="0" aria-valuemax="100"{% if label %} aria-label="{{ label }}"{% endif %}><span style="width: {{ [100, value or 0]|min }}%"></span></div>
+{%- endmacro %}
+
+{% macro lesson_state(status) -%}
+<span class="lesson-state {{ status }}" title="{{ {'done': 'Completed', 'started': 'In progress', 'new': 'Not started'}[status] }}">{% if status == 'done' %}{{ icon('check') }}{% endif %}</span>
+{%- endmacro %}
+
+{% macro difficulty(level) -%}
+{% set cls = {'beginner': 'good', 'intermediate': 'accent', 'advanced': 'xp'}.get(level, '') %}
+<span class="badge {{ cls }} difficulty">{{ level }}</span>
+{%- endmacro %}
+
+{% macro lab_mode(mode) -%}
+{% set text = {'guided': 'Guided', 'faded': 'Partly guided', 'challenge': 'Challenge'}.get(mode, mode) %}
+<span class="badge" title="{{ {'guided': 'A worked example with gaps to fill', 'faded': 'Fewer instructions: you design part of it', 'challenge': 'Only requirements: build it yourself'}.get(mode, '') }}">{{ text }}</span>
+{%- endmacro %}
+
+{% macro lab_status(row) -%}
+{% if row and row.completed_at %}<span class="status good">{{ icon('check-circle') }}Completed</span>
+{% elif row %}<span class="status neutral">{{ icon('clock') }}In progress</span>
+{% else %}<span class="status neutral">{{ icon('circle') }}Not started</span>{% endif %}
+{%- endmacro %}
+
+{% macro heatmap_grid(columns, today) -%}
+<div class="heatmap" data-heatmap>
+  <div class="days" aria-hidden="true"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>
+  <div class="weeks" role="grid" aria-label="Daily XP for the last {{ columns|length }} weeks">
+    {% for week in columns %}
+    {% set first = week[0].date %}
+    <div class="week" role="row">
+      <div class="month" aria-hidden="true">{% if loop.first or first[8:10]|int <= 7 %}{{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][first[5:7]|int - 1] }}{% endif %}</div>
+      {% for day in week %}
+      <div class="cell{{ ' future' if day.future }}{{ ' today' if day.date == today.isoformat() }}" role="gridcell" data-level="{{ day.level }}"
+           {% if not day.future %}tabindex="-1" data-date="{{ day.date }}" data-xp="{{ day.xp }}" aria-label="{{ day.date }}: {{ day.xp }} XP"{% endif %}></div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+<div class="row between" style="margin-top:8px">
+  <span class="tiny muted">Shade is XP earned that day, relative to your daily goal.</span>
+  <div class="scale-legend" aria-hidden="true">Less
+    <span class="cell" style="background: var(--heat-0)"></span><span class="cell" style="background: var(--heat-1)"></span><span class="cell" style="background: var(--heat-2)"></span><span class="cell" style="background: var(--heat-3)"></span><span class="cell" style="background: var(--heat-4)"></span>
+  More</div>
+</div>
+{%- endmacro %}

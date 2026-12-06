@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "macros.html" import meter, heatmap_grid %}
+{% block title %}Progress{% endblock %}
+{% block crumbs %}<span>Progress</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Progress</h1><p>How much you study, how well you remember, and what is coming up.</p></div></div>
+
+<div class="tiles" style="margin-bottom:18px">
+  <div class="tile"><div class="label">{{ icon('zap', 'sm') }}Total XP</div><div class="value">{{ chrome.total_xp|num }}</div><div class="delta">Level {{ chrome.level.level }} · {{ chrome.level.title }}</div></div>
+  <div class="tile"><div class="label">{{ icon('flame', 'sm') }}Streak</div><div class="value">{{ streak.current }} <small>day{{ 's' if streak.current != 1 }}</small></div><div class="delta">Longest {{ streak.longest }} · {{ streak.freezes }} freeze{{ 's' if streak.freezes != 1 }} banked</div></div>
+  <div class="tile" title="Share of correct answers in reviews over the last 30 days. Around 90% means the scheduler is working as intended.">
+    <div class="label">{{ icon('brain', 'sm') }}Retention · 30 d</div><div class="value">{{ retention|pct }}</div><div class="delta">Target {{ (prefs.desired_retention * 100)|round|int }}%</div></div>
+  <div class="tile"><div class="label">{{ icon('repeat', 'sm') }}Answers</div><div class="value">{{ totals.answers|num }}</div><div class="delta">{{ totals.reviews|num }} scheduled reviews</div></div>
+  <div class="tile"><div class="label">{{ icon('layers', 'sm') }}Items learning</div><div class="value">{{ totals.items_learning|num }}</div></div>
+  <div class="tile"><div class="label">{{ icon('clock', 'sm') }}Time answering</div><div class="value">{% if totals.minutes >= 60 %}{{ totals.minutes // 60 }}<small>h</small> {{ totals.minutes % 60 }}<small>m</small>{% else %}{{ totals.minutes }} <small>min</small>{% endif %}</div></div>
+</div>
+
+<div class="card chart-card" style="margin-bottom:18px">
+  <div class="card-head"><h2>Activity — XP per day</h2></div>
+  <div class="card-body">{{ heatmap_grid(heatmap, today) }}</div>
+</div>
+
+{% set day_names = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}
+<div class="grid cols-2">
+  <div class="card chart-card" x-data="{ table: false }">
+    <div class="card-head"><h2>Answers per day — last 30 days</h2><button class="btn ghost sm table-toggle" @click="table = !table" x-text="table ? 'Chart' : 'Table'" :aria-pressed="table.toString()"></button></div>
+    <div class="card-body">
+      <div x-show="!table" class="chart" data-bar-chart="per-day" role="img" aria-label="Column chart of answers per day over the last 30 days"></div>
+      <div x-show="table" x-cloak style="max-height:260px; overflow:auto">
+        <table class="table"><thead><tr><th>Date</th><th class="num">Answers</th><th class="num">Correct</th></tr></thead>
+        <tbody>{% for d in per_day|reverse %}<tr><td>{{ d.date|date }}</td><td class="num">{{ d.total }}</td><td class="num">{{ d.correct }}</td></tr>{% endfor %}</tbody></table>
+      </div>
+    </div>
+  </div>
+  <div class="card chart-card" x-data="{ table: false }">
+    <div class="card-head"><h2>Reviews due — next 14 days</h2><button class="btn ghost sm table-toggle" @click="table = !table" x-text="table ? 'Chart' : 'Table'" :aria-pressed="table.toString()"></button></div>
+    <div class="card-body">
+      <div x-show="!table" class="chart" data-bar-chart="forecast" role="img" aria-label="Column chart of reviews due per day over the next 14 days"></div>
+      <div x-show="table" x-cloak style="max-height:260px; overflow:auto">
+        <table class="table"><thead><tr><th>Date</th><th class="num">Due</th></tr></thead>
+        <tbody>{% for d in forecast %}<tr><td>{{ d.date|date }}</td><td class="num">{{ d.count }}</td></tr>{% endfor %}</tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid cols-2 top" style="margin-top:18px">
+  <div class="card">
+    <div class="card-head"><h2>Confidence calibration</h2></div>
+    <div class="card-body">
+      <div class="tiles">
+        <div class="tile"><div class="label">{{ icon('check', 'sm') }}Correct when “sure”</div><div class="value">{{ calibration.sure.accuracy|pct }}</div><div class="delta">{{ calibration.sure.total }} answers</div></div>
+        <div class="tile"><div class="label">{{ icon('help', 'sm') }}Correct when “not sure”</div><div class="value">{{ calibration.unsure.accuracy|pct }}</div><div class="delta">{{ calibration.unsure.total }} answers</div></div>
+      </div>
+      <p class="small muted" style="margin:14px 0 0">Well calibrated means a high score when you feel sure and a clearly lower one when you don’t. You have made <strong>{{ calibration.confident_errors }}</strong> confident mistake{{ 's' if calibration.confident_errors != 1 }} — those are the most valuable to correct, so they come back soon.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Mastery by course</h2></div>
+    <div class="card-body">
+      {% for m in mastery %}
+      <div style="margin-bottom:16px">
+        <div class="row between small"><a href="/courses/{{ m.course.id }}"><span class="course-dot" style="background: {{ m.course.meta.color }}"></span> {{ m.course.title }}</a><span class="num muted">{{ m.overall.mastery|pct }}</span></div>
+        <div style="margin-top:6px">{{ meter(m.overall.mastery or 0, m.course.title) }}</div>
+        {% if m.domains %}
+        <div class="meter-list" style="margin-top:10px">
+          {% for d in m.domains %}<span class="name small muted" title="{{ d.title }}">{{ d.title }}</span>{{ meter(d.mastery or 0, d.title, 'thin') }}<span class="fig">{{ d.mastery|pct }}</span>{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% else %}<p class="small muted">No courses yet.</p>{% endfor %}
+      <p class="tiny muted" style="margin:0">Mastery is the estimated chance of recalling each item right now; items not yet studied count as 0.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+window.CL_CHARTS = {
+  "per-day": { label: "answers", points: {{ per_day|map(attribute='total')|list|tojson }}, dates: {{ per_day|map(attribute='date')|list|tojson }}, extra: {{ per_day|map(attribute='correct')|list|tojson }}, extraLabel: "correct", empty: "No answers in the last 30 days yet" },
+  "forecast": { label: "due", points: {{ forecast|map(attribute='count')|list|tojson }}, dates: {{ forecast|map(attribute='date')|list|tojson }}, empty: "Nothing scheduled — finish a lesson to add items" }
+};
+</script>
+<script src="{{ static_url('js/charts.js') }}"></script>
+{% endblock %}

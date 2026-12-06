@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block crumbs %}<span>Settings</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Settings</h1><p>Changes save automatically.</p></div></div>
+<div class="stack" x-data="settingsPage(CL_PREFS)">
+  <section class="card"><div class="card-head"><h2>Learning</h2></div><div class="card-body">
+    <div class="form-row">
+      <div><label class="name" for="goal">Daily goal</label><div class="help">XP to earn each day. Most lessons give 30–50 XP including their questions.</div></div>
+      <div><select id="goal" x-model.number="prefs.daily_goal_xp" @change="save()" style="max-width:240px">
+        <template x-for="g in [20, 30, 50, 80, 120, 200]"><option :value="g" x-text="g + ' XP' + ({20:' — light',50:' — steady',120:' — intense'}[g] || '')" :selected="g === prefs.daily_goal_xp"></option></template>
+      </select></div>
+    </div>
+    <div class="form-row">
+      <div><label class="name" for="newday">New items per day</label><div class="help">Cap on new questions and cards entering reviews each day. Each new item adds roughly 5–10 reviews over the next month.</div></div>
+      <div><input id="newday" type="number" min="0" max="500" x-model.number="prefs.new_items_per_day" @change="save()" style="max-width:120px"></div>
+    </div>
+    <div class="form-row">
+      <div><label class="name" for="retention">Target retention</label><div class="help">How likely you should be to remember an item when it comes due. Higher means more reviews; 90% is a good balance.</div></div>
+      <div><div class="row"><input id="retention" type="range" min="0.80" max="0.97" step="0.01" x-model.number="prefs.desired_retention" @change="save()" style="max-width:320px"><strong class="num" x-text="Math.round(prefs.desired_retention * 100) + '%'"></strong></div></div>
+    </div>
+    <div class="form-row">
+      <div><label class="name" for="tz">Time zone</label><div class="help">Decides when a new day starts for streaks and the daily goal. Currently <strong>{{ tz }}</strong>.</div></div>
+      <div class="row wrap"><input id="tz" type="text" list="tz-list" x-model="prefs.timezone" @change="save()" placeholder="{{ tz }}" style="max-width:280px">
+        <button class="btn sm" type="button" @click="prefs.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; save()">Use this device’s</button>
+        <datalist id="tz-list">{% for z in timezones %}<option value="{{ z }}">{% endfor %}</datalist></div>
+    </div>
+  </div></section>
+
+  <section class="card"><div class="card-head"><h2>Learning techniques</h2></div><div class="card-body">
+    {% for key, title, help in [
+      ('pretest_enabled', 'Warm-up questions before lessons', 'Guessing before you study (pretesting) makes the lesson’s answers more memorable, even when the guesses are wrong.'),
+      ('recall_enabled', 'Free recall after lessons', 'Writing down what you remember, then comparing it with the key points, is retrieval practice at its most effective.'),
+      ('confidence_enabled', 'Ask how sure I am', '“Not sure” answers come back sooner, and confident mistakes get extra attention (the hypercorrection effect).'),
+      ('type_card_answers', 'Type flashcard answers before revealing', 'Producing the answer yourself (generation) beats recognising it — but it is slower.'),
+    ] %}
+    <div class="form-row">
+      <div><span class="name" style="font-weight:600">{{ title }}</span><div class="help">{{ help }}</div></div>
+      <div><label class="switch"><input type="checkbox" x-model="prefs.{{ key }}" @change="save()"><span class="track"></span><span class="small muted" x-text="prefs.{{ key }} ? 'On' : 'Off'"></span></label></div>
+    </div>
+    {% endfor %}
+    <p class="tiny muted" style="margin:6px 0 0">Why these? See <code>docs/learning-science.md</code> for the research behind each feature.</p>
+  </div></section>
+
+  <section class="card"><div class="card-head"><h2>Appearance</h2></div><div class="card-body">
+    <div class="form-row"><div><span class="name" style="font-weight:600">Theme</span></div>
+      <div x-data="themeToggle"><div class="segmented" role="group" aria-label="Theme">
+        <button type="button" :class="{ on: mode === 'system' }" @click="set('system')">{{ icon('monitor', 'sm') }}System</button>
+        <button type="button" :class="{ on: mode === 'light' }" @click="set('light')">{{ icon('sun', 'sm') }}Light</button>
+        <button type="button" :class="{ on: mode === 'dark' }" @click="set('dark')">{{ icon('moon', 'sm') }}Dark</button>
+      </div></div></div>
+  </div></section>
+
+  <section class="card" id="environment" x-data="envStatus" x-init="load()"><div class="card-head"><h2>Lab environment</h2><button class="btn ghost sm" @click="load(true)">{{ icon('refresh', 'sm') }}Refresh</button></div><div class="card-body">
+    <div class="form-row">
+      <div><span class="name" style="font-weight:600">AWS emulator</span><div class="help">Endpoint <code>{{ settings.cloud_endpoint or 'not configured' }}</code></div></div>
+      <div>
+        <template x-if="loading"><span class="spinner"></span></template>
+        <template x-if="!loading">
+          <div>
+            <span class="status-pill" :class="cloud.up ? 'ok' : 'bad'"><span class="led"></span><span x-text="cloud.up ? cloud.name + (cloud.version ? ' ' + cloud.version : '') + ' is running' : 'Not reachable' + (cloud.error ? ' — ' + cloud.error : '')"></span></span>
+            <template x-if="cloud.services && cloud.services.length"><p class="tiny muted" style="margin:8px 0 0" x-text="cloud.services.length + ' services: ' + cloud.services.slice(0, 24).join(', ') + (cloud.services.length > 24 ? '…' : '')"></p></template>
+            <div class="row" style="margin-top:10px"><button class="btn danger sm" :disabled="!cloud.up" @click="resetCloud()">{{ icon('trash', 'sm') }}Delete all emulated resources</button></div>
+            <p class="tiny muted" style="margin:6px 0 0">Lab workspaces keep their Terraform state files; after a reset, run <code>terraform apply</code> again or reset the lab.</p>
+          </div>
+        </template>
+      </div>
+    </div>
+    <div class="form-row">
+      <div><span class="name" style="font-weight:600">Lab runner</span><div class="help">Runs terminals, checks and language servers. <code>{{ settings.runner_url }}</code></div></div>
+      <div>
+        <template x-if="!loading">
+          <div>
+            <span class="status-pill" :class="runner.up ? 'ok' : 'bad'"><span class="led"></span><span x-text="runner.up ? 'Ready' : 'Not reachable'"></span></span>
+            <template x-if="runner.up"><dl class="kv" style="margin-top:10px">
+              <template x-for="(v, k) in runner.tools"><div style="display:contents"><dt x-text="k"></dt><dd x-text="v || 'not installed'"></dd></div></template>
+              <dt>IntelliSense</dt><dd x-text="(runner.lsp || []).map(s => s.label).join(', ') || 'no language servers'"></dd>
+            </dl></template>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="card" id="content" x-data="contentStatus({{ errors|length }})"><div class="card-head"><h2>Course content</h2><button class="btn ghost sm" @click="reload()">{{ icon('refresh', 'sm') }}Reload now</button></div><div class="card-body">
+    <dl class="kv"><dt>Course folders</dt><dd>{% for r in settings.course_roots %}<code>{{ r }}</code>{{ '' if loop.last else ', ' }}{% endfor %}</dd>
+      <dt>Courses</dt><dd>{% for c in courses %}{{ c.title }} <span class="subtle">({{ c.id }})</span>{{ '' if loop.last else ', ' }}{% else %}none{% endfor %}</dd></dl>
+    {% if errors %}
+    <div class="banner warning" style="margin:14px 0 0">{{ icon('alert') }}<div><strong>{{ errors|length }} problem{{ 's' if errors|length != 1 }} in the course files.</strong> Everything else still loads.
+      <ul class="small mono" style="margin:8px 0 0; padding-left:18px">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div></div>
+    {% else %}<p class="small status good" style="margin:12px 0 0">{{ icon('check-circle') }}All course files are valid.</p>{% endif %}
+    <p class="tiny muted" style="margin:10px 0 0">Check content from a terminal with <code>uv run cloudlearn validate</code>.</p>
+  </div></section>
+
+  <section class="card"><div class="card-head"><h2>Your data</h2></div><div class="card-body">
+    <div class="form-row"><div><span class="name" style="font-weight:600">Export</span><div class="help">Everything you have done, as one JSON file.</div></div><div><a class="btn" href="/api/export">{{ icon('download', 'sm') }}Download backup</a></div></div>
+    <div class="form-row"><div><span class="name" style="font-weight:600">Import</span><div class="help">Replaces all current progress with a backup file.</div></div>
+      <div><label class="btn">{{ icon('upload', 'sm') }}Choose backup…<input type="file" accept="application/json,.json" hidden @change="importFile($event)"></label></div></div>
+    <div class="form-row"><div><span class="name" style="font-weight:600">Start over</span><div class="help">Deletes all progress, XP, notes and settings. Course files and lab workspaces are not touched.</div></div>
+      <div><button class="btn danger" @click="resetAll()">{{ icon('trash', 'sm') }}Delete all progress</button></div></div>
+  </div></section>
+</div>
+{% endblock %}
+{% block scripts %}<script>window.CL_PREFS = {{ prefs.model_dump()|tojson }};</script>{% endblock %}

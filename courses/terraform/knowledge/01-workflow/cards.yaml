@@ -1,0 +1,10 @@
+- front: What does `terraform init` do?
+  back: Prepares the working directory — downloads providers and modules into `.terraform/`, configures the backend and writes `.terraform.lock.hcl`.
+- front: What is `.terraform.lock.hcl` for?
+  back: It records the exact provider versions and checksums selected, so every run uses the same providers. Commit it.
+- front: What is the order of precedence for variable values (highest first)?
+  back: "`-var` / `-var-file` on the command line, `*.auto.tfvars`, `terraform.tfvars.json`, `terraform.tfvars`, `TF_VAR_` environment variables, the `default`."
+- front: How does Terraform decide in which order to create resources?
+  back: From references between them (a dependency graph), plus explicit `depends_on`. Independent resources are created in parallel.
+- front: "`terraform destroy` is a shortcut for …?"
+  back: "`terraform apply -destroy` — plan and delete every resource the configuration manages."

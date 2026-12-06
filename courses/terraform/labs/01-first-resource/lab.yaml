@@ -1,0 +1,26 @@
+title: Your first resource
+summary: A worked example — read it, fill two small gaps, then init, plan and apply.
+difficulty: beginner
+mode: guided
+minutes: 15
+domain: workflow
+modules: [workflow]
+tags: [terraform, s3]
+objectives:
+  - Run the init → plan → apply cycle
+  - Add tags to a resource
+  - Expose a value with an output
+open: [main.tf, providers.tf]
+checks:
+  - name: Files are formatted
+    run: terraform fmt -check -recursive -no-color
+    hint: Run `terraform fmt` in the terminal; it fixes the layout for you.
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The bucket exists and is tagged ManagedBy = terraform
+    run: python "$LAB_DIR/checks/check.py"
+hints:
+  - Tags are a map — `tags = { Name = "value" }` — and keys are case-sensitive.
+  - The output value is the bucket's `bucket` (or `id`) attribute — `aws_s3_bucket.first.bucket`.
+  - Changed the code after applying? Click **Apply** again — the checks look at the real bucket.

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Practice exam · {{ course.short_title }}{% endblock %}
+{% block crumbs %}<a href="/courses/{{ course.id }}">{{ course.short_title }}</a>{{ icon('chevron-right') }}<span>Practice exam</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Practice exam</h1><p>{{ course.title }}</p></div></div>
+<div class="grid main-side">
+  <div class="stack">
+    <div class="card"><div class="card-body">
+      <div class="tiles">
+        <div class="tile"><div class="label">Questions</div><div class="value">{{ [exam.questions, eligible]|min }}</div></div>
+        <div class="tile"><div class="label">Time limit</div><div class="value">{{ minutes }} <small>min</small></div></div>
+        <div class="tile"><div class="label">Pass mark</div><div class="value">{{ exam.passing_score }}%</div></div>
+      </div>
+      {% if course.meta.domains %}
+      <h3 style="margin-top:22px">Domains</h3>
+      <table class="table"><thead><tr><th>Domain</th><th class="num">Weight</th><th class="num">Questions in bank</th></tr></thead><tbody>
+        {% for d in course.meta.domains %}<tr><td>{{ d.title }}</td><td class="num">{{ d.weight }}%</td><td class="num">{{ per_domain.get(d.id, 0) }}</td></tr>{% endfor %}
+      </tbody></table>
+      {% endif %}
+      <div class="banner info" style="margin:20px 0 0">{{ icon('info') }}<div class="small">Questions are drawn at random in proportion to the domain weights. Feedback comes at the end, like the real thing. Flag questions you are unsure about — every answer also feeds your spaced-repetition schedule.</div></div>
+      {% if eligible < exam.questions %}<p class="small muted" style="margin-top:12px">The bank has only {{ eligible }} exam question{{ 's' if eligible != 1 }}, so this exam is shorter than the configured {{ exam.questions }} and the time limit is scaled to match ({{ exam.time_limit_minutes }} min for the full exam).</p>{% endif %}
+      <div class="row" style="margin-top:20px">
+        {% if open_attempt %}<a class="btn primary lg" href="/exams/{{ open_attempt.id }}">{{ icon('play') }}Resume your exam</a>{% endif %}
+        {% if eligible %}
+        <form method="post" action="/courses/{{ course.id }}/exam"><button class="btn {{ 'primary' if not open_attempt }} lg" type="submit">{{ icon('clock') }}Start {{ 'a new ' if open_attempt }}exam</button></form>
+        {% else %}<span class="muted">This course has no exam questions yet.</span>{% endif %}
+      </div>
+    </div></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Previous attempts</h2></div>
+    <div class="card-body">
+      {% if attempts %}
+      <table class="table"><thead><tr><th>Date</th><th class="num">Score</th><th>Result</th></tr></thead><tbody>
+      {% for a in attempts %}
+      <tr><td><a href="/exams/{{ a.id }}">{{ a.started_at|date(tz) }}</a></td><td class="num">{{ a.score|round|int }}%</td>
+        <td>{% if a.passed %}<span class="status good">{{ icon('check-circle') }}Pass</span>{% else %}<span class="status critical">{{ icon('x-circle') }}Fail</span>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody></table>
+      {% else %}<p class="small muted" style="margin:0">No attempts yet.</p>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

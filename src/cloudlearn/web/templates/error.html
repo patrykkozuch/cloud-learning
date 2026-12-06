@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ status }}{% endblock %}
+{% block crumbs %}<span>{{ 'Not found' if status == 404 else 'Error' }}</span>{% endblock %}
+{% block content %}
+<div class="card"><div class="empty-state">
+  {{ icon('alert') }}
+  <h3>{{ 'Page not found' if status == 404 else 'Something went wrong' }}</h3>
+  <p>{{ message }}</p>
+  <a class="btn" href="/">{{ icon('home') }}Dashboard</a>
+</div></div>
+{% endblock %}

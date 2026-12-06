@@ -1,0 +1,32 @@
+title: S3 from the command line
+summary: Create a bucket, turn on versioning and keep two versions of a file — with the AWS CLI.
+difficulty: beginner
+mode: guided
+minutes: 15
+domain: resilient
+modules: [s3]
+tags: [aws-cli, s3]
+objectives:
+  - Create a bucket and upload an object with `aws s3`
+  - Enable versioning with `aws s3api`
+  - See S3 keep every version of an object
+open: [steps.sh]
+actions:
+  - label: Run steps.sh
+    command: bash steps.sh
+  - label: List buckets
+    command: aws s3 ls
+checks:
+  - name: Bucket notes-bucket exists
+    run: python "$LAB_DIR/checks/check.py" bucket
+    hint: Run step 1 of `steps.sh`, or `aws s3 mb s3://notes-bucket` in the terminal.
+  - name: Versioning is enabled
+    run: python "$LAB_DIR/checks/check.py" versioning
+    hint: "Complete step 2: `aws s3api put-bucket-versioning` with `Status=Enabled`."
+  - name: hello.txt has at least two versions
+    run: python "$LAB_DIR/checks/check.py" versions
+    hint: Upload `hello.txt` again after changing it. Uploads made before versioning was enabled count as a single "null" version.
+hints:
+  - "`aws s3 mb` makes a bucket and `aws s3 cp` uploads a file."
+  - Versioning is a bucket setting, changed with the lower-level `aws s3api put-bucket-versioning` command.
+  - "`--versioning-configuration Status=Enabled`"

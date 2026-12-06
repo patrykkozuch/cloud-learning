@@ -1,0 +1,27 @@
+title: A least-privilege IAM role
+summary: Write a role and policy with Terraform that let a Lambda function read one bucket — and nothing else.
+difficulty: intermediate
+mode: faded
+minutes: 25
+domain: secure
+modules: [iam]
+tags: [terraform, iam]
+objectives:
+  - Write a trust policy for an AWS service principal
+  - Grant only the actions and resources a workload needs
+  - Build policies with `aws_iam_policy_document` instead of hand-written JSON
+open: [main.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: Only Lambda can assume report-reader
+    run: python "$LAB_DIR/checks/check.py" trust
+    hint: Did you run **Apply** after completing the trust policy?
+  - name: The role can read reports-bucket — and nothing else
+    run: python "$LAB_DIR/checks/check.py" permissions
+hints:
+  - 'The trust policy needs a `principals` block with `type = "Service"` and `identifiers = ["lambda.amazonaws.com"]`.'
+  - "Bucket-level actions (`s3:ListBucket`) apply to the bucket ARN; object-level actions (`s3:GetObject`) apply to `<bucket ARN>/*`."
+  - "Reference the bucket instead of typing ARNs: `aws_s3_bucket.reports.arn` and `\"${aws_s3_bucket.reports.arn}/*\"`."
+  - Attach the document to the role with an `aws_iam_role_policy` resource (an inline policy).

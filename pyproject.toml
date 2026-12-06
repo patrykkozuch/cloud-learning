@@ -1,0 +1,61 @@
+[project]
+name = "cloudlearn"
+version = "0.1.0"
+description = "Self-hosted learning platform for cloud certifications and infrastructure as code: spaced repetition, practice exams and hands-on labs with a web IDE."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "jinja2>=3.1",
+    "sqlalchemy>=2.0",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "pyyaml>=6.0",
+    "markdown-it-py>=3.0",
+    "mdit-py-plugins>=0.4",
+    "pygments>=2.18",
+    "fsrs>=6.0,<7",
+    "httpx>=0.27",
+    "websockets>=13",
+    "tzdata>=2024.1",
+]
+
+[project.optional-dependencies]
+# Tools the lab runner needs: AWS SDK for checks and learner scripts, type stubs
+# for boto3 IntelliSense, and the Python language server.
+runner = [
+    "boto3>=1.35",
+    "boto3-stubs[essential,iam,sts,sns,ssm,secretsmanager,kms,logs,cloudwatch,ecr,route53,elbv2,autoscaling,events,stepfunctions,apigateway]>=1.35",
+    "basedpyright>=1.20",
+]
+
+[project.scripts]
+cloudlearn = "cloudlearn.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+    "boto3>=1.35",
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cloudlearn"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501", "B008"]

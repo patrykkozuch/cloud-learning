@@ -1,0 +1,49 @@
+# A starter course: a few lessons, cards, exam-style questions and labs to grow from.
+title: Terraform Associate
+short_title: Terraform
+description: >-
+  Starter course for everyday Terraform and the HashiCorp Terraform Associate certification:
+  the core workflow, the configuration language, state and modules, practised against the local
+  AWS emulator. The domains loosely follow the public exam objectives; check the current exam
+  content list on the HashiCorp developer site before your exam.
+icon: "🧱"
+color: "#7c3aed"
+tags: [terraform, iac, certification]
+
+domains:
+  - id: iac
+    title: Infrastructure as Code concepts
+    weight: 15
+  - id: workflow
+    title: Core workflow and CLI
+    weight: 25
+  - id: config
+    title: Configuration language
+    weight: 25
+  - id: modules
+    title: Modules
+    weight: 10
+  - id: state
+    title: State
+    weight: 15
+  - id: hcp
+    title: HCP Terraform
+    weight: 10
+
+exam:
+  title: Practice exam
+  questions: 50
+  time_limit_minutes: 60
+  passing_score: 70
+
+lab_defaults:
+  actions:
+    - label: Init
+      command: terraform init
+    - label: Plan
+      command: terraform plan
+    - label: Apply
+      command: terraform apply -auto-approve
+    - label: Destroy
+      command: terraform destroy -auto-approve
+      confirm: true

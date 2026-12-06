@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "macros.html" import meter %}
+{% block title %}Courses{% endblock %}
+{% block crumbs %}<span>Courses</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Courses</h1><p>Every folder with a <code>course.yaml</code> becomes a course. Changes appear without a restart.</p></div>
+</div>
+{% if errors %}
+<div class="banner warning">{{ icon('alert') }}<div><strong>{{ errors|length }} content issue{{ 's' if errors|length != 1 }}</strong> — the rest of the content still works. <a href="/settings#content">See details</a>.</div></div>
+{% endif %}
+{% if rows %}
+<div class="grid cols-2">
+  {% for row in rows %}
+  {% set c = row.course %}{% set p = row.progress %}
+  <a class="card course-card" href="/courses/{{ c.id }}" style="--course-color: {{ c.meta.color }}; color: inherit; text-decoration: none">
+    <div class="head">
+      <div class="emblem" aria-hidden="true">{{ c.meta.icon or '📘' }}</div>
+      <div><h3>{{ c.title }}</h3><p class="desc">{{ c.meta.description }}</p></div>
+    </div>
+    {{ meter(100 * p.lessons_done / p.lessons_total if p.lessons_total else 0, 'Lessons completed', 'thin') }}
+    <div class="foot small muted">
+      <span>{{ c.modules|length }} module{{ 's' if c.modules|length != 1 }}</span>·<span>{{ p.lessons_done }}/{{ p.lessons_total }} lessons</span>·<span>{{ p.labs_done }}/{{ p.labs_total }} labs</span>·<span>mastery {{ row.mastery.mastery|pct }}</span>
+      {% for tag in c.meta.tags[:3] %}<span class="badge">{{ tag }}</span>{% endfor %}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty-state">
+  {{ icon('book') }}<h3>No courses found</h3>
+  <p>Looked in: {% for r in roots %}<code>{{ r }}</code>{{ ', ' if not loop.last }}{% endfor %}</p>
+  <p>Create one with <code>uv run cloudlearn new-course my-course</code>. See <code>docs/course-authoring.md</code>.</p>
+</div></div>
+{% endif %}
+{% endblock %}

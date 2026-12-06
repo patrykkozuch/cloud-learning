@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% from "macros.html" import difficulty, lab_mode %}
+{% block title %}{{ lab.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ static_url('vendor/xterm/xterm.css') }}">{% endblock %}
+{% block body_class %}ide-page{% endblock %}
+{% block body %}
+<div class="ide" x-data="labIde" @keydown.window="onKey($event)">
+  <header class="ide-top">
+    <a class="icon-btn" href="/courses/{{ course.id }}" title="Back to {{ course.short_title }}">{{ icon('arrow-left') }}</a>
+    <span class="course-dot" style="background: {{ course.meta.color }}"></span>
+    <span class="title">{{ lab.title }}</span>
+    {{ lab_mode(lab.meta.mode) }} {{ difficulty(lab.meta.difficulty) }}
+    <span class="badge good" x-show="completed" x-cloak>{{ icon('check') }}Completed</span>
+    <span class="spacer" style="flex:1"></span>
+    <span class="status-pill" :class="cloudState" :title="cloudTitle"><span class="led"></span><span x-text="cloudLabel"></span></span>
+    <template x-for="(state, name) in lsp" :key="name">
+      <span class="status-pill" :class="state === 'ready' ? 'ok' : (state === 'connecting' ? 'warn' : 'bad')" :title="'IntelliSense (' + name + '): ' + state">
+        <span class="led"></span><span x-text="name"></span>
+        <button type="button" x-show="state === 'closed' || state === 'error'" @click="reconnectLsp()" style="border:0;background:none;color:var(--accent-text);cursor:pointer;font:inherit;padding:0">reconnect</button>
+      </span>
+    </template>
+    <span class="small muted" style="min-width:70px; text-align:right" x-text="saveLabel"></span>
+    <button class="btn primary sm" @click="runChecks()" :disabled="checking || !ready">{{ icon('play', 'sm') }}<span x-text="checking ? 'Checking…' : 'Run checks'"></span></button>
+    <button class="icon-btn" type="button" @click="panelOpen = !panelOpen; relayout()" :title="panelOpen ? 'Hide instructions' : 'Show instructions'">{{ icon('panel') }}</button>
+  </header>
+
+  <div class="ide-body" :class="{ 'panel-hidden': !panelOpen }" x-ref="body">
+    <div class="ide-tree">
+      <div class="pane-head">Files<span style="flex:1"></span>
+        <button class="icon-btn" title="New file" @click="newFile()">{{ icon('file-plus') }}</button>
+        <button class="icon-btn" title="New folder" @click="newFolder()">{{ icon('folder-plus') }}</button>
+        <button class="icon-btn" title="Refresh" @click="refreshTree()">{{ icon('refresh') }}</button>
+      </div>
+      <div class="file-tree" role="tree">
+        <template x-for="row in visibleRows" :key="row.path">
+          <div class="tree-item" role="treeitem" :class="{ active: row.path === active, 'muted-dir': row.hidden }" :style="'padding-left:' + (10 + row.depth * 14) + 'px'"
+               @click="row.type === 'dir' ? toggleDir(row) : openFile(row.path)" :title="row.path">
+            <span x-html="rowIcon(row)"></span><span class="name" x-text="row.name"></span>
+            <span class="hover-actions" x-show="!row.hidden">
+              <button type="button" title="Rename" @click.stop="renamePath(row)">{{ icon('pencil', 'sm') }}</button>
+              <button type="button" title="Delete" @click.stop="deletePath(row)">{{ icon('trash', 'sm') }}</button>
+            </span>
+          </div>
+        </template>
+        <template x-if="ready && !rows.length"><div class="small muted" style="padding:10px 14px">The workspace is empty.</div></template>
+        <template x-if="error"><div class="small" style="padding:10px 14px; color:var(--critical-text)" x-text="error"></div></template>
+      </div>
+      <div style="padding:8px 10px; border-top:1px solid var(--border)">
+        <button class="btn ghost sm block" @click="resetWorkspace()" title="Restore the starter files (your changes are lost)">{{ icon('undo', 'sm') }}Reset lab files</button>
+      </div>
+    </div>
+    <div class="ide-gutter" data-resize="tree" title="Drag to resize"></div>
+
+    <div class="ide-center" x-ref="center">
+      <div class="editor-wrap">
+        <div class="tabs" role="tablist">
+          <template x-for="tab in tabs" :key="tab.path">
+            <div class="tab" role="tab" :class="{ active: tab.path === active }" @click="activate(tab.path)" @auxclick.prevent="closeTab(tab.path)" :title="tab.path">
+              <span x-text="tab.path.split('/').pop()"></span>
+              <span class="dirty" x-show="tab.dirty" title="Unsaved changes"></span>
+              <button class="close" type="button" title="Close" @click.stop="closeTab(tab.path)">{{ icon('x', 'sm') }}</button>
+            </div>
+          </template>
+        </div>
+        <div class="ide-editor" x-ref="editor">
+          <div class="editor-empty" x-show="!active"><div>{{ icon('code', 'lg') }}<div style="margin-top:8px">Open a file from the tree.</div><div class="tiny" style="margin-top:4px"><kbd>Ctrl</kbd>+<kbd>Space</kbd> completions · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · files also save automatically</div></div></div>
+        </div>
+      </div>
+      <div class="ide-gutter horizontal" data-resize="term" title="Drag to resize"></div>
+      <div class="terminal-wrap">
+        <div class="term-bar">
+          <span class="label">{{ icon('terminal', 'sm') }}Terminal</span>
+          <template x-for="action in cfg.actions" :key="action.label">
+            <button class="btn sm" type="button" @click="runAction(action)" :title="action.command" x-text="action.label"></button>
+          </template>
+          <span style="flex:1"></span>
+          <span class="status-pill" :class="termState === 'connected' ? 'ok' : (termState === 'connecting' ? 'warn' : 'bad')"><span class="led"></span><span x-text="termState"></span></span>
+          <button class="btn ghost sm" type="button" @click="clearTerminal()" title="Clear the screen">Clear</button>
+          <button class="btn ghost sm" type="button" @click="restartTerminal()" title="Start a fresh shell">{{ icon('refresh', 'sm') }}Restart</button>
+        </div>
+        <div class="ide-terminal" x-ref="terminal"></div>
+      </div>
+    </div>
+
+    <div class="ide-gutter right" data-resize="panel" title="Drag to resize"></div>
+    <div class="ide-panel">
+      <div class="segmented" role="tablist">
+        <button type="button" :class="{ on: tab === 'guide' }" @click="tab = 'guide'">{{ icon('book', 'sm') }}Instructions</button>
+        <button type="button" :class="{ on: tab === 'checks' }" @click="tab = 'checks'">{{ icon('check-circle', 'sm') }}Checks <span class="num" x-text="passedCount + '/' + checks.length"></span></button>
+        <button type="button" :class="{ on: tab === 'hints' }" @click="tab = 'hints'">{{ icon('lightbulb', 'sm') }}Help</button>
+      </div>
+      <div class="panel-body">
+        <div x-show="tab === 'guide'">
+          {% if lab.meta.objectives %}
+          <div class="objectives" style="margin:6px 0 14px"><h3>Goals</h3><ul>{% for o in lab.meta.objectives %}<li>{{ o|markdown(inline=True) }}</li>{% endfor %}</ul></div>
+          {% endif %}
+          <div class="prose">{{ readme_html|safe }}</div>
+        </div>
+
+        <div x-show="tab === 'checks'" x-cloak>
+          <p class="small muted" style="margin-top:6px">Checks run in your workspace against the local AWS emulator. When they all pass, the lab is complete (+{{ config.xp }} XP{% if config.bonus %}, +{{ config.bonus }} without hints or the solution{% endif %}).</p>
+          <template x-if="completed"><div class="banner info" style="margin-bottom:12px">{{ icon('check-circle') }}<div class="small"><strong>Lab complete.</strong> You can keep experimenting — re-run the checks any time.</div></div></template>
+          <template x-for="(check, i) in checks" :key="i">
+            <div class="check" :class="check.status === 'pass' ? 'pass' : (check.status === 'fail' ? 'fail' : 'pending')">
+              <div class="check-head" @click="check.open = !check.open">
+                <template x-if="check.status === 'running'"><span class="spinner"></span></template>
+                <template x-if="check.status === 'pass'"><span>{{ icon('check-circle') }}</span></template>
+                <template x-if="check.status === 'fail'"><span>{{ icon('x-circle') }}</span></template>
+                <template x-if="check.status === 'pending'"><span>{{ icon('circle') }}</span></template>
+                <span style="flex:1" x-text="check.name"></span>
+                <span class="tiny muted" x-show="check.duration" x-text="check.duration"></span>
+                <span x-show="check.output">{{ icon('chevron-down', 'sm') }}</span>
+              </div>
+              <template x-if="check.hint_html"><div class="hint" x-html="check.hint_html"></div></template>
+              <template x-if="check.open && check.output"><pre x-text="check.output"></pre></template>
+            </div>
+          </template>
+          <button class="btn primary block" style="margin-top:10px" @click="runChecks()" :disabled="checking || !ready">{{ icon('play', 'sm') }}<span x-text="checking ? 'Running checks…' : 'Run checks'"></span></button>
+        </div>
+
+        <div x-show="tab === 'hints'" x-cloak>
+          <p class="small muted" style="margin-top:6px">Stuck for a while? Struggling a little is part of learning, but don’t stay stuck. Hints come one at a time.</p>
+          <template x-for="(hint, i) in hints" :key="i"><div class="hint-card"><div class="tiny muted" x-text="'Hint ' + (i + 1)"></div><div x-html="hint"></div></div></template>
+          <template x-if="hints.length < hintsTotal">
+            <button class="btn block" @click="revealHint()">{{ icon('lightbulb', 'sm') }}<span x-text="'Show hint ' + (hints.length + 1) + ' of ' + hintsTotal"></span></button>
+          </template>
+          <template x-if="!hintsTotal"><p class="small muted">This lab has no hints.</p></template>
+          <template x-if="cfg.hasSolution">
+            <div style="margin-top:18px">
+              <button class="btn ghost block" @click="showSolution()">{{ icon('eye', 'sm') }}Compare with the solution</button>
+            </div>
+          </template>
+          <p class="tiny muted" style="margin-top:12px" x-show="!completed && !hints.length && !solutionViewed">Finishing without hints or the solution earns a +{{ config.bonus }} XP bonus.</p>
+          <hr>
+          <h4 style="font-size:0.85rem">Terminal tips</h4>
+          <ul class="small muted" style="padding-left:18px">
+            <li><code>tf</code> is short for <code>terraform</code>; Tab completes commands.</li>
+            <li>AWS credentials and the emulator endpoint are already set: try <code>aws s3 ls</code>.</li>
+            <li>The terminal keeps running when you leave the page.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <template x-if="solution">
+    <div class="modal-backdrop" @click.self="closeSolution()" @keydown.escape.window="closeSolution()">
+      <div class="modal wide" role="dialog" aria-label="Solution">
+        <div class="modal-head"><h2>Reference solution</h2><span class="small muted">left: solution · right: your file</span><button class="icon-btn" @click="closeSolution()" aria-label="Close">{{ icon('x') }}</button></div>
+        <div class="modal-body">
+          <div class="diff-files"><template x-for="f in solution.files" :key="f.path"><button class="btn sm" :class="f.path === solution.current ? 'primary' : ''" @click="showDiff(f.path)" x-text="f.path"></button></template></div>
+          <div class="diff-editor" x-ref="diff"></div>
+        </div>
+        <div class="modal-foot"><button class="btn" @click="copySolutionFile()">Use this file</button><button class="btn primary" @click="closeSolution()">Close</button></div>
+      </div>
+    </div>
+  </template>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.CL_LAB = {{ config|tojson }};</script>
+<script src="{{ static_url('vendor/xterm/xterm.js') }}"></script>
+<script src="{{ static_url('vendor/xterm/addon-fit.js') }}"></script>
+<script src="{{ static_url('vendor/monaco/vs/loader.js') }}"></script>
+<script src="{{ static_url('js/ide/ide.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "learn_macros.html" import question_ui, feedback_ui, confidence_buttons %}
+{% block title %}Review{% endblock %}
+{% block crumbs %}
+{% if scope_course %}<a href="/courses/{{ scope_course.id }}">{{ scope_course.short_title }}</a>{{ icon('chevron-right') }}{% endif %}
+<span>{{ 'Practice' if config.mode == 'practice' else 'Review' }}{% if scope_module %}: {{ scope_module.title }}{% endif %}</span>
+{% endblock %}
+{% block content %}
+<div class="session" x-data="reviewSession(CL_REVIEW)" x-init="start()" @keydown.window="onKey($event)" @cl-answered="onAnswered($event.detail)">
+  <div class="session-bar">
+    <span class="badge" :class="cfg.mode === 'practice' ? 'xp' : 'accent'" x-text="cfg.mode === 'practice' ? 'Practice — weakest first' : 'Spaced review'"></span>
+    <div class="meter thin" aria-hidden="true"><span :style="'width:' + progress + '%'"></span></div>
+    <span class="num" x-text="done + ' done' + (cfg.mode === 'practice' ? '' : ' · ' + remaining + ' left')"></span>
+    <span class="badge xp" x-show="xp" x-cloak x-text="'+' + xp + ' XP'"></span>
+  </div>
+
+  <template x-if="state === 'loading'"><div class="card review-card" style="display:grid; place-items:center; min-height:200px"><span class="spinner"></span></div></template>
+
+  <template x-for="key in (state === 'item' && item ? [seq] : [])" :key="key">
+    <div class="card review-card">
+      <div class="item-meta">
+        <span class="course-dot" :style="'background:' + item.course.color"></span>
+        <span x-text="item.course.title"></span>
+        <template x-if="item.module"><span x-text="'· ' + item.module"></span></template>
+        <span class="badge accent" x-show="item.is_new">New</span>
+        <span class="spacer"></span>
+        <template x-if="item.lesson"><a class="small" :href="'/courses/' + item.course.id + '/lessons/' + item.lesson.id" target="_blank" title="Open the lesson in a new tab">{{ icon('book', 'sm') }} Lesson</a></template>
+        <button class="btn ghost sm" type="button" @click="suspend()" title="Stop showing this item (you can undo it from the item’s lesson)">Suspend</button>
+      </div>
+
+      <template x-if="item.kind === 'question'">
+        <div x-data="question(item, store, { keys: true, context: cfg.mode === 'practice' ? 'practice' : 'review', confidence: cfg.confidence })">
+          {{ question_ui() }}
+          <template x-if="!result"><div>{{ confidence_buttons('check', 'canSubmit', 'opts.confidence') }}</div></template>
+          {{ feedback_ui() }}
+        </div>
+      </template>
+
+      <template x-if="item.kind === 'card'">
+        <div>
+          <div class="prompt" x-html="item.front_html"></div>
+          <template x-if="cfg.typeAnswers && !flipped">
+            <div class="text-answer"><input type="text" x-model="typed" placeholder="Type your answer first, then reveal" @keydown.enter.prevent="flip()" aria-label="Your answer"></div>
+          </template>
+          <template x-if="!flipped"><button class="btn primary" style="margin-top:14px" @click="flip()">{{ icon('eye', 'sm') }}Show answer <kbd>Space</kbd></button></template>
+          <template x-if="flipped">
+            <div>
+              <template x-if="typed"><div class="small muted" style="margin-top:12px">You wrote: <strong x-text="typed"></strong></div></template>
+              <div class="flashcard"><div class="back" x-html="back"></div></div>
+              <template x-if="!rated">
+                <div class="rate" role="group" aria-label="How well did you remember?">
+                  <button class="again" @click="rate(1)">Again<small x-text="item.intervals[1]"></small></button>
+                  <button @click="rate(2)">Hard<small x-text="item.intervals[2]"></small></button>
+                  <button @click="rate(3)">Good<small x-text="item.intervals[3]"></small></button>
+                  <button class="easy" @click="rate(4)">Easy<small x-text="item.intervals[4]"></small></button>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+      </template>
+
+      <template x-if="answered">
+        <div class="row" style="margin-top:16px; justify-content:flex-end"><button class="btn primary" x-ref="next" @click="next()">Next {{ icon('arrow-right', 'sm') }} <kbd>Enter</kbd></button></div>
+      </template>
+    </div>
+  </template>
+
+  <template x-if="state === 'wait'">
+    <div class="card done-card">
+      <div class="emoji">⏳</div>
+      <h2>Nothing due right this minute</h2>
+      <p class="muted">Items you just missed come back in <strong class="num" x-text="countdown"></strong> — seeing them again after a short gap is what makes them stick.</p>
+      <div class="row wrap" style="justify-content:center"><button class="btn" @click="practiceNow()">{{ icon('target', 'sm') }}Practise meanwhile</button><button class="btn ghost" @click="finish()">Finish for now</button></div>
+    </div>
+  </template>
+
+  <template x-if="state === 'done'">
+    <div class="card done-card">
+      <div class="emoji" x-text="done ? '🎉' : '✅'"></div>
+      <h2 x-text="done ? 'Session complete' : (cfg.mode === 'practice' ? 'Nothing to practise yet' : 'All caught up')"></h2>
+      <template x-if="done">
+        <p class="muted"><span x-text="done"></span> answered<span x-show="graded" x-text="' · ' + Math.round(100 * correct / graded) + '% correct'"></span><span x-show="xp" x-text="' · +' + xp + ' XP'"></span></p>
+      </template>
+      <template x-if="!done"><p class="muted" x-text="cfg.mode === 'practice' ? 'Complete a lesson first: its questions and cards become your practice material.' : 'No reviews are due. Complete a lesson to add new items, or practise your weakest ones.'"></p></template>
+      <div class="row wrap" style="justify-content:center">
+        <a class="btn primary" href="/">{{ icon('home', 'sm') }}Dashboard</a>
+        <template x-if="cfg.mode !== 'practice'"><button class="btn" @click="practiceNow()">{{ icon('target', 'sm') }}Practise weak spots</button></template>
+      </div>
+    </div>
+  </template>
+
+  <div class="shortcuts" aria-hidden="true">
+    <span><kbd>1</kbd>–<kbd>9</kbd> choose</span><span><kbd>Enter</kbd> check / next</span><span><kbd>Shift</kbd>+<kbd>Enter</kbd> not sure</span><span><kbd>Space</kbd> flip card</span><span><kbd>1</kbd>–<kbd>4</kbd> rate card</span>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.CL_REVIEW = {{ config|tojson }};</script>
+<script src="{{ static_url('js/learn.js') }}"></script>
+{% endblock %}

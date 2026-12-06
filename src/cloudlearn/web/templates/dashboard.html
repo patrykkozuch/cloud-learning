@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "macros.html" import meter, heatmap_grid %}
+{% block title %}Dashboard{% endblock %}
+{% block crumbs %}<span>Dashboard</span>{% endblock %}
+{% block content %}
+{% set hour = now.astimezone(tz).hour %}
+<div class="page-head">
+  <div>
+    <h1>{{ 'Good morning' if hour < 12 else ('Good afternoon' if hour < 18 else 'Good evening') }}</h1>
+    <p>{{ today|date }} · {{ chrome.level.title }}, level {{ chrome.level.level }}</p>
+  </div>
+</div>
+
+{% if not courses %}
+<div class="card"><div class="empty-state">
+  {{ icon('book') }}
+  <h3>No courses yet</h3>
+  <p>Courses are folders of Markdown and YAML. Create one with <code>uv run cloudlearn new-course my-course</code>,<br>or point <code>CLOUDLEARN_COURSES_DIRS</code> at your course folders.</p>
+  <a class="btn" href="/courses">{{ icon('layers') }}Courses</a>
+</div></div>
+{% else %}
+
+<section class="hero">
+  {% set queue = summary.due + [summary.new_available, summary.new_left_today]|min %}
+  <div class="hero-review">
+    <div>
+      <div class="label">{{ icon('repeat') }} Today’s review</div>
+      {% if queue %}
+      <div class="big" style="margin-top:10px">{{ queue }}</div>
+      <div class="label">{{ summary.due }} due · {{ [summary.new_available, summary.new_left_today]|min }} new{% if summary.reviewed_today %} · {{ summary.reviewed_today }} done today{% endif %}</div>
+      {% else %}
+      <div class="big" style="margin-top:10px">{{ '✓' if summary.reviewed_today else '0' }}</div>
+      <div class="label">{% if summary.reviewed_today %}All caught up: {{ summary.reviewed_today }} reviewed today.{% else %}Nothing due. Finish a lesson to add cards.{% endif %}</div>
+      {% endif %}
+    </div>
+    <div class="row wrap">
+      {% if queue %}<a class="btn lg" href="/review">{{ icon('play') }}Start review</a>{% endif %}
+      <a class="btn {{ 'ghost' if queue else 'lg' }}" href="/review?mode=practice" title="Practise your weakest cards, ahead of schedule">{{ icon('target') }}Practise weak spots</a>
+    </div>
+  </div>
+  <div class="hero-stats">
+    {% set s = chrome.streak %}
+    <div class="tile">
+      <div class="label">{{ icon('flame', 'sm') }}Streak</div>
+      <div class="value">{{ s.current }} <small>day{{ 's' if s.current != 1 }}</small></div>
+      <div class="delta">{% if s.at_risk %}Study today to keep it going{% elif s.active_today %}Done for today{% else %}Longest: {{ s.longest }}{% endif %}{% if s.freezes %} · {{ s.freezes }} freeze{{ 's' if s.freezes != 1 }}{% endif %}</div>
+    </div>
+    <div class="tile">
+      <div class="label">{{ icon('target', 'sm') }}Daily goal</div>
+      <div class="value">{{ chrome.daily_xp }} <small>/ {{ chrome.daily_goal }} XP</small></div>
+      <div style="margin-top:8px">{{ meter(100 * chrome.daily_xp / chrome.daily_goal, 'Daily goal', 'xp thin') }}</div>
+    </div>
+    <div class="tile">
+      <div class="label">{{ icon('zap', 'sm') }}Level {{ chrome.level.level }}</div>
+      <div class="value" style="font-size:1.25rem">{{ chrome.level.title }}</div>
+      <div style="margin-top:8px">{{ meter(100 * chrome.level.xp_into_level / chrome.level.xp_for_next, 'Level progress', 'xp thin') }}</div>
+      <div class="delta">{{ chrome.level.xp_for_next - chrome.level.xp_into_level }} XP to level {{ chrome.level.level + 1 }}</div>
+    </div>
+    <div class="tile" x-data="envStatus" x-init="load()">
+      <div class="label">{{ icon('cloud', 'sm') }}Lab environment</div>
+      <template x-if="loading"><div class="value" style="font-size:1rem"><span class="spinner" style="display:inline-block"></span></div></template>
+      <template x-if="!loading">
+        <div style="margin-top:6px; display:grid; gap:6px">
+          <span class="status-pill" :class="cloud.up ? 'ok' : 'bad'"><span class="led"></span><span x-text="cloud.up ? (cloud.name + ' running') : 'AWS emulator offline'"></span></span>
+          <span class="status-pill" :class="runner.up ? 'ok' : 'bad'"><span class="led"></span><span x-text="runner.up ? 'Lab runner ready' : 'Lab runner offline'"></span></span>
+        </div>
+      </template>
+    </div>
+  </div>
+</section>
+
+<div class="grid main-side">
+  <div class="stack">
+    <div class="grid cols-2">
+      {% for row in courses %}
+      {% set c = row.course %}
+      {% set p = row.progress %}
+      <div class="card course-card" style="--course-color: {{ c.meta.color }}">
+        <div class="head">
+          <div class="emblem" aria-hidden="true">{{ c.meta.icon or '📘' }}</div>
+          <div style="min-width:0">
+            <h3><a href="/courses/{{ c.id }}" style="color:inherit">{{ c.title }}</a></h3>
+            <p class="desc">{{ p.lessons_done }}/{{ p.lessons_total }} lessons · {{ p.labs_done }}/{{ p.labs_total }} labs · mastery {{ row.mastery.mastery|pct }}</p>
+          </div>
+        </div>
+        {{ meter(100 * p.lessons_done / p.lessons_total if p.lessons_total else 0, 'Lessons completed', 'thin') }}
+        {% if row.next %}<div class="small"><span class="muted">Next:</span> {{ row.next.title }}</div>{% else %}<div class="small status good">{{ icon('check-circle') }}All lessons completed</div>{% endif %}
+        <div class="foot">
+          {% if row.next_url %}<a class="btn primary sm" href="{{ row.next_url }}">{{ icon('book', 'sm') }}Continue</a>{% endif %}
+          {% if row.due %}<a class="btn sm" href="/review?course={{ c.id }}">{{ icon('repeat', 'sm') }}{{ row.due }} due</a>{% endif %}
+          <a class="btn ghost sm" href="/courses/{{ c.id }}">Open course {{ icon('arrow-right', 'sm') }}</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="card chart-card">
+      <div class="card-head"><h2>Activity</h2><a class="small" href="/stats">All progress {{ icon('arrow-right', 'sm') }}</a></div>
+      <div class="card-body">{{ heatmap_grid(heatmap, today) }}</div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Recent achievements</h2><a class="small" href="/achievements">All</a></div>
+      <div class="card-body" style="display:grid; gap:12px">
+        {% for a, row in recent_achievements %}
+        <div class="achievement-mini"><span class="emoji">{{ a.icon }}</span><div><div style="font-weight:600">{{ a.title }}</div><div class="tiny muted">{{ row.unlocked_at|date(tz) }}</div></div></div>
+        {% else %}
+        <p class="small muted" style="margin:0">Complete a lesson or a lab to earn your first one.</p>
+        {% endfor %}
+      </div>
+    </div>
+    {% set tips = [
+      ('🧠', 'Recall before you re-read', 'Answering from memory strengthens it far more than reading the page again.'),
+      ('📅', 'Little and often', 'Ten minutes of reviews every day beats an hour once a week. The scheduler spaces them for you.'),
+      ('🔀', 'Mix it up', 'Reviews interleave topics on purpose: telling services apart is half of the exam.'),
+      ('✍️', 'Explain it to yourself', 'Reflection prompts take a minute and make ideas stick. Your notes are saved.'),
+      ('🧪', 'Struggle a little', 'Try a lab before opening the hints. Productive struggle makes the solution memorable.'),
+      ('🎯', 'Honest confidence', '“Not sure” answers come back sooner. Marking them honestly makes reviews efficient.'),
+      ('⏱️', 'Simulate the exam', 'A timed practice exam shows which domains need work and trains your pacing.'),
+    ] %}
+    {% set tip = tips[today.toordinal() % tips|length] %}
+    <div class="card"><div class="card-body">
+      <div class="row" style="align-items:flex-start"><span style="font-size:1.6rem">{{ tip[0] }}</span><div><div style="font-weight:650">{{ tip[1] }}</div><p class="small muted" style="margin:2px 0 0">{{ tip[2] }}</p></div></div>
+    </div></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

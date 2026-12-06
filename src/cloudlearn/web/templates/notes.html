@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Notes{% endblock %}
+{% block crumbs %}<span>Notes</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Notes</h1><p>Your explanations and recall summaries, written in your own words. Re-reading them is a quick way to refresh a topic.</p></div></div>
+{% for g in groups %}
+<section class="card">
+  <div class="card-head">
+    <h2>{% if g.url %}<a href="{{ g.url }}">{{ g.lesson.title }}</a>{% else %}{{ g.lesson_id }}{% endif %}</h2>
+    <span class="small muted">{% if g.course %}<span class="course-dot" style="background: {{ g.course.meta.color }}"></span> {{ g.course.short_title }}{% else %}{{ g.course_id }}{% endif %}</span>
+  </div>
+  <div class="card-body">
+    {% for n in g.notes %}
+    <div style="margin-bottom:16px">
+      <div class="small muted" style="margin-bottom:4px">{% if n.note.kind == 'recall' %}{{ icon('brain', 'sm') }} What I remembered{% else %}{{ icon('pen', 'sm') }} {{ n.prompt_html|striptags|truncate(120) if n.prompt_html else 'Reflection' }}{% endif %} · {{ n.note.updated_at|date(tz) }}</div>
+      <div class="feedback" style="margin:0; white-space:pre-wrap">{{ n.note.text }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% else %}
+<div class="card"><div class="empty-state">{{ icon('notebook') }}<h3>No notes yet</h3><p>Lessons ask you to explain ideas in your own words and to recall the key points. Your answers are collected here.</p></div></div>
+{% endfor %}
+{% endblock %}

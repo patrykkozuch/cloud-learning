@@ -1,0 +1,58 @@
+{# Alpine markup for one question. Used inside x-data="question(q, store, opts)". #}
+{% macro question_ui() -%}
+<div class="prompt" x-html="q.prompt_html"></div>
+<template x-if="q.type !== 'text'">
+  <div>
+    <div class="tiny muted" style="margin-top:8px" x-show="q.multi && !result" x-text="'Choose ' + q.pick + ' answers'"></div>
+    <div class="choices" role="group">
+      <template x-for="(c, i) in q.choices" :key="c.index">
+        <button type="button" class="choice" :class="choiceClass(c.index)" :disabled="!!result || locked"
+                @click="toggle(c.index)" :aria-pressed="selected.includes(c.index) ? 'true' : 'false'">
+          <span class="key" x-text="String.fromCharCode(65 + i)"></span>
+          <span class="text" style="flex:1; min-width:0">
+            <span x-html="c.html"></span>
+            <template x-if="result && result.why && result.why[c.index]"><span class="why" style="display:block" x-html="result.why[c.index]"></span></template>
+          </span>
+          <template x-if="result && result.solution && isSolution(c.index)"><span class="mark status good" title="Correct answer">{{ icon('check') }}</span></template>
+          <template x-if="choiceClass(c.index).includes('wrong')"><span class="mark status critical" title="Your answer">{{ icon('x') }}</span></template>
+        </button>
+      </template>
+    </div>
+  </div>
+</template>
+<template x-if="q.type === 'text'">
+  <div class="text-answer">
+    <input type="text" x-model="text" @input="sync()" :disabled="!!result || locked" placeholder="Type your answer"
+           autocomplete="off" spellcheck="false" @keydown.enter.prevent="$dispatch('cl-submit')">
+  </div>
+</template>
+{%- endmacro %}
+
+{% macro feedback_ui() -%}
+<template x-if="result && result.explanation_html !== undefined">
+  <div class="feedback" :class="result.correct ? 'good' : 'bad'">
+    <div class="verdict">
+      <span x-show="result.correct" class="row" style="gap:6px">{{ icon('check-circle') }}Correct</span>
+      <span x-show="!result.correct" class="row" style="gap:6px">{{ icon('x-circle') }}Not quite</span>
+      <span class="small muted" style="font-weight:500; margin-left:auto" x-show="result.next_review" x-text="result.next_review ? 'Next review in ' + result.next_review : ''"></span>
+    </div>
+    <template x-if="!result.correct && q.type === 'text' && result.answers && result.answers.length">
+      <div class="small" style="margin-bottom:6px">Accepted answer: <strong x-text="result.answers[0]"></strong></div>
+    </template>
+    <div x-html="result.explanation_html"></div>
+  </div>
+</template>
+{%- endmacro %}
+
+{% macro confidence_buttons(submit, can_submit, enabled_expr) -%}
+<template x-if="{{ enabled_expr }}">
+  <div class="confidence">
+    <span class="small muted">How sure are you?</span>
+    <button type="button" class="btn primary" :disabled="!{{ can_submit }}" @click="{{ submit }}('sure')">{{ icon('check', 'sm') }}I’m sure</button>
+    <button type="button" class="btn" :disabled="!{{ can_submit }}" @click="{{ submit }}('unsure')">{{ icon('help', 'sm') }}Not sure</button>
+  </div>
+</template>
+<template x-if="!({{ enabled_expr }})">
+  <button type="button" class="btn primary" :disabled="!{{ can_submit }}" @click="{{ submit }}(null)">Check answer</button>
+</template>
+{%- endmacro %}

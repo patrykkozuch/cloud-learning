@@ -1,0 +1,7 @@
+title: Identity and access management
+description: Who can do what in an AWS account — users, roles, policies and how AWS evaluates them.
+domain: secure
+objectives:
+  - Choose between IAM users, groups and roles
+  - Read and write identity-based and resource-based policies
+  - Predict the outcome of a request with the policy evaluation logic

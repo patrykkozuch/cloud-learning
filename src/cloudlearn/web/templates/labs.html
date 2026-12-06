@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "macros.html" import difficulty, lab_mode, lab_status %}
+{% block title %}Labs{% endblock %}
+{% block crumbs %}<span>Labs</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Hands-on labs</h1><p>Real Terraform and AWS CLI against a local AWS emulator — nothing touches a real account, nothing costs money.</p></div>
+  <div x-data="envStatus" x-init="load()" class="row wrap">
+    <span class="status-pill" :class="loading ? '' : (cloud.up ? 'ok' : 'bad')"><span class="led"></span><span x-text="loading ? 'Checking emulator…' : (cloud.up ? cloud.name + ' at ' + cloud.endpoint : 'AWS emulator offline')"></span></span>
+    <span class="status-pill" :class="loading ? '' : (runner.up ? 'ok' : 'bad')"><span class="led"></span><span x-text="loading ? 'Checking runner…' : (runner.up ? 'Runner ready' + (runner.tools && runner.tools.terraform ? ' · ' + runner.tools.terraform : '') : 'Lab runner offline')"></span></span>
+  </div>
+</div>
+<div class="banner info">{{ icon('info') }}<div class="small">Labs go from <strong>guided</strong> (a worked example with gaps) through <strong>partly guided</strong> to <strong>challenge</strong> (requirements only). Try before opening hints: finishing without hints or the solution earns +{{ bonus }} XP.</div></div>
+{% for g in groups %}
+<section class="card">
+  <div class="card-head"><h2><span class="course-dot" style="background: {{ g.course.meta.color }}"></span> {{ g.course.title }}</h2></div>
+  <ul class="list" style="margin-top:10px">
+    {% for row in g.labs %}
+    <li class="link-row"><a href="/courses/{{ g.course.id }}/labs/{{ row.lab.id }}">
+      <span class="grow"><span class="title">{{ row.lab.title }}</span><div class="meta">{{ row.lab.meta.summary }}{% if row.lab.meta.minutes %} · {{ row.lab.meta.minutes }} min{% endif %} · {{ lab_xp.get(row.lab.meta.difficulty, 50) }} XP</div></span>
+      {{ lab_mode(row.lab.meta.mode) }} {{ difficulty(row.lab.meta.difficulty) }} {{ lab_status(row.row) }}
+    </a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<div class="card"><div class="empty-state">{{ icon('flask') }}<h3>No labs yet</h3><p>Add one with <code>uv run cloudlearn new-lab courses/my-course my-lab</code>.</p></div></div>
+{% endfor %}
+{% endblock %}

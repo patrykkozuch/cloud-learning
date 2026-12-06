@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "learn_macros.html" import question_ui %}
+{% block title %}Exam · {{ course.short_title }}{% endblock %}
+{% block crumbs %}<a href="/courses/{{ course.id }}">{{ course.short_title }}</a>{{ icon('chevron-right') }}<span>Practice exam</span>{% endblock %}
+{% block content %}
+<div class="exam-layout" x-data="examSession(CL_EXAM)" @keydown.window="onKey($event)" @cl-changed="save($event.detail)">
+  <div>
+    <div class="card review-card">
+      <div class="item-meta">
+        <strong style="color:var(--text)" x-text="'Question ' + (index + 1) + ' of ' + questions.length"></strong>
+        <span class="spacer"></span>
+        <button class="btn sm" :class="current.flagged ? 'primary' : 'ghost'" @click="toggleFlag()">{{ icon('flag', 'sm') }}<span x-text="current.flagged ? 'Flagged' : 'Flag for review'"></span></button>
+      </div>
+      <template x-for="(q, i) in questions" :key="q.id">
+        <div x-show="i === index" x-data="question(q, store, { exam: true })">{{ question_ui() }}</div>
+      </template>
+      <div class="row between" style="margin-top:10px">
+        <button class="btn" @click="go(index - 1)" :disabled="index === 0">{{ icon('arrow-left', 'sm') }}Previous</button>
+        <button class="btn primary" x-show="index < questions.length - 1" @click="go(index + 1)">Next {{ icon('arrow-right', 'sm') }}</button>
+        <button class="btn good" x-show="index === questions.length - 1" x-cloak @click="confirmSubmit()">Finish exam</button>
+      </div>
+    </div>
+  </div>
+  <aside class="card exam-side"><div class="card-body">
+    <div class="small muted">Time left</div>
+    <div class="timer" :class="{ low: secondsLeft < 300 }" x-text="clock"></div>
+    <div class="small muted" style="margin:10px 0 8px" x-text="answeredCount + ' of ' + questions.length + ' answered' + (flaggedCount ? ' · ' + flaggedCount + ' flagged' : '')"></div>
+    <div class="qnav">
+      <template x-for="(q, i) in questions" :key="q.id">
+        <button type="button" @click="go(i)" :class="{ answered: isAnswered(q), current: i === index, flagged: q.flagged }" x-text="i + 1" :aria-label="'Question ' + (i + 1)"></button>
+      </template>
+    </div>
+    <button class="btn good block" style="margin-top:16px" @click="confirmSubmit()" :disabled="submitting">{{ icon('check') }}Submit exam</button>
+    <p class="tiny muted" style="margin:10px 0 0">Answers save automatically. Use <kbd>←</kbd> <kbd>→</kbd> to move between questions.</p>
+  </div></aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.CL_EXAM = {{ config|tojson }};</script>
+<script src="{{ static_url('js/learn.js') }}"></script>
+{% endblock %}

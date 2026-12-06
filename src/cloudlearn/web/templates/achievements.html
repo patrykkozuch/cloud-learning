@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "macros.html" import meter %}
+{% block title %}Achievements{% endblock %}
+{% block crumbs %}<span>Achievements</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Achievements</h1><p>{{ unlocked }} of {{ achievements|length }} unlocked. They reward effort and good habits, not just right answers.</p></div>
+</div>
+<div class="card" style="margin-bottom:18px"><div class="card-body">
+  <div class="row between"><div><div class="small muted">Level {{ chrome.level.level }}</div><div style="font-size:1.3rem; font-weight:650">{{ chrome.level.title }}</div></div>
+  <div class="num muted small">{{ chrome.total_xp|num }} XP · {{ chrome.level.xp_for_next - chrome.level.xp_into_level }} to level {{ chrome.level.level + 1 }}</div></div>
+  <div style="margin-top:10px">{{ meter(100 * chrome.level.xp_into_level / chrome.level.xp_for_next, 'Level progress', 'xp') }}</div>
+</div></div>
+<div class="ach-grid">
+  {% for a in achievements %}
+  <div class="card ach {{ '' if a.unlocked_at else 'locked' }}">
+    <div class="emoji" aria-hidden="true">{{ a.def.icon }}</div>
+    <div><h3>{{ a.def.title }}</h3><p>{{ a.def.description }}</p>
+      {% if a.unlocked_at %}<div class="tiny" style="margin-top:6px; color: var(--good-text)">{{ icon('check', 'sm') }} {{ a.unlocked_at|date(tz) }}</div>{% else %}<div class="tiny subtle" style="margin-top:6px">{{ icon('lock', 'sm') }} Locked</div>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="card" style="margin-top:18px"><div class="card-body small muted">
+  <strong style="color:var(--text)">How XP works.</strong> Reviews +2 · lesson questions +2 · reflections +5 · free recall +10 · completed lesson +20 · labs +50 to +100 (+25 without hints or the solution) · exams +30 (+50 when passed) · daily goal +10 · achievements +25.
+  Streaks forgive: every 7 days in a row earns a freeze (up to 2) that covers a missed day automatically.
+</div></div>
+{% endblock %}

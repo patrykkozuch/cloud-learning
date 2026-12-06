@@ -1,0 +1,43 @@
+# A starter course: a few lessons, cards, exam-style questions and labs to grow from.
+title: AWS Certified Solutions Architect – Associate
+short_title: AWS SAA
+description: >-
+  Starter course for the AWS Certified Solutions Architect – Associate exam (SAA-C03):
+  identity, storage and the exam domains, with hands-on labs against the local AWS emulator.
+  It is a skeleton to grow as you study. Domain weights follow the SAA-C03 exam guide; check
+  the current guide on the AWS Certification site before your exam.
+icon: "☁️"
+color: "#d97706"
+tags: [aws, certification, associate]
+
+domains:
+  - id: secure
+    title: Design secure architectures
+    weight: 30
+  - id: resilient
+    title: Design resilient architectures
+    weight: 26
+  - id: performant
+    title: Design high-performing architectures
+    weight: 24
+  - id: cost
+    title: Design cost-optimized architectures
+    weight: 20
+
+exam:
+  title: Practice exam (SAA-C03 format)
+  questions: 65
+  time_limit_minutes: 130
+  passing_score: 72
+
+lab_defaults:
+  actions:
+    - label: Init
+      command: terraform init
+    - label: Plan
+      command: terraform plan
+    - label: Apply
+      command: terraform apply -auto-approve
+    - label: Destroy
+      command: terraform destroy -auto-approve
+      confirm: true

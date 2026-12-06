@@ -1,0 +1,62 @@
+- id: iam-eval-deny
+  prompt: >-
+    An IAM user's identity policy allows `s3:*` on all resources. The bucket policy of bucket
+    `logs` explicitly denies `s3:DeleteObject` to that user. What happens when the user deletes an object in `logs`?
+  choices:
+    - text: The request is denied
+      correct: true
+    - text: The request is allowed because the identity policy allows `s3:*`
+    - text: The request is allowed because the user and bucket are in the same account
+    - text: It depends on which policy was attached most recently
+  explanation: An explicit Deny in any applicable policy overrides every Allow.
+
+- id: iam-role-ec2
+  prompt: An application on Amazon EC2 needs to read objects from an S3 bucket. What is the MOST secure way to give it credentials?
+  choices:
+    - text: Attach an IAM role to the instance through an instance profile
+      correct: true
+    - text: Store an IAM user's access keys in the application's configuration file
+    - text: Pass access keys to the instance in user data
+    - text: Use the root user's access keys
+  explanation: The role's temporary credentials are delivered through the instance metadata service and rotated automatically.
+
+- id: iam-role-facts
+  type: multi
+  prompt: Which TWO statements about IAM roles are true?
+  choices:
+    - text: A role's trust policy defines which principals can assume it
+      correct: true
+    - text: Assuming a role returns temporary security credentials
+      correct: true
+    - text: A role has its own long-term password
+    - text: Only AWS services can assume roles
+      why: Users, applications, other accounts and federated identities can assume roles too.
+  explanation: Roles have no long-term credentials; AWS STS issues temporary ones when the role is assumed.
+
+- id: iam-nested-groups
+  type: truefalse
+  prompt: IAM groups can contain other IAM groups.
+  answer: false
+  explanation: Groups contain users only; they cannot be nested.
+
+- id: iam-principal
+  prompt: Which policy element names the identity a statement applies to in a resource-based policy?
+  choices: [Principal, Action, Resource, Condition]
+  answer: A
+  explanation: Resource-based policies must say who they apply to, using `Principal`.
+
+- id: iam-scp
+  prompt: A security team wants to cap the permissions available in every account of an AWS Organization, including for administrators. What should they use?
+  choices:
+    - Service control policies (SCPs)
+    - IAM permissions boundaries on every role
+    - An IAM group for all administrators
+    - S3 bucket policies
+  answer: A
+  explanation: SCPs limit the maximum permissions for accounts in an organization. They grant nothing by themselves.
+
+- id: iam-sts
+  type: text
+  prompt: Which AWS service issues the temporary credentials returned when a role is assumed? (acronym or full name)
+  answers: [STS, AWS STS, Security Token Service, AWS Security Token Service]
+  explanation: AWS Security Token Service (STS) — for example through the `AssumeRole` API.

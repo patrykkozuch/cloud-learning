@@ -1,0 +1,8 @@
+# Use LocalStack instead of Floci. Recent LocalStack images need a (free) auth token:
+#   LOCALSTACK_AUTH_TOKEN=... docker compose -f compose.yaml -f compose.localstack.yaml up --build
+services:
+  cloudmock:
+    image: localstack/localstack:latest
+    environment:
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:?set LOCALSTACK_AUTH_TOKEN (see https://app.localstack.cloud)}
+      LOCALSTACK_HOST: cloudmock

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "macros.html" import meter, lesson_state, difficulty, lab_mode, lab_status %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block crumbs %}<a href="/courses">Courses</a>{{ icon('chevron-right') }}<span>{{ course.short_title }}</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="row" style="align-items:flex-start; gap:16px">
+    <div class="course-card" style="padding:0; --course-color: {{ course.meta.color }}"><div class="emblem" style="width:56px;height:56px;font-size:1.8rem" aria-hidden="true">{{ course.meta.icon or '📘' }}</div></div>
+    <div>
+      <h1>{{ course.title }}</h1>
+      {% if course.meta.description %}<p>{{ course.meta.description }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="row wrap">
+    {% if next_url %}<a class="btn primary" href="{{ next_url }}">{{ icon('book', 'sm') }}{{ 'Continue' if progress.lessons_done else 'Start' }}: {{ next_lesson.title|truncate(34) }}</a>{% endif %}
+    {% if summary.total %}<a class="btn" href="/review?course={{ course.id }}">{{ icon('repeat', 'sm') }}Review {{ summary.total }}</a>{% endif %}
+    {% if course.meta.exam and eligible %}<a class="btn" href="/courses/{{ course.id }}/exam">{{ icon('clock', 'sm') }}Practice exam</a>{% endif %}
+  </div>
+</div>
+
+<div class="tiles" style="margin-bottom:18px">
+  <div class="tile"><div class="label">{{ icon('book', 'sm') }}Lessons</div><div class="value">{{ progress.lessons_done }} <small>/ {{ progress.lessons_total }}</small></div></div>
+  <div class="tile"><div class="label">{{ icon('flask', 'sm') }}Labs</div><div class="value">{{ progress.labs_done }} <small>/ {{ progress.labs_total }}</small></div></div>
+  <div class="tile" title="Estimated chance of recalling each of the course’s questions and cards right now (items you have not studied count as 0).">
+    <div class="label">{{ icon('brain', 'sm') }}Mastery</div><div class="value">{{ mastery.overall.mastery|pct }}</div><div class="delta">{{ mastery.overall.coverage|pct }} of {{ mastery.overall.items }} items started</div></div>
+  <div class="tile"><div class="label">{{ icon('repeat', 'sm') }}Due now</div><div class="value">{{ summary.due }}</div><div class="delta">{{ [summary.new_available, summary.new_left_today]|min }} new available today</div></div>
+</div>
+
+<div class="grid main-side">
+  <div class="stack">
+    {% for m in modules %}
+    <section class="card module">
+      <div class="module-head">
+        <span class="num">{{ loop.index }}</span>
+        <div class="grow" style="flex:1; min-width:0">
+          <h3>{{ m.module.title }}</h3>
+          <div class="tiny muted">{{ m.done }}/{{ m.lessons|length }} lessons · {{ m.items }} review items{% if m.module.meta.description %} · {{ m.module.meta.description }}{% endif %}</div>
+        </div>
+        {% if m.due %}<a class="btn sm" href="/review?course={{ course.id }}&module={{ m.module.id }}">{{ icon('repeat', 'sm') }}{{ m.due }} due</a>{% endif %}
+      </div>
+      <ul class="list">
+        {% for row in m.lessons %}
+        <li class="link-row"><a href="{{ row.url }}">
+          {{ lesson_state(row.status) }}
+          <span class="grow"><span class="title">{{ row.lesson.title }}</span></span>
+          {% if row.lesson.meta.pretest %}<span class="badge" title="Starts with a short warm-up quiz">warm-up</span>{% endif %}
+          {% if row.lesson.meta.minutes %}<span class="meta">{{ row.lesson.meta.minutes }} min</span>{% endif %}
+          {{ icon('chevron-right', 'sm') }}
+        </a></li>
+        {% else %}
+        <li class="muted small">No lessons in this module yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% else %}
+    <div class="card"><div class="empty-state">{{ icon('book') }}<h3>No modules yet</h3><p>Add a folder under <code>knowledge/</code>, e.g. <code>knowledge/01-basics/</code>.</p></div></div>
+    {% endfor %}
+
+    {% if labs %}
+    <section class="card">
+      <div class="card-head"><h2>{{ icon('flask') }} Hands-on labs</h2><a class="small" href="/labs">All labs</a></div>
+      <ul class="list" style="margin-top:10px">
+        {% for row in labs %}
+        <li class="link-row"><a href="/courses/{{ course.id }}/labs/{{ row.lab.id }}">
+          <span class="grow"><span class="title">{{ row.lab.title }}</span><div class="meta">{{ row.lab.meta.summary }}</div></span>
+          {{ lab_mode(row.lab.meta.mode) }} {{ difficulty(row.lab.meta.difficulty) }}
+          {{ lab_status(row.row) }}
+        </a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    {% if mastery.domains %}
+    <section class="card">
+      <div class="card-head"><h2>Mastery by exam domain</h2></div>
+      <div class="card-body">
+        <div class="meter-list">
+          {% for d in mastery.domains %}
+          <span class="name" title="{{ d.title }} (exam weight {{ d.weight }}%)">{{ d.title }}</span>
+          {{ meter(d.mastery or 0, d.title) }}
+          <span class="fig">{{ d.mastery|pct }}</span>
+          {% endfor %}
+        </div>
+        <p class="tiny muted" style="margin:12px 0 0">Chance of recalling the domain’s items right now. Unstudied items count as 0.</p>
+      </div>
+    </section>
+    {% endif %}
+    {% if course.meta.exam %}
+    <section class="card">
+      <div class="card-head"><h2>Practice exam</h2></div>
+      <div class="card-body">
+        <dl class="kv"><dt>Questions</dt><dd>{{ course.meta.exam.questions }}</dd><dt>Time</dt><dd>{{ course.meta.exam.time_limit_minutes }} min</dd><dt>Pass mark</dt><dd>{{ course.meta.exam.passing_score }}%</dd><dt>Question bank</dt><dd>{{ eligible }}</dd></dl>
+        {% if attempts %}
+        <hr style="margin:14px 0">
+        {% for a in attempts %}
+        <div class="row between small" style="padding:3px 0"><a href="/exams/{{ a.id }}">{{ a.started_at|date(tz) }}</a>
+          <span class="num">{{ a.score|round|int }}%</span>
+          {% if a.passed %}<span class="status good">{{ icon('check-circle') }}Pass</span>{% else %}<span class="status critical">{{ icon('x-circle') }}Fail</span>{% endif %}</div>
+        {% endfor %}
+        {% endif %}
+        <a class="btn block" style="margin-top:14px" href="/courses/{{ course.id }}/exam">{{ icon('clock', 'sm') }}{{ 'Take it again' if attempts else 'Start a practice exam' }}</a>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

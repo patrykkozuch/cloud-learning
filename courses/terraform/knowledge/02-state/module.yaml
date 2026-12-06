@@ -1,0 +1,7 @@
+title: State
+description: How Terraform remembers what it manages — and how teams keep state safe.
+domain: state
+objectives:
+  - Explain why Terraform needs state
+  - Choose a remote backend with locking for team work
+  - Refactor without recreating resources (moved blocks, state commands)

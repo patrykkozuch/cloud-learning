@@ -1,0 +1,19 @@
+# Keep the build context small: only what the images copy.
+.git
+.venv
+.data
+.env
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.idea
+.vscode
+docs
+tests
+# Downloaded inside the image instead
+src/cloudlearn/web/static/vendor
+# Terraform leftovers inside course folders
+**/.terraform
+**/*.tfstate
+**/*.tfstate.backup
