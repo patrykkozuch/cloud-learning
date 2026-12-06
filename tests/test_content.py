@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from cloudlearn.content.loader import CatalogManager, load_catalog
-from cloudlearn.content.markdown import render_document, split_front_matter
+from cloudlearn.content.markdown import pygments_css, render_document, split_front_matter
 from cloudlearn.content.models import QuestionData, auto_id, split_order
 
 
@@ -88,3 +88,22 @@ def test_catalog_manager_reloads_on_change(course_root: Path):
     second = manager.get()
     assert second is not first
     assert [le.id for le in second.courses["test"].lessons] == ["basics/one", "basics/two"]
+
+
+def test_images_and_code_follow_the_theme():
+    html = render_document(
+        "![VPC](vpc-dark.png#dark-only) ![VPC](vpc.png#light-only)\n\n```json\n{}\n```\n",
+        asset_base="/course-assets/aws/knowledge/01-vpc",
+    ).html
+    # the fragment survives the asset rewrite: the stylesheet hides each image in the other theme
+    assert 'src="/course-assets/aws/knowledge/01-vpc/vpc-dark.png#dark-only"' in html
+    assert 'src="/course-assets/aws/knowledge/01-vpc/vpc.png#light-only"' in html
+    assert "<span>JSON</span>" in html
+    css = pygments_css()
+    # explicit choices, and "System" (no data-theme attribute) in both OS modes
+    for scope in (':root[data-theme="light"]', ':root[data-theme="dark"]', ":root:not([data-theme])"):
+        assert f"{scope} .highlight .s" in css
+    assert css.count("@media (prefers-color-scheme:") == 2
+    # code blocks take their background from the app theme, not from the Pygments style
+    assert ".highlight {" not in css
+

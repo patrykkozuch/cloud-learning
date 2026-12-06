@@ -164,11 +164,15 @@ answer: Role credentials are temporary and rotated automatically; keys on disk l
 
 - Callouts: `:::tip`, `:::note`, `:::info`, `:::warning`, `:::danger`, `:::exam`, `:::example`,
   each closed with `:::`. Text after the name replaces the default title (`:::exam Exam tip`).
-- Diagrams: fenced `mermaid` blocks.
+- Diagrams: fenced `mermaid` blocks. They take the app's colours and are redrawn when the
+  learner switches between dark and light.
 - Code blocks with syntax highlighting and a copy button (`hcl`, `terraform`, `bash`, `python`,
   `json`, `yaml`, ...).
 - Tables, footnotes, task lists, definition lists, strikethrough.
-- Images with relative paths, resolved from the lesson's folder: `![VPC](vpc.png)`.
+- Images with relative paths, resolved from the lesson's folder: `![VPC](vpc.png)`. The app is
+  dark by default, so prefer images with an opaque background. To ship one version per theme,
+  add `#dark-only` or `#light-only` to the path: `![VPC](vpc-dark.png#dark-only)` and
+  `![VPC](vpc.png#light-only)` show only in that theme.
 
 ## Questions (questions.yaml)
 

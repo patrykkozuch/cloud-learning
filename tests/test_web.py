@@ -42,6 +42,9 @@ def test_pages_render(client: TestClient):
         r = client.get(url)
         assert r.status_code == 200, (url, r.text[:2000])
         assert "<html" in r.text
+        # A Python repr in the page means a template read a method instead of a value
+        # (`d.items` is dict.items in Jinja; a key with that name needs `d['items']`).
+        assert "built-in method" not in r.text and " object at 0x" not in r.text, url
     assert client.get("/courses/nope").status_code == 404
     assert client.get("/api/review/next?course=nope").status_code in (200, 404)
 
@@ -126,3 +129,27 @@ def test_untrusted_host_is_refused(tmp_path: Path, course_root: Path):
     settings = Settings(courses_dirs=str(course_root), data_dir=tmp_path / "d", workspaces_dir=tmp_path / "w")
     with TestClient(create_app(settings), base_url="http://evil.example") as c:
         assert c.get("/").status_code == 400
+
+
+def test_dark_theme_blocks_match():
+    """app.css repeats the dark variables for "System" mode; the copies must not drift."""
+    import re
+
+    import cloudlearn.web
+
+    css = (Path(cloudlearn.web.__file__).parent / "static" / "css" / "app.css").read_text()
+    system = re.search(r"@media \(prefers-color-scheme: dark\) \{\s*:root:where\(:not\(\[data-theme\]\)\) \{(.*?)\}", css, re.S)
+    explicit = re.search(r':root\[data-theme="dark"\] \{(.*?)\}', css, re.S)
+    assert system and explicit
+
+    def declarations(block: str) -> list[str]:
+        return sorted(line.strip() for line in block.strip().splitlines() if line.strip())
+
+    assert declarations(system.group(1)) == declarations(explicit.group(1))
+    assert "--surface: #191919;" in explicit.group(1)
+
+
+def test_dark_is_the_default_theme(client: TestClient):
+    html = client.get("/").text
+    assert '<html lang="en" data-theme="dark">' in html
+

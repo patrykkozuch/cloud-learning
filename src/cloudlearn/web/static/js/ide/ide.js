@@ -63,11 +63,72 @@
     await define("python-view", ["Python"], python);
   }
 
+  /* ------------------------------------------------------------------ theme */
+  // Monaco and xterm.js take colours as #rrggbb or #rrggbbaa.
+  function hexColor(value) {
+    const m = value.match(/^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?\s*\)$/);
+    if (!m) return value;
+    const hex = function (n) { return ("0" + Math.round(n).toString(16)).slice(-2); };
+    return "#" + hex(m[1]) + hex(m[2]) + hex(m[3]) + (m[4] === undefined ? "" : hex(parseFloat(m[4]) * 255));
+  }
+
+  // Monaco's themes have their own greys. These take the app's, so the editor, its tabs and its
+  // popups match the page. Redefined from the CSS variables whenever the theme changes.
+  function editorTheme() {
+    const v = function (name) { return hexColor(CL.cssVar(name)); };
+    const dark = CL.isDark();
+    const name = dark ? "cloudlearn-dark" : "cloudlearn-light";
+    S.monaco.editor.defineTheme(name, {
+      base: dark ? "vs-dark" : "vs",
+      inherit: true,
+      rules: [],
+      colors: {
+        "editor.background": v("--surface"),
+        "editorGutter.background": v("--surface"),
+        "editor.lineHighlightBackground": v("--surface-2"),
+        "editor.lineHighlightBorder": "#00000000",
+        "editorLineNumber.foreground": v("--text-3"),
+        "editorLineNumber.activeForeground": v("--text-2"),
+        "editorWidget.background": v("--surface-2"),
+        "editorWidget.border": v("--border-strong"),
+        "editorHoverWidget.background": v("--surface-2"),
+        "editorHoverWidget.border": v("--border-strong"),
+        "editorSuggestWidget.background": v("--surface-2"),
+        "editorSuggestWidget.border": v("--border-strong"),
+        "focusBorder": v("--accent"),
+        // Solution diff: the app's green and red instead of Monaco's olive.
+        "diffEditor.insertedLineBackground": "#0aac231f",
+        "diffEditor.insertedTextBackground": "#0aac2338",
+        "diffEditor.removedLineBackground": "#dc3c3d1f",
+        "diffEditor.removedTextBackground": "#dc3c3d38",
+      },
+    });
+    return name;
+  }
+
+  // The terminal is dark in both themes. ANSI colours are VS Code's, readable on dark grey.
+  function terminalTheme() {
+    const bg = hexColor(CL.cssVar("--terminal-bg"));
+    return {
+      background: bg, foreground: hexColor(CL.cssVar("--terminal-fg")), cursor: "#84b9f3", cursorAccent: bg,
+      selectionBackground: "#2370cd80",
+      black: "#000000", red: "#cd3131", green: "#0dbc79", yellow: "#e5e510",
+      blue: "#2472c8", magenta: "#bc3fbc", cyan: "#11a8cd", white: "#e5e5e5",
+      brightBlack: "#666666", brightRed: "#f14c4c", brightGreen: "#23d18b", brightYellow: "#f5f543",
+      brightBlue: "#3b8eea", brightMagenta: "#d670d6", brightCyan: "#29b8db", brightWhite: "#e5e5e5",
+    };
+  }
+
+  window.addEventListener("cl-theme", function () {
+    if (S.monaco) S.monaco.editor.setTheme(editorTheme());
+    if (S.term) S.term.options.theme = terminalTheme();
+  });
+
   function createEditor(el) {
     const monaco = S.monaco;
     S.editor = monaco.editor.create(el, {
       model: null,
-      theme: CL.isDark() ? "vs-dark" : "vs",
+      theme: editorTheme(),
       automaticLayout: true,
       fontSize: 14,
       fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--mono").trim(),
@@ -82,7 +143,6 @@
       "semanticHighlighting.enabled": true,
     });
     S.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, function () { saveAll(); });
-    window.addEventListener("cl-theme", function () { monaco.editor.setTheme(CL.isDark() ? "vs-dark" : "vs"); });
   }
 
   /* ------------------------------------------------------------------ files */
@@ -200,7 +260,7 @@
       fontSize: 13,
       cursorBlink: true,
       scrollback: 5000,
-      theme: { background: "#0f1115", foreground: "#e3e5e8", cursor: "#84b9f3", selectionBackground: "#2370cd80" },
+      theme: terminalTheme(),
     });
     const fit = new window.FitAddon.FitAddon();
     term.loadAddon(fit);
@@ -526,7 +586,7 @@
           S.diffModels = [original, modified];
           S.diff = S.monaco.editor.createDiffEditor(this.$refs.diff, {
             readOnly: true, originalEditable: false, automaticLayout: true, renderSideBySide: true,
-            minimap: { enabled: false }, scrollBeyondLastLine: false, fontSize: 13,
+            minimap: { enabled: false }, scrollBeyondLastLine: false, fontSize: 13, renderOverviewRuler: false,
           });
           S.diff.setModel({ original: original, modified: modified });
         },

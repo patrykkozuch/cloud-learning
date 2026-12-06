@@ -47,6 +47,11 @@ by `cloudlearn fetch-assets` and checked against pinned SHA-512 hashes.
   moves everything as one JSON file.
 - The **lab pages** relay the terminal and language-server WebSockets to the runner, so the
   browser only ever talks to the app.
+- **Themes** are CSS variables in `static/css/app.css`: dark (the default), light, or the
+  operating system's choice. The choice is kept in the browser's local storage and applied
+  before the stylesheet loads. Monaco, xterm.js, Mermaid and the syntax highlighting read the
+  same variables, so the editor, terminal, diagrams and code blocks follow a theme switch
+  without a reload.
 
 ### Review scheduling
 

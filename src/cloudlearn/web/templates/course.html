@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-head">
   <div class="row" style="align-items:flex-start; gap:16px">
-    <div class="course-card" style="padding:0; --course-color: {{ course.meta.color }}"><div class="emblem" style="width:56px;height:56px;font-size:1.8rem" aria-hidden="true">{{ course.meta.icon or '📘' }}</div></div>
+    <div class="course-emblem" style="--course-color: {{ course.meta.color }}" aria-hidden="true">{{ course.meta.icon or '📘' }}</div>
     <div>
       <h1>{{ course.title }}</h1>
       {% if course.meta.description %}<p>{{ course.meta.description }}</p>{% endif %}
@@ -22,7 +22,7 @@
   <div class="tile"><div class="label">{{ icon('book', 'sm') }}Lessons</div><div class="value">{{ progress.lessons_done }} <small>/ {{ progress.lessons_total }}</small></div></div>
   <div class="tile"><div class="label">{{ icon('flask', 'sm') }}Labs</div><div class="value">{{ progress.labs_done }} <small>/ {{ progress.labs_total }}</small></div></div>
   <div class="tile" title="Estimated chance of recalling each of the course’s questions and cards right now (items you have not studied count as 0).">
-    <div class="label">{{ icon('brain', 'sm') }}Mastery</div><div class="value">{{ mastery.overall.mastery|pct }}</div><div class="delta">{{ mastery.overall.coverage|pct }} of {{ mastery.overall.items }} items started</div></div>
+    <div class="label">{{ icon('brain', 'sm') }}Mastery</div><div class="value">{{ mastery.overall.mastery|pct }}</div><div class="delta">{{ mastery.overall.coverage|pct }} of {{ mastery.overall['items'] }} items started</div></div>
   <div class="tile"><div class="label">{{ icon('repeat', 'sm') }}Due now</div><div class="value">{{ summary.due }}</div><div class="delta">{{ [summary.new_available, summary.new_left_today]|min }} new available today</div></div>
 </div>
 
@@ -34,7 +34,7 @@
         <span class="num">{{ loop.index }}</span>
         <div class="grow" style="flex:1; min-width:0">
           <h3>{{ m.module.title }}</h3>
-          <div class="tiny muted">{{ m.done }}/{{ m.lessons|length }} lessons · {{ m.items }} review items{% if m.module.meta.description %} · {{ m.module.meta.description }}{% endif %}</div>
+          <div class="tiny muted">{{ m.done }}/{{ m.lessons|length }} lessons · {{ m['items'] }} review items{% if m.module.meta.description %} · {{ m.module.meta.description }}{% endif %}</div>
         </div>
         {% if m.due %}<a class="btn sm" href="/review?course={{ course.id }}&module={{ m.module.id }}">{{ icon('repeat', 'sm') }}{{ m.due }} due</a>{% endif %}
       </div>
@@ -77,13 +77,13 @@
     <section class="card">
       <div class="card-head"><h2>Mastery by exam domain</h2></div>
       <div class="card-body">
-        <div class="meter-list">
+        <div class="meters"><div class="meter-list">
           {% for d in mastery.domains %}
           <span class="name" title="{{ d.title }} (exam weight {{ d.weight }}%)">{{ d.title }}</span>
           {{ meter(d.mastery or 0, d.title) }}
           <span class="fig">{{ d.mastery|pct }}</span>
           {% endfor %}
-        </div>
+        </div></div>
         <p class="tiny muted" style="margin:12px 0 0">Chance of recalling the domain’s items right now. Unstudied items count as 0.</p>
       </div>
     </section>

@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}CloudLearn{% endblock %} · CloudLearn</title>
   <link rel="icon" href="{{ static_url('img/logo.svg') }}" type="image/svg+xml">
-  <script>(function () { var t = localStorage.getItem("cl-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; })();</script>
+  <script>(function () { var t = localStorage.getItem("cl-theme"); if (t === "light") document.documentElement.dataset.theme = t; else if (t === "system") delete document.documentElement.dataset.theme; })();</script>
   <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
   <link rel="stylesheet" href="/assets/pygments.css">
   {% block head %}{% endblock %}
@@ -55,9 +55,9 @@
           {{ icon('zap') }}<span class="v">Level {{ chrome.level.level }}</span>
         </a>
         <button class="icon-btn" type="button" x-data="themeToggle" @click="cycle()" :title="'Theme: ' + mode" aria-label="Change theme">
-          <span x-show="mode === 'system'">{{ icon('monitor') }}</span>
+          <span x-show="mode === 'dark'">{{ icon('moon') }}</span>
           <span x-show="mode === 'light'" x-cloak>{{ icon('sun') }}</span>
-          <span x-show="mode === 'dark'" x-cloak>{{ icon('moon') }}</span>
+          <span x-show="mode === 'system'" x-cloak>{{ icon('monitor') }}</span>
         </button>
       </div>
     </header>

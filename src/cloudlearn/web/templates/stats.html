@@ -63,9 +63,9 @@
         <div class="row between small"><a href="/courses/{{ m.course.id }}"><span class="course-dot" style="background: {{ m.course.meta.color }}"></span> {{ m.course.title }}</a><span class="num muted">{{ m.overall.mastery|pct }}</span></div>
         <div style="margin-top:6px">{{ meter(m.overall.mastery or 0, m.course.title) }}</div>
         {% if m.domains %}
-        <div class="meter-list" style="margin-top:10px">
+        <div class="meters" style="margin-top:10px"><div class="meter-list">
           {% for d in m.domains %}<span class="name small muted" title="{{ d.title }}">{{ d.title }}</span>{{ meter(d.mastery or 0, d.title, 'thin') }}<span class="fig">{{ d.mastery|pct }}</span>{% endfor %}
-        </div>
+        </div></div>
         {% endif %}
       </div>
       {% else %}<p class="small muted">No courses yet.</p>{% endfor %}

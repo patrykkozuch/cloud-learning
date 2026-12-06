@@ -169,19 +169,21 @@
   };
 
   /* ------------------------------------------------------------------ theme */
-  function themeMode() { return localStorage.getItem("cl-theme") || "system"; }
+  // "dark" (the default), "light", or "system" to follow the operating system. base.html applies
+  // the stored choice before the stylesheet loads, so pages never flash the other theme.
+  function themeMode() {
+    const stored = localStorage.getItem("cl-theme");
+    return stored === "light" || stored === "system" ? stored : "dark";
+  }
   CL.isDark = function () {
     const t = document.documentElement.dataset.theme;
     return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
   };
   CL.setTheme = function (mode) {
-    if (mode === "light" || mode === "dark") {
-      document.documentElement.dataset.theme = mode;
-      localStorage.setItem("cl-theme", mode);
-    } else {
-      delete document.documentElement.dataset.theme;
-      localStorage.removeItem("cl-theme");
-    }
+    if (mode !== "light" && mode !== "system") mode = "dark";
+    if (mode === "system") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = mode;
+    localStorage.setItem("cl-theme", mode);
     window.dispatchEvent(new CustomEvent("cl-theme"));
   };
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
@@ -252,14 +254,63 @@
     });
   });
 
+  /* ------------------------------------------------------------------ diagrams */
+  // Mermaid's own themes do not match the app (its dark theme puts grey boxes behind edge
+  // labels). Its "base" theme takes colours instead: they come from the CSS variables, and the
+  // diagrams are drawn again when the theme changes.
+  CL.cssVar = function (name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  };
+
+  function mermaidConfig() {
+    const v = CL.cssVar;
+    const surface = v("--surface"), panel = v("--surface-2"), text = v("--text"), border = v("--diagram-border");
+    return {
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: "base",
+      fontFamily: v("--font"),
+      themeVariables: {
+        darkMode: CL.isDark(),
+        background: surface,
+        fontFamily: v("--font"),
+        fontSize: "15px",
+        primaryColor: v("--diagram-node"),
+        primaryTextColor: text,
+        primaryBorderColor: border,
+        secondaryColor: panel,
+        tertiaryColor: panel,
+        lineColor: v("--diagram-line"),
+        textColor: text,
+        edgeLabelBackground: surface,
+        clusterBkg: panel,
+        clusterBorder: border,
+        noteBkgColor: panel,
+        noteTextColor: text,
+        noteBorderColor: border,
+        dropShadow: "none", // the default is a light grey shadow, which glows on dark backgrounds
+      },
+    };
+  }
+
   function initMermaid() {
-    const nodes = document.querySelectorAll("pre.mermaid");
+    const nodes = Array.prototype.slice.call(document.querySelectorAll("pre.mermaid"));
     if (!nodes.length) return;
+    nodes.forEach(function (node) { node.dataset.source = node.textContent; });
+    let drawing = Promise.resolve();
+    function render() {
+      // One drawing at a time: quick theme switches queue up instead of racing.
+      drawing = drawing.then(function () {
+        nodes.forEach(function (node) { node.removeAttribute("data-processed"); node.textContent = node.dataset.source; });
+        window.mermaid.initialize(mermaidConfig());
+        return window.mermaid.run({ nodes: nodes });
+      }).catch(function (err) { console.warn("diagram", err); });
+    }
     const script = document.createElement("script");
     script.src = "/static/vendor/mermaid/mermaid.min.js";
     script.onload = function () {
-      window.mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: CL.isDark() ? "dark" : "default" });
-      window.mermaid.run({ nodes: nodes });
+      render();
+      window.addEventListener("cl-theme", render);
     };
     document.head.appendChild(script);
   }
@@ -292,7 +343,7 @@
       return {
         mode: themeMode(),
         init: function () { const self = this; window.addEventListener("cl-theme", function () { self.mode = themeMode(); }); },
-        cycle: function () { this.set({ system: "light", light: "dark", dark: "system" }[this.mode]); },
+        cycle: function () { this.set({ dark: "light", light: "system", system: "dark" }[this.mode]); },
         set: function (mode) { CL.setTheme(mode); this.mode = themeMode(); },
       };
     });

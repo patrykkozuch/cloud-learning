@@ -19,6 +19,8 @@ files, not code.
   for each and where the app uses it.
 - **Light gamification**: XP for effort, levels, a daily goal, a streak with freezes and
   achievements. No leaderboards and no penalties.
+- **Dark theme** by default, editor and terminal included. Switch to light, or follow your
+  system, with the button in the top bar or under **Settings → Appearance**.
 
 ![Dashboard: today's reviews, streak, daily goal and course progress](docs/images/dashboard.png)
 

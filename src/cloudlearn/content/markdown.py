@@ -44,7 +44,13 @@ CALLOUTS: dict[str, tuple[str, str]] = {
     "example": ("Example", "🧪"),
 }
 
-LANG_LABELS = {"hcl": "HCL", "terraform": "Terraform", "tf": "Terraform", "sh": "Shell", "bash": "Bash"}
+LANG_LABELS = {
+    "hcl": "HCL", "terraform": "Terraform", "tf": "Terraform", "sh": "Shell", "shell": "Shell", "bash": "Bash",
+    "console": "Console", "json": "JSON", "yaml": "YAML", "yml": "YAML", "toml": "TOML", "ini": "INI", "xml": "XML",
+    "html": "HTML", "css": "CSS", "sql": "SQL", "python": "Python", "py": "Python", "javascript": "JavaScript",
+    "js": "JavaScript", "typescript": "TypeScript", "ts": "TypeScript", "go": "Go", "dockerfile": "Dockerfile",
+    "powershell": "PowerShell", "text": "Text",
+}
 
 
 @dataclass
@@ -206,7 +212,25 @@ def render_markdown(text: str, inline: bool = False) -> str:
 
 @lru_cache(maxsize=1)
 def pygments_css() -> str:
-    """Syntax highlighting CSS for both themes."""
-    light = HtmlFormatter(style="friendly").get_style_defs(':root[data-theme="light"] .highlight')
-    dark = HtmlFormatter(style="github-dark").get_style_defs(':root[data-theme="dark"] .highlight')
-    return f"{light}\n{dark}\n"
+    """Syntax highlighting colours for both themes, including "System" (no data-theme attribute).
+
+    Only token colours: code blocks take their background from the app's theme.
+    """
+
+    def tokens(style: str, scope: str) -> str:
+        return "\n".join(HtmlFormatter(style=style).get_token_style_defs(f"{scope} .highlight"))
+
+    light, dark = "friendly", "github-dark"
+    return "\n".join(
+        [
+            tokens(light, ':root[data-theme="light"]'),
+            tokens(dark, ':root[data-theme="dark"]'),
+            "@media (prefers-color-scheme: light) {",
+            tokens(light, ":root:not([data-theme])"),
+            "}",
+            "@media (prefers-color-scheme: dark) {",
+            tokens(dark, ":root:not([data-theme])"),
+            "}",
+            "",
+        ]
+    )

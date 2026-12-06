@@ -19,12 +19,12 @@
   </div>
   {% if attempt.domain_results %}
   <h3 style="margin-top:24px">By domain</h3>
-  <div class="meter-list">
+  <div class="meters"><div class="meter-list">
     {% for key, d in attempt.domain_results.items() %}
     {% set pct = 100 * d.correct / d.total if d.total else 0 %}
     <span class="name" title="{{ d.title }}">{{ d.title }}</span>{{ meter(pct, d.title) }}<span class="fig">{{ d.correct }}/{{ d.total }}</span>
     {% endfor %}
-  </div>
+  </div></div>
   <p class="tiny muted" style="margin:10px 0 0">Every answer was added to your spaced-repetition schedule: missed questions come back first.</p>
   {% endif %}
 </div></div>

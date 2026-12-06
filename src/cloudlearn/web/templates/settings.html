@@ -43,11 +43,11 @@
   </div></section>
 
   <section class="card"><div class="card-head"><h2>Appearance</h2></div><div class="card-body">
-    <div class="form-row"><div><span class="name" style="font-weight:600">Theme</span></div>
+    <div class="form-row"><div><span class="name" style="font-weight:600">Theme</span><div class="help">System follows your device’s light or dark setting.</div></div>
       <div x-data="themeToggle"><div class="segmented" role="group" aria-label="Theme">
-        <button type="button" :class="{ on: mode === 'system' }" @click="set('system')">{{ icon('monitor', 'sm') }}System</button>
-        <button type="button" :class="{ on: mode === 'light' }" @click="set('light')">{{ icon('sun', 'sm') }}Light</button>
         <button type="button" :class="{ on: mode === 'dark' }" @click="set('dark')">{{ icon('moon', 'sm') }}Dark</button>
+        <button type="button" :class="{ on: mode === 'light' }" @click="set('light')">{{ icon('sun', 'sm') }}Light</button>
+        <button type="button" :class="{ on: mode === 'system' }" @click="set('system')">{{ icon('monitor', 'sm') }}System</button>
       </div></div></div>
   </div></section>
 
