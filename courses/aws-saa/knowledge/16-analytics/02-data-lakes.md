@@ -89,6 +89,12 @@ visually in **Glue Studio**, paid per DPU-hour:
 code, for analysts and data scientists. **Glue Data Quality** checks data against rules (no
 missing IDs, totals greater than zero) and can stop bad data from reaching the curated zone.
 
+**AWS Data Exchange** lets you find and subscribe to third-party datasets, such as market data,
+weather or demographics, delivered as files to S3, as Redshift tables or through APIs, and lets
+you license your own data to others. **AWS Data Pipeline**, an older service that scheduled data
+movement, no longer accepts new customers: use Glue workflows, Step Functions, or **Amazon MWAA**
+(managed Apache Airflow) instead.
+
 ## Amazon Athena
 
 **Athena** runs **serverless SQL** queries directly on data in S3, using the tables in the Glue

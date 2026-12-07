@@ -652,6 +652,7 @@
     Textract extracts text, form key-value pairs and tables from scanned documents through an API.
 
 - id: ai-personalize-recs
+  exam: false
   prompt: >-
     An online retailer wants to show each visitor product recommendations based on their browsing
     and purchase history, updated in real time. The company has no machine learning expertise.
@@ -707,6 +708,7 @@
     jobs replace them with placeholders.
 
 - id: ai-bedrock-rag
+  exam: false
   prompt: >-
     A company wants a generative AI assistant that answers employees' questions from its internal
     policy documents in Amazon S3, with citations. The documents change every week, and the company

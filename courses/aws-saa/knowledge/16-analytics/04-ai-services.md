@@ -46,6 +46,12 @@ which finds text in photos but not form structure). Opinions or personal data in
 **Rekognition** content moderation.
 :::
 
+:::note What the exam lists
+The exam guide names Comprehend, Lex, Polly, Rekognition, SageMaker AI, Textract, Transcribe and
+Translate. Personalize and Bedrock aren't on its list, but they show up in many real designs, so
+this lesson covers them briefly.
+:::
+
 ## Pipelines of AI services
 
 AI services combine well with S3 events, Step Functions and Lambda into serverless pipelines:

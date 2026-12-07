@@ -1,0 +1,441 @@
+# Question bank for the migration and hybrid data transfer module.
+
+# --- Strategies, servers and databases ---------------------------------------------------
+
+- id: mig-rehost-deadline
+  prompt: >-
+    A company must leave its data center in four months, when the lease ends. It runs 200 virtual
+    machines with a mix of Windows and Linux applications. The company wants the fastest migration
+    with the fewest changes to the applications, and plans to modernize later. Which approach
+    should a solutions architect recommend?
+  choices:
+    - text: Rehost the servers to Amazon EC2 with AWS Application Migration Service
+      correct: true
+    - text: Refactor every application into containers before moving it
+      why: Rebuilding 200 applications can't fit in four months.
+    - text: Repurchase SaaS products to replace every application
+      why: Not every application has a SaaS equivalent, and replacing them takes time.
+    - text: Retain the servers on premises until each application is redesigned
+      why: The data center lease ends in four months.
+  explanation: >-
+    Rehosting moves servers as they are, which is the fastest route out of a data center;
+    modernization can follow once the workloads run in AWS.
+
+- id: mig-repurchase
+  prompt: >-
+    A company runs an old customer relationship management (CRM) application on premises. A SaaS
+    CRM product offers all the features the sales team needs, and nobody wants to maintain the old
+    application any more. Which migration strategy fits?
+  choices:
+    - text: Repurchase
+      correct: true
+    - text: Rehost
+      why: Rehosting moves the old application to EC2, where the company would still maintain it.
+    - text: Replatform
+      why: Replatforming still runs the same application, with a few managed services.
+    - text: Retain
+      why: Retaining keeps the application on premises.
+  explanation: Repurchasing ("drop and shop") replaces the application with a commercial product, often SaaS.
+
+- id: mig-retire
+  domain: cost
+  prompt: >-
+    During discovery before a migration, a company finds that 15% of its servers have had no user
+    logins and almost no network traffic for six months. What should a solutions architect
+    recommend for these servers?
+  choices:
+    - text: Confirm with their owners, then retire them instead of migrating them
+      correct: true
+    - text: Rehost them first, then check whether they are needed
+      why: Paying to migrate and run unused servers wastes money.
+    - text: Refactor them into Lambda functions
+      why: Rebuilding unused applications wastes even more effort.
+    - text: Move them to the largest instance types to be safe
+      why: Unused servers need no capacity at all.
+  explanation: >-
+    Retiring unused applications is the cheapest migration: it shrinks the migration scope and
+    removes their running costs.
+
+- id: mig-discovery-dependencies
+  prompt: >-
+    A company plans to migrate 600 on-premises servers in waves. Before planning the waves, it needs
+    each server's specifications and utilization, and the network connections between servers, so
+    that servers that depend on each other move together. What should a solutions architect use?
+  choices:
+    - text: Discovery tooling that collects inventory, utilization and dependencies — AWS Application Discovery Service, now the AWS Transform discovery tool
+      correct: true
+    - text: AWS Config
+      why: AWS Config records AWS resources, not on-premises servers.
+    - text: VPC Flow Logs
+      why: Flow logs capture traffic in VPCs, not in the data center.
+    - text: AWS Trusted Advisor
+      why: Trusted Advisor checks AWS accounts, not on-premises environments.
+  explanation: >-
+    Discovery appliances and agents collect server details, performance data and network
+    connections, which drive right-sizing and wave planning.
+
+- id: mgn-minimal-downtime
+  domain: resilient
+  prompt: >-
+    A company is moving 50 business-critical servers, including databases running on the servers,
+    from VMware to Amazon EC2 without changing them. Each server must be tested in AWS before
+    cutover, and cutover downtime must be a few minutes. Which solution meets these requirements?
+  choices:
+    - text: AWS Application Migration Service with continuous replication, test launches and a planned cutover
+      correct: true
+    - text: Export each VM with VM Import/Export during a weekend outage
+      why: Each export is a one-time copy, so the servers would be down while the images upload.
+    - text: Create AMIs by hand from backups of each server
+      why: Slow, manual, and the data is out of date by cutover.
+    - text: Use AWS DMS to migrate the servers
+      why: DMS migrates databases, not whole servers.
+  explanation: >-
+    Continuous block-level replication keeps the AWS copy current, test instances launch without
+    affecting the source, and cutover only waits for the last changes.
+
+- id: dms-minimal-downtime
+  prompt: >-
+    A company wants to migrate a 2 TB on-premises MySQL database to Amazon Aurora MySQL. The
+    application can be unavailable for at most five minutes. Which solution meets this requirement?
+  choices:
+    - text: Use AWS DMS with a full load followed by change data capture, then switch the application to Aurora
+      correct: true
+    - text: Export the database with mysqldump and import it into Aurora during a maintenance window
+      why: Dumping and loading 2 TB takes hours of downtime.
+    - text: Copy the database files to Amazon S3 with AWS DataSync
+      why: Copying live database files doesn't produce a consistent database in Aurora.
+    - text: Rehost the database server with AWS Application Migration Service
+      why: That moves MySQL to EC2, not to Aurora.
+  explanation: >-
+    DMS copies the existing data while the source stays live, then applies ongoing changes until
+    the switch, so downtime is only the time to repoint the application.
+
+- id: dms-oracle-to-postgres
+  type: multi
+  prompt: >-
+    A company is migrating an on-premises Oracle database with hundreds of stored procedures to
+    Amazon Aurora PostgreSQL, with minimal downtime. Which TWO services or tools should a solutions
+    architect use? (Choose TWO.)
+  choices:
+    - text: DMS Schema Conversion or the AWS Schema Conversion Tool, to convert the schema and stored procedures
+      correct: true
+    - text: AWS DMS with change data capture, to migrate the data
+      correct: true
+    - text: AWS Application Migration Service
+      why: It rehosts servers; it doesn't change database engines.
+    - text: AWS DataSync
+      why: DataSync copies files, not database contents.
+    - text: AWS Glue crawlers
+      why: Crawlers catalog data; they don't migrate databases.
+  explanation: >-
+    A heterogeneous migration converts the schema and code first (flagging what needs manual
+    work), then DMS moves the data and keeps it in sync until cutover.
+
+- id: dms-cdc-to-lake
+  prompt: >-
+    A company wants every change in its on-premises SQL Server order database to arrive in its
+    Amazon S3 data lake within minutes, without adding load from repeated full exports. Which
+    solution should a solutions architect recommend?
+  choices:
+    - text: An AWS DMS task with change data capture and Amazon S3 as the target
+      correct: true
+    - text: A nightly full export of the database copied with AWS DataSync
+      why: Daily, not within minutes, and every export reads the whole database.
+    - text: An AWS Glue crawler on the database
+      why: Crawlers catalog schemas; they don't copy changes.
+    - text: AWS Transfer Family
+      why: Transfer Family exchanges files over SFTP and similar protocols.
+  explanation: >-
+    DMS reads the database's transaction log and writes each change to S3, where it can feed the
+    curated zone of the lake.
+
+- id: dms-multi-az
+  domain: resilient
+  prompt: >-
+    A long-running AWS DMS migration with ongoing replication must keep running if an Availability
+    Zone fails. What should a solutions architect configure?
+  choices:
+    - text: A Multi-AZ replication instance
+      correct: true
+    - text: A larger replication instance
+      why: More capacity, but still in one AZ.
+    - text: Two DMS tasks writing to the same target from different AZs
+      why: Duplicate tasks conflict and corrupt the target.
+    - text: A read replica of the replication instance
+      why: Replication instances don't have read replicas.
+  explanation: A Multi-AZ replication instance has a standby in another AZ and fails over automatically.
+
+- id: dms-serverless
+  domain: cost
+  prompt: >-
+    A team runs several database migrations with ongoing replication. The amount of change varies
+    widely from day to day, and the team doesn't want to size replication instances or pay for idle
+    capacity. What should it use?
+  choices:
+    - text: AWS DMS Serverless
+      correct: true
+    - text: The largest DMS replication instance class
+      why: Pays for peak capacity all the time.
+    - text: AWS Application Migration Service
+      why: It migrates servers, not database changes.
+    - text: Amazon EMR jobs that copy the tables every hour
+      why: Custom code, clusters to run, and data up to an hour old.
+  explanation: DMS Serverless provisions, monitors and scales migration capacity automatically.
+
+- id: sct-warehouse
+  prompt: >-
+    A company is moving its on-premises Teradata data warehouse to Amazon Redshift. The schemas,
+    views and SQL code must be converted to Redshift. Which tool should a solutions architect use
+    for the conversion?
+  choices:
+    - text: The AWS Schema Conversion Tool
+      correct: true
+    - text: AWS Application Migration Service
+      why: It moves servers without converting anything.
+    - text: AWS DataSync
+      why: DataSync copies files.
+    - text: Amazon Athena
+      why: Athena queries data; it doesn't convert schemas.
+  explanation: >-
+    SCT converts data warehouse schemas and code to Redshift, and its extraction agents can move
+    the data.
+
+- id: evs-vmware-relocate
+  exam: false
+  prompt: >-
+    A company wants to move 2,000 VMware VMs to AWS within months. Its operations team wants to keep
+    using vCenter and its VMware tools, and the VMs must not be converted. What should a solutions
+    architect recommend?
+  choices:
+    - text: Run VMware Cloud Foundation on AWS with Amazon Elastic VMware Service (EVS)
+      correct: true
+    - text: Rehost every VM to EC2 with AWS Application Migration Service
+      why: Converts the VMs into EC2 instances, so the team's VMware tools no longer manage them.
+    - text: Refactor the applications into containers on Amazon ECS
+      why: Far slower, and it changes every application.
+    - text: Export the VMs to Amazon S3 and run them from there
+      why: VM images in S3 don't run; they need a platform.
+  explanation: >-
+    Relocating keeps the VMware platform: EVS runs VMware Cloud Foundation in the company's VPC on
+    EC2 bare-metal instances, so VMs move without conversion.
+
+# --- Data transfer and hybrid storage ----------------------------------------------------
+
+- id: datasync-nfs-migration
+  prompt: >-
+    A company is migrating 80 TB from an on-premises NFS file server to Amazon EFS over an existing
+    AWS Direct Connect connection. The copy must run on a schedule, copy only changes after the
+    first run, limit its bandwidth during business hours and verify the data. Which solution
+    requires the LEAST effort?
+  choices:
+    - text: AWS DataSync with an agent on premises and scheduled tasks
+      correct: true
+    - text: rsync scripts on an EC2 instance that mounts both file systems
+      why: Works, but scheduling, throttling, retries and verification are all custom work.
+    - text: An S3 File Gateway in front of the file server
+      why: A gateway gives applications access to S3; it doesn't migrate an NFS server to EFS.
+    - text: AWS Transfer Family with SFTP
+      why: Transfer Family is for partners exchanging files, not bulk migrations.
+  explanation: >-
+    DataSync handles scheduling, incremental copies, bandwidth limits, metadata and verification
+    for NFS, SMB and object storage.
+
+- id: datasync-cross-cloud
+  prompt: >-
+    A company is moving 200 TB of objects from Google Cloud Storage to Amazon S3. It wants a managed
+    service with as little setup as possible. Which solution should a solutions architect
+    recommend?
+  choices:
+    - text: AWS DataSync, transferring between the two object stores
+      correct: true
+    - text: Download the objects to an on-premises server and upload them with the AWS CLI
+      why: Slow, and it pays egress through an extra hop.
+    - text: AWS Storage Gateway
+      why: Storage Gateway connects on-premises applications to AWS storage.
+    - text: Amazon S3 Replication
+      why: S3 Replication copies between S3 buckets, not from other clouds.
+  explanation: >-
+    DataSync supports other clouds' object storage as a source; in Enhanced mode, it transfers
+    without deploying an agent.
+
+- id: datasync-cold-archive
+  domain: cost
+  prompt: >-
+    A company's on-premises NAS is almost full. About 300 TB of files haven't been opened in two
+    years but must be kept, and the company accepts up to 12 hours to get one back. It has a 10 Gbps
+    Direct Connect connection. What is the MOST cost-effective solution?
+  choices:
+    - text: Copy the old files with AWS DataSync directly into the S3 Glacier Deep Archive storage class, then delete them from the NAS
+      correct: true
+    - text: Put an S3 File Gateway in front of the NAS and move the files through it
+      why: Adds a gateway to run, and the files still need to be moved by someone.
+    - text: Buy more NAS capacity
+      why: Keeps paying for expensive primary storage for files nobody opens.
+    - text: Copy the files to Amazon EFS Standard
+      why: Much more expensive than Deep Archive for data that's almost never read.
+  explanation: >-
+    DataSync can write straight into Deep Archive, the cheapest storage class, with retrievals
+    within 12 hours; 300 TB fits easily through a 10 Gbps link.
+
+- id: datasync-private-path
+  domain: secure
+  prompt: >-
+    A financial company must copy data from on-premises file servers to Amazon S3 with AWS DataSync.
+    Its security policy forbids the transfer from crossing the public internet. A Direct Connect
+    connection with a private virtual interface to a VPC exists. What should a solutions architect
+    do?
+  choices:
+    - text: Create an interface VPC endpoint for DataSync and activate the agent through it, so the transfer flows over Direct Connect
+      correct: true
+    - text: Enable S3 Transfer Acceleration on the bucket
+      why: Acceleration routes traffic over the internet to edge locations.
+    - text: Use DataSync's public endpoint and rely on TLS
+      why: Encrypted, but it still crosses the public internet.
+    - text: Use AWS Transfer Family with a public SFTP endpoint
+      why: Still the public internet, and SFTP isn't the requirement.
+  explanation: >-
+    With a VPC endpoint, the agent talks to DataSync privately, so data and control traffic use
+    the private Direct Connect path.
+
+- id: offline-limited-bandwidth
+  prompt: >-
+    A research institute must move 500 TB of instrument data to Amazon S3 within four weeks. Its
+    only connection to the internet is 200 Mbps and is needed for daily work. Which approach should
+    a solutions architect recommend?
+  choices:
+    - text: An offline transfer — copy the data to physical storage devices and import it into S3 (Snowball Edge, or AWS Data Transfer Terminals for new customers)
+      correct: true
+    - text: AWS DataSync over the existing internet connection
+      why: At 200 Mbps, 500 TB would take more than eight months.
+    - text: S3 Transfer Acceleration
+      why: Acceleration can't exceed the 200 Mbps link.
+    - text: An S3 File Gateway
+      why: The gateway still uploads through the same link.
+  explanation: >-
+    When the network can't carry the data before the deadline, physical transfer is faster; the
+    network then only carries the changes.
+
+- id: sgw-file-gateway
+  prompt: >-
+    An on-premises application writes reports to an NFS share. The reports must be stored in
+    Amazon S3, where other teams analyze them, and the application needs fast access to recently
+    written files. The application can't be changed. What should a solutions architect recommend?
+  choices:
+    - text: An S3 File Gateway that presents a bucket as an NFS share, with a local cache
+      correct: true
+    - text: A Volume Gateway with cached volumes
+      why: Volumes are block storage; the files wouldn't appear as objects in S3.
+    - text: Mount the bucket with an S3 API client in the application
+      why: The application can't be changed.
+    - text: A nightly AWS DataSync task from the NFS share
+      why: Reports would reach S3 up to a day late, and an NFS server must still be run.
+  explanation: >-
+    S3 File Gateway stores each file as an S3 object while caching recent data on premises for
+    low-latency access.
+
+- id: sgw-volume-cached
+  prompt: >-
+    On-premises servers need iSCSI block storage. The company wants most of the data stored in AWS
+    to avoid buying storage arrays, while frequently accessed data stays fast locally. Which
+    solution meets these requirements?
+  choices:
+    - text: Volume Gateway with cached volumes
+      correct: true
+    - text: Volume Gateway with stored volumes
+      why: Stored volumes keep the full dataset on premises.
+    - text: S3 File Gateway
+      why: File Gateway provides NFS and SMB file shares, not iSCSI volumes.
+    - text: Amazon EBS volumes
+      why: EBS volumes can't be attached to on-premises servers.
+  explanation: Cached volumes keep the primary data in AWS and a cache of frequently used data on premises.
+
+- id: sgw-volume-stored
+  domain: resilient
+  prompt: >-
+    An on-premises application needs low-latency access to its entire 20 TB dataset on iSCSI
+    volumes. The company also wants off-site, point-in-time backups in AWS that it can restore to
+    Amazon EC2 if the data center is lost. What should a solutions architect recommend?
+  choices:
+    - text: Volume Gateway with stored volumes, backed up as EBS snapshots
+      correct: true
+    - text: Volume Gateway with cached volumes
+      why: Cached volumes keep only frequently used data on premises.
+    - text: Tape Gateway
+      why: Tapes suit backup software archives, not restoring volumes to EC2.
+    - text: S3 File Gateway
+      why: It provides file shares, not block volumes.
+  explanation: >-
+    Stored volumes keep all data local and upload snapshots asynchronously; snapshots can be
+    restored as EBS volumes for EC2 in a disaster.
+
+- id: transfer-family-partners
+  prompt: >-
+    Hundreds of suppliers upload inventory files to a company's on-premises SFTP server, which the
+    company wants to retire. The files must land in Amazon S3, the suppliers can't change their SFTP
+    clients or scripts, and the company doesn't want to manage servers. What should a solutions
+    architect recommend?
+  choices:
+    - text: An AWS Transfer Family SFTP server with Amazon S3 as its storage
+      correct: true
+    - text: An SFTP server on Amazon EC2 that copies files to S3
+      why: Servers to patch, scale and keep available.
+    - text: S3 presigned URLs sent to each supplier
+      why: Suppliers would have to change their clients and scripts.
+    - text: AWS DataSync
+      why: DataSync moves data from storage you manage; it doesn't accept uploads from partners.
+  explanation: >-
+    Transfer Family runs a managed, highly available SFTP endpoint that stores files directly in
+    S3, so suppliers only change the hostname.
+
+- id: transfer-family-static-ips
+  domain: secure
+  prompt: >-
+    Partners connect to a company's AWS Transfer Family SFTP server. Their firewalls only allow
+    outbound connections to IP addresses on an allow list. What should a solutions architect
+    configure?
+  choices:
+    - text: A VPC-hosted, internet-facing endpoint with Elastic IP addresses
+      correct: true
+    - text: A public endpoint, sharing its current IP addresses with partners
+      why: Public endpoint addresses can change.
+    - text: A Network Load Balancer in front of a public endpoint
+      why: Unnecessary; the VPC endpoint provides Elastic IPs directly.
+    - text: An Amazon CloudFront distribution
+      why: CloudFront serves HTTP(S), not SFTP.
+  explanation: >-
+    Attaching Elastic IP addresses to a VPC-hosted, internet-facing endpoint gives partners
+    fixed addresses; security groups can restrict who connects.
+
+- id: transfer-family-as2
+  prompt: >-
+    A retailer exchanges EDI purchase orders and invoices with its suppliers over the AS2
+    protocol, using an aging on-premises B2B server. It wants a managed service that stores the
+    documents in Amazon S3. Which service should it use?
+  choices:
+    - text: AWS Transfer Family with AS2
+      correct: true
+    - text: Amazon SES
+      why: SES sends and receives email, not AS2 messages.
+    - text: Amazon SQS
+      why: Suppliers' AS2 systems can't send to a queue.
+    - text: AWS DataSync
+      why: DataSync doesn't receive files from partners.
+  explanation: Transfer Family supports AS2 for business-to-business exchanges, storing messages in S3.
+
+- id: snow-new-customers
+  type: truefalse
+  exam: false
+  prompt: A company that has never used Snow devices can still order AWS Snowball Edge devices for a new migration in 2026.
+  answer: false
+  explanation: >-
+    Snow devices have not been available to new customers since November 2025. Use DataSync,
+    AWS Data Transfer Terminals or partner services instead.
+
+- id: datasync-vs-gateway
+  type: truefalse
+  exam: false
+  prompt: Storage Gateway is the best tool for a one-time migration of a NAS to Amazon EFS.
+  answer: false
+  explanation: >-
+    DataSync moves data; Storage Gateway gives on-premises applications ongoing access to AWS
+    storage.
