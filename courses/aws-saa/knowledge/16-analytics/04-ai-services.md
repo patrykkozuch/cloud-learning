@@ -104,7 +104,7 @@ lifecycle:
 - **Notebooks and Studio** to explore data and write code; **SageMaker Canvas** builds models,
   including forecasts, without code.
 - **Training jobs** on managed instances — **Managed Spot Training** cuts training costs by up
-  to 90 % for jobs that checkpoint.
+  to 90% for jobs that checkpoint.
 - **Inference**: real-time endpoints with auto scaling, **serverless inference** for spiky
   traffic, **asynchronous inference** for large payloads and long processing, and **batch
   transform** for whole datasets.

@@ -1,0 +1,8 @@
+title: Resilience and disaster recovery
+description: Design workloads that survive component, Availability Zone and Regional failures — static stability, retries with backoff, health checks and fault injection — and choose, build and test a disaster recovery strategy with AWS Backup, Elastic Disaster Recovery and cross-Region replication.
+domain: resilient
+objectives:
+  - Estimate availability and remove single points of failure
+  - Apply resilience patterns such as static stability, backoff with jitter, idempotency and graceful degradation
+  - Choose a disaster recovery strategy from RTO, RPO and cost
+  - Protect, copy, lock and test backups across Regions and accounts

@@ -51,7 +51,7 @@ habits keep that small:
 
 1. **Columnar formats.** **Parquet** and **ORC** store each column separately with statistics, so
    a query reads only the columns it selects and skips blocks that can't match. Compared with
-   CSV or JSON, scans often shrink by 80–90 %.
+   CSV or JSON, scans often shrink by 80–90%.
 2. **Compression.** Snappy, ZSTD or GZIP shrink files further; Parquet and ORC compress well.
 3. **Partitions.** Store data in folders by the columns queries filter on, usually date:
    `curated/orders/order_date=2026-12-01/`. A query with `WHERE order_date = '2026-12-01'` reads

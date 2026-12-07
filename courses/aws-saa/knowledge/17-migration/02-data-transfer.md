@@ -18,7 +18,7 @@ pretest: [datasync-nfs-migration, transfer-family-partners]
 ## Online or offline?
 
 Start with arithmetic. A link of 1 Gbps carries 125 MB per second, about **10 TB per day** —
-if nothing else uses it. In practice, plan for 70 to 80 % of the link:
+if nothing else uses it. In practice, plan for 70 to 80% of the link:
 
 | Data | 100 Mbps | 1 Gbps | 10 Gbps |
 |---|---|---|---|
@@ -145,7 +145,7 @@ back: S3 File Gateway — NFS or SMB shares stored as S3 objects, with a local c
 ```card
 id: c-transfer-time
 front: How long does it take to move 100 TB over 1 Gbps?
-back: About 10 TB a day at full speed, so 10 days at best and about two weeks at a realistic 70 to 80 % utilization. Over 100 Mbps it's about four months — time for an offline transfer.
+back: About 10 TB a day at full speed, so 10 days at best and about two weeks at a realistic 70 to 80% utilization. Over 100 Mbps it's about four months — time for an offline transfer.
 ```
 
 ```reflect
