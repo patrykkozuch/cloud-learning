@@ -1,0 +1,7 @@
+title: Serverless and container compute
+description: AWS Lambda invocation models, scaling and limits; containers on Amazon ECS, EKS and Fargate; and Batch, Elastic Beanstalk, Lightsail, Outposts, Local Zones and Wavelength for the remaining compute needs.
+domain: performant
+objectives:
+  - Design Lambda functions for their invocation model, concurrency, networking and cost
+  - Choose between ECS and EKS, and between Fargate and EC2 capacity, for container workloads
+  - Pick the right compute service for batch jobs, simple applications, on-premises and edge locations

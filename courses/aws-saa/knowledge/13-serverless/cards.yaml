@@ -1,0 +1,30 @@
+- id: c-lambda-invocations
+  front: Three ways Lambda is invoked, and who retries?
+  back: Synchronous (API Gateway, function URLs, SDK) — the caller handles errors. Asynchronous (S3, SNS, EventBridge) — Lambda retries twice, then sends to a destination or DLQ. Event source mapping (SQS, Kinesis, DynamoDB Streams) — Lambda polls, and failed batches return to the queue or are retried on the shard.
+- id: c-lambda-limits
+  front: Lambda limits to remember?
+  back: 15-minute timeout; 128 MB to 10,240 MB memory (CPU scales with memory); /tmp up to 10 GB; 6 MB synchronous and 1 MB asynchronous payloads; 1,000 concurrent executions per Region by default.
+- id: c-lambda-vpc
+  front: What changes when a Lambda function is attached to a VPC?
+  back: It can reach private resources such as RDS through network interfaces in your subnets, but it reaches the internet and AWS APIs only through a NAT gateway or VPC endpoints. Its security group controls its traffic.
+- id: c-lambda-cold-start
+  front: How do you reduce Lambda cold starts?
+  back: Provisioned concurrency (pre-initialized environments, billed while configured), SnapStart (snapshots for Java, Python and .NET), smaller packages and lazy initialization, and more memory for faster init.
+- id: c-lambda-new
+  front: What are Lambda durable functions and Lambda Managed Instances?
+  back: Durable functions (2025) checkpoint multi-step code and can wait up to a year without paying for idle time. Managed Instances (2025) run functions on EC2 instances in your account, billed at EC2 prices plus a management fee, for steady high-volume workloads.
+- id: c-fargate
+  front: What is AWS Fargate?
+  back: Serverless capacity for ECS and EKS — you set CPU and memory per task or pod and AWS runs the hosts. Fargate Spot cuts costs for interruptible tasks; Compute Savings Plans cover steady use. No GPUs.
+- id: c-ecs-vs-eks
+  front: ECS or EKS?
+  back: ECS — AWS's own, simpler orchestrator with deep AWS integration. EKS — managed Kubernetes for teams that use Kubernetes tooling or need portability. Both run on Fargate or EC2.
+- id: c-app-runner-express
+  front: What replaced AWS App Runner for simple container web services?
+  back: Amazon ECS Express Mode — one call creates a Fargate service, load balancer, auto scaling and networking. App Runner is no longer open to new customers.
+- id: c-aws-batch
+  front: What does AWS Batch manage for you?
+  back: Job queues, priorities, dependencies, retries and array jobs, plus compute environments (EC2 On-Demand or Spot, Fargate, EKS) that scale with the queue — down to zero when idle.
+- id: c-evs
+  front: How can VMware workloads move to AWS without re-platforming?
+  back: Amazon Elastic VMware Service (EVS) runs VMware Cloud Foundation on EC2 bare-metal instances in your VPC, so VMs and VMware tools carry over.

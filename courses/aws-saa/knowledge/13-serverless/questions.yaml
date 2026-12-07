@@ -1,0 +1,347 @@
+- id: lambda-async-failures
+  domain: resilient
+  prompt: >-
+    S3 event notifications invoke a Lambda function for each uploaded invoice. When the function
+    fails after Lambda's automatic retries, the event is lost. How can failed events be kept for
+    reprocessing with the LEAST effort?
+  choices:
+    - text: Configure an on-failure destination (or a dead-letter queue) on the function, such as an SQS queue
+      correct: true
+    - text: Wrap the function code in an infinite retry loop
+      why: Runs up to the 15-minute timeout and still loses events on crashes.
+    - text: Enable S3 versioning
+      why: Keeps object versions; it does not retry invocations.
+    - text: Use provisioned concurrency
+      why: Pre-warms environments; it does not catch failures.
+  explanation: Asynchronous invocations can send events that still fail after retries to a destination or DLQ.
+
+- id: lambda-reserved-concurrency
+  prompt: >-
+    A reporting function sometimes scales to hundreds of concurrent executions and uses up the
+    account's concurrency, so the payment function is throttled. What should be done?
+  choices:
+    - text: Set reserved concurrency on the payment function (and optionally cap the reporting function with its own reserved concurrency)
+      correct: true
+    - text: Add provisioned concurrency to the reporting function
+      why: Pre-warms the reporting function; it does not protect payments.
+    - text: Increase the payment function's memory
+      why: Memory does not reserve concurrency.
+    - text: Move the payment function to another Region
+      why: Complex, and the problem is solved by concurrency settings.
+  explanation: Reserved concurrency guarantees a function its share of concurrency and caps it at that amount.
+
+- id: lambda-provisioned
+  prompt: >-
+    A latency-sensitive API on Lambda (Node.js) has slow responses every morning at 09:00 when
+    traffic jumps, because many new execution environments start. What should be done?
+  choices:
+    - text: Configure provisioned concurrency, scheduled with Application Auto Scaling to be ready before 09:00
+      correct: true
+    - text: Set reserved concurrency to the peak value
+      why: Reserved concurrency guarantees capacity but does not pre-initialize environments.
+    - text: Increase the function timeout
+      why: The problem is initialization latency, not timeouts.
+    - text: Put the function in a VPC
+      why: Adds network setup, not warm environments.
+  explanation: Provisioned concurrency keeps initialized environments ready, removing cold starts for predictable peaks.
+
+- id: lambda-15min
+  prompt: >-
+    A nightly job that converts large video files takes about 40 minutes per file. A developer wants
+    to run it on Lambda. What should a solutions architect recommend?
+  choices:
+    - text: Run the job as an ECS task on Fargate (or with AWS Batch), started by an EventBridge schedule
+      correct: true
+    - text: Lambda with the maximum timeout
+      why: Lambda functions stop after 15 minutes.
+    - text: Lambda with provisioned concurrency
+      why: Does not extend the 15-minute limit.
+    - text: Lambda with 10 GB of memory
+      why: Faster, but conversions of this size still exceed 15 minutes.
+  explanation: Work longer than 15 minutes belongs on containers or Batch; a schedule starts it without servers.
+
+- id: lambda-vpc-internet
+  prompt: >-
+    A Lambda function was attached to private subnets to reach an RDS database. Since then, its calls
+    to a third-party payment API on the internet time out. What should be done?
+  choices:
+    - text: Route the private subnets' internet traffic through a NAT gateway in a public subnet
+      correct: true
+    - text: Assign a public IP address to the function
+      why: Lambda functions in a VPC cannot have public IP addresses.
+    - text: Place the function in a public subnet
+      why: Lambda network interfaces never get public IPs, so this does not provide internet access.
+    - text: Increase the function timeout
+      why: The calls cannot reach the internet at all.
+  explanation: VPC-attached functions reach the internet only through a NAT gateway, like other private resources.
+
+- id: lambda-sqs-partial
+  domain: resilient
+  prompt: >-
+    A Lambda function processes batches of 10 SQS messages. If one message fails, the whole batch
+    returns to the queue and the nine successful messages are processed again. How can this be fixed?
+  choices:
+    - text: Report partial batch item failures so only the failed messages return to the queue, with a DLQ for messages that keep failing
+      correct: true
+    - text: Set the batch size to 10,000
+      why: Makes the problem worse.
+    - text: Switch to a FIFO queue
+      why: Does not change how failed batches are retried.
+    - text: Set reserved concurrency to 1
+      why: Slows processing without solving the reprocessing.
+  explanation: With ReportBatchItemFailures, the function tells Lambda which messages failed, and the rest are deleted.
+
+- id: lambda-kinesis-stuck
+  domain: resilient
+  prompt: >-
+    A Lambda function reads a Kinesis data stream. A malformed record makes every invocation fail,
+    and processing of that shard has stopped for hours. Which settings prevent this?
+  choices:
+    - text: Bisect the batch on error, limit retry attempts or record age, and send failed records to an on-failure destination
+      correct: true
+    - text: Increase the stream's retention period
+      why: Records wait longer; the shard stays blocked.
+    - text: Add shards to the stream
+      why: The bad record still blocks its shard.
+    - text: Enable enhanced fan-out
+      why: Improves read throughput, not error handling.
+  explanation: Stream event sources retry a failed batch until it succeeds or expires; bisecting and limits isolate bad records.
+
+- id: lambda-memory-cpu
+  domain: cost
+  prompt: >-
+    A CPU-bound Lambda function with 512 MB of memory runs for 8 seconds. Tests show it runs in 2
+    seconds with 2,048 MB. What is the effect of raising its memory?
+  choices:
+    - text: The cost per invocation stays about the same while latency drops, because Lambda bills memory multiplied by duration and more memory brings more CPU
+      correct: true
+    - text: The cost quadruples, because memory is four times larger
+      why: Duration falls by about the same factor, so GB-seconds stay similar.
+    - text: Nothing changes, because memory does not affect CPU
+      why: Lambda allocates CPU in proportion to memory.
+    - text: Concurrency limits double
+      why: Memory does not change concurrency limits.
+  explanation: Billing is in GB-seconds; when more memory shortens a CPU-bound function proportionally, cost stays flat and latency improves.
+
+- id: lambda-graviton
+  domain: cost
+  prompt: >-
+    A company runs hundreds of Python Lambda functions without native x86 dependencies. How can it
+    lower their cost with a simple configuration change?
+  choices:
+    - text: Switch the functions' architecture to arm64 (Graviton)
+      correct: true
+    - text: Use provisioned concurrency for all functions
+      why: Adds cost for functions that do not need it.
+    - text: Attach the functions to a VPC
+      why: No cost benefit, and may need NAT.
+    - text: Increase the timeouts
+      why: Timeouts do not change the price.
+  explanation: Graviton functions cost less per GB-second and often run faster.
+
+- id: lambda-snapstart
+  prompt: >-
+    A Java Lambda function initializes a large framework, causing cold starts of several seconds.
+    The team wants to cut them without paying for always-on capacity. What should it enable?
+  choices:
+    - text: Lambda SnapStart
+      correct: true
+    - text: Provisioned concurrency
+      why: Removes cold starts, but bills for capacity while it is configured.
+    - text: Reserved concurrency
+      why: Guarantees capacity but does not pre-initialize.
+    - text: A larger /tmp directory
+      why: Storage does not speed up initialization.
+  explanation: SnapStart restores functions from a snapshot of the initialized environment.
+
+- id: lambda-limits
+  type: truefalse
+  exam: false
+  prompt: A single Lambda invocation can run for up to 15 minutes.
+  answer: true
+  explanation: The maximum timeout is 900 seconds. Longer work belongs on ECS, Batch, or a Step Functions workflow of shorter steps.
+
+- id: ecs-fargate-no-servers
+  prompt: >-
+    A team has containerized a web application and wants to run it on AWS with load balancing and
+    auto scaling, without patching or scaling any servers. Which option fits BEST?
+  choices:
+    - text: Amazon ECS services on AWS Fargate behind an Application Load Balancer
+      correct: true
+    - text: Amazon ECS on an Auto Scaling group of EC2 instances
+      why: The team would manage and patch the instances.
+    - text: Docker installed on EC2 instances
+      why: Most operational effort of all.
+    - text: AWS Lambda
+      why: A web application container usually needs a long-running service, not functions.
+  explanation: Fargate runs ECS tasks without servers to manage; services integrate with ALB and auto scaling.
+
+- id: eks-kubernetes
+  prompt: >-
+    A company runs microservices on a self-managed Kubernetes cluster, deployed with Helm charts and
+    Kubernetes operators. It wants a managed control plane on AWS with minimal changes. What should it use?
+  choices:
+    - text: Amazon EKS
+      correct: true
+    - text: Amazon ECS
+      why: Different API; the Helm charts and operators would not work.
+    - text: AWS Elastic Beanstalk
+      why: Not Kubernetes.
+    - text: AWS Batch
+      why: For batch jobs, not Kubernetes services.
+  explanation: EKS runs upstream Kubernetes, so existing manifests, Helm charts and operators keep working.
+
+- id: ecs-task-role
+  domain: secure
+  prompt: >-
+    Two ECS services share a cluster. One must read from an S3 bucket; the other must write to a
+    DynamoDB table. How should permissions be granted?
+  choices:
+    - text: Give each service's task definition its own task IAM role with only the permissions it needs
+      correct: true
+    - text: Attach both permissions to the container instances' role
+      why: Every task on those instances would get both permissions.
+    - text: Store access keys in each image
+      why: Long-term keys in images can leak and are hard to rotate.
+    - text: Use the task execution role for both
+      why: The execution role is for ECS itself (pulling images, secrets), not the application.
+  explanation: Task roles give each task its own temporary credentials scoped to what it needs.
+
+- id: ecs-gpu
+  prompt: >-
+    A team wants to run containerized machine learning inference that requires NVIDIA GPUs, managed
+    by Amazon ECS. Which capacity should it use?
+  choices:
+    - text: An ECS capacity provider with GPU EC2 instances
+      correct: true
+    - text: AWS Fargate
+      why: Fargate does not offer GPUs.
+    - text: Fargate Spot
+      why: No GPUs either.
+    - text: AWS Lambda
+      why: Lambda does not offer GPUs.
+  explanation: GPU workloads on ECS run on EC2 capacity with GPU instance types.
+
+- id: ecs-scaling
+  prompt: >-
+    An ECS service behind an Application Load Balancer should add tasks when each task handles more
+    than 500 requests per minute. What should be configured?
+  choices:
+    - text: Service Auto Scaling with a target tracking policy on ALBRequestCountPerTarget
+      correct: true
+    - text: An EC2 Auto Scaling group with CPU target tracking
+      why: Scales instances, not tasks, and on CPU rather than requests.
+    - text: A scheduled scaling action every minute
+      why: Schedules do not respond to load.
+    - text: A larger task definition
+      why: Bigger tasks do not add tasks.
+  explanation: Service Auto Scaling adjusts the service's desired task count; target tracking on requests per target fits web services.
+
+- id: ecr-replication
+  domain: resilient
+  prompt: >-
+    A disaster recovery plan requires that container images be available in a second Region even if
+    the primary Region is down. What is the simplest solution?
+  choices:
+    - text: Enable ECR cross-Region replication to the DR Region
+      correct: true
+    - text: Rebuild the images in the DR Region during a disaster
+      why: Slow and depends on build systems in the failed Region.
+    - text: Store the images in an S3 bucket with versioning
+      why: ECS and EKS pull from registries, not S3 buckets.
+    - text: Use an ECR lifecycle policy
+      why: Lifecycle policies delete old images.
+  explanation: ECR replicates images automatically to other Regions and accounts.
+
+- id: ecs-savings
+  domain: cost
+  prompt: >-
+    A company runs a steady fleet of ECS tasks on Fargate around the clock and expects that usage to
+    continue for years. How can it reduce the cost without changing the architecture?
+  choices:
+    - text: Buy a Compute Savings Plan
+      correct: true
+    - text: Buy EC2 Reserved Instances
+      why: Reserved Instances do not apply to Fargate.
+    - text: Move all tasks to Fargate Spot
+      why: Interruptions could take down the always-on service.
+    - text: Use larger tasks
+      why: Increases the cost per task.
+  explanation: Compute Savings Plans cover Fargate and Lambda as well as EC2.
+
+- id: batch-jobs
+  prompt: >-
+    A bank runs thousands of risk calculation jobs every night. Jobs have dependencies, priorities
+    and need retries, and capacity should scale to zero during the day. Which service fits BEST?
+  choices:
+    - text: AWS Batch
+      correct: true
+    - text: AWS Lambda
+      why: Jobs may exceed 15 minutes, and job queues, priorities and dependencies would have to be built.
+    - text: Amazon EMR
+      why: Built for big data frameworks, not general containerized batch jobs.
+    - text: An Auto Scaling group with a scheduled action
+      why: Would still need a scheduler for queues, priorities and dependencies.
+  explanation: Batch provides job queues, dependencies, retries and capacity that scales with the work.
+
+- id: outposts-local
+  prompt: >-
+    A hospital must keep patient data processing inside its own data center for regulatory
+    reasons, but wants to use the same AWS services and APIs as in the cloud. What should it use?
+  choices:
+    - text: AWS Outposts
+      correct: true
+    - text: AWS Local Zones
+      why: Local Zones are AWS facilities, not the hospital's data center.
+    - text: AWS Wavelength
+      why: Runs inside telecom 5G networks.
+    - text: Amazon EC2 Dedicated Hosts
+      why: Still in an AWS Region.
+  explanation: Outposts installs AWS-managed infrastructure on premises, with the same APIs and tools.
+
+- id: beanstalk-quick
+  prompt: >-
+    A small team wants to deploy a Java web application with load balancing, auto scaling and
+    monitoring, without learning each underlying service — but keeping the option to adjust the EC2
+    instances later. Which service fits?
+  choices:
+    - text: AWS Elastic Beanstalk
+      correct: true
+    - text: AWS CloudFormation written from scratch
+      why: The team would design every resource themselves.
+    - text: Amazon Lightsail
+      why: Simpler, but without the automatic scaling and control the team wants.
+    - text: AWS Batch
+      why: For batch jobs, not web applications.
+  explanation: Beanstalk provisions and manages a standard web stack from your code, and you can still customize it.
+
+- id: wavelength-5g
+  prompt: >-
+    A connected-car company needs application servers within a few milliseconds of vehicles on 5G
+    networks. Which AWS offering is designed for this?
+  choices:
+    - text: AWS Wavelength
+      correct: true
+    - text: AWS Outposts
+      why: Runs in your own data center.
+    - text: Amazon CloudFront
+      why: Caches and delivers content; not application servers inside carrier networks.
+    - text: AWS Direct Connect
+      why: A private link from your premises to AWS.
+  explanation: Wavelength Zones embed AWS compute in telecom providers' 5G networks.
+
+- id: lightsail-simple
+  domain: cost
+  prompt: >-
+    A small business wants to host a WordPress site with a predictable, low monthly cost and minimal
+    AWS knowledge. What should it use?
+  choices:
+    - text: Amazon Lightsail
+      correct: true
+    - text: An EKS cluster
+      why: Far more complex and expensive than needed.
+    - text: EC2 with an Application Load Balancer and Multi-AZ RDS
+      why: Variable cost and more services to manage than a small site needs.
+    - text: AWS Outposts
+      why: On-premises infrastructure for enterprises.
+  explanation: Lightsail bundles a server, storage and data transfer at a fixed monthly price.
