@@ -8,3 +8,30 @@
   back: At least 30 days.
 - front: How do you serve a private S3 bucket's content to the world?
   back: Through CloudFront with origin access control (OAC); the bucket policy allows only the CloudFront distribution.
+- id: c-s3-limits
+  front: Maximum S3 object size, and the largest single PUT?
+  back: 5 TB per object; 5 GB per single PUT (use multipart upload above that, recommended from ~100 MB).
+- id: c-s3-min-durations
+  front: Minimum storage durations of the S3 classes?
+  back: "Standard-IA and One Zone-IA: 30 days. Glacier Instant and Flexible Retrieval: 90 days. Deep Archive: 180 days."
+- id: c-s3-prefix-rate
+  front: Request rate per S3 prefix?
+  back: At least 3,500 PUT/COPY/POST/DELETE and 5,500 GET/HEAD requests per second; add prefixes to scale further.
+- id: c-s3-lock-modes
+  front: Object Lock governance vs compliance mode?
+  back: Governance can be overridden by users with s3:BypassGovernanceRetention. Compliance cannot be shortened or removed by anyone, including root, until it expires.
+- id: c-s3-legal-hold
+  front: What is an S3 legal hold?
+  back: A WORM protection with no expiry date, independent of retention periods, removed only by someone with s3:PutObjectLegalHold.
+- id: c-s3-rtc
+  front: What does S3 Replication Time Control guarantee?
+  back: 99.99% of objects replicated within 15 minutes (SLA), with replication metrics and notifications.
+- id: c-s3-transfer-acceleration
+  front: How does S3 Transfer Acceleration speed up uploads?
+  back: Clients upload to the nearest CloudFront edge location, and data travels to the bucket's Region over the AWS backbone.
+- id: c-s3-data-events
+  front: Which CloudTrail events record GetObject and PutObject calls?
+  back: Data events — opt-in and charged per event. Management events only cover bucket-level operations.
+- id: c-s3-sse-c
+  front: What changed for SSE-C in 2026?
+  back: S3 disables SSE-C by default for new general purpose buckets (and for new writes in accounts that never used it); you must explicitly unblock it.

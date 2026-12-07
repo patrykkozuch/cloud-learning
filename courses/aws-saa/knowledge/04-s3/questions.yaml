@@ -25,6 +25,7 @@
 
 - id: s3-one-zone-loss
   type: truefalse
+  exam: false
   prompt: Data in S3 One Zone-IA can be lost if its Availability Zone is destroyed.
   answer: true
   explanation: One Zone classes store data in a single AZ.
@@ -32,7 +33,7 @@
 - id: s3-log-cost
   type: multi
   domain: cost
-  prompt: Log files are read often for 30 days, rarely afterwards, and can be deleted after a year. Which TWO actions reduce cost?
+  prompt: Log files are read often for 30 days, rarely afterwards, and can be deleted after a year. Which TWO actions reduce cost? (Choose TWO.)
   choices:
     - text: A lifecycle rule that transitions objects to a cheaper class after 30 days
       correct: true
@@ -42,6 +43,8 @@
       why: Versioning keeps more data, which costs more.
     - text: Enabling S3 Transfer Acceleration
       why: It speeds up long-distance uploads; it does not reduce storage cost.
+    - text: Moving the logs to S3 Express One Zone
+      why: Express One Zone is the fastest and among the most expensive classes per GB.
   explanation: Transition and expiration actions in lifecycle rules automate storage-cost savings.
 
 - id: s3-kms
@@ -58,7 +61,7 @@
     - Put Amazon CloudFront in front of the bucket and use origin access control (OAC)
     - Make the bucket public and enable S3 Transfer Acceleration
     - Copy the bucket to every Region with Cross-Region Replication
-    - Serve the files through S3 Select
+    - Serve the files through S3 event notifications
   answer: A
   explanation: CloudFront caches content at edge locations; OAC lets only CloudFront read from the private bucket.
 
@@ -78,3 +81,246 @@
   prompt: Which S3 feature moves objects to cheaper storage classes or deletes them automatically based on their age?
   answers: [lifecycle, lifecycle rules, lifecycle rule, lifecycle configuration, lifecycle policy, lifecycle policies, S3 lifecycle]
   explanation: S3 Lifecycle configuration (transition and expiration actions).
+
+- id: s3-bpa-override
+  domain: secure
+  prompt: >-
+    Block Public Access is enabled at the account level. A developer attaches a bucket policy that
+    grants `s3:GetObject` to `"Principal": "*"`. What is the result?
+  choices:
+    - text: S3 rejects or ignores the public grant, and the objects stay private
+      correct: true
+    - text: The objects become public, because bucket policies override account settings
+      why: Block Public Access is designed to override policies and ACLs that grant public access.
+    - text: The objects become public only for users in the same Region
+      why: There is no Region-scoped public access.
+    - text: The bucket is deleted automatically
+      why: Nothing is deleted.
+  explanation: With Block Public Access, S3 refuses public bucket policies and ignores public ACLs, at the account or bucket level.
+
+- id: s3-enforce-tls
+  domain: secure
+  prompt: A security policy requires that all access to a bucket uses encrypted connections. How should this be enforced?
+  choices:
+    - text: A bucket policy statement that denies all S3 actions when `aws:SecureTransport` is `false`
+      correct: true
+    - text: Enable default encryption with SSE-KMS
+      why: That encrypts data at rest, not in transit.
+    - text: Enable S3 Transfer Acceleration
+      why: Acceleration changes the network path, not whether TLS is required.
+    - text: Enable versioning and MFA Delete
+      why: These protect against deletion, not unencrypted connections.
+  explanation: The `aws:SecureTransport` condition is false for plain-HTTP requests, so a Deny on it rejects them.
+
+- id: s3-prefix-perf
+  domain: performant
+  prompt: >-
+    An application reads 20,000 small objects per second from one S3 prefix and receives
+    occasional 503 Slow Down errors. What should the solutions architect change?
+  choices:
+    - text: Spread the objects across several prefixes so requests are distributed over more partitions
+      correct: true
+    - text: Request an S3 bucket throughput quota increase
+      why: There is no bucket-level throughput quota to raise; scaling comes from prefixes.
+    - text: Enable S3 Transfer Acceleration
+      why: Acceleration helps long-distance transfers, not request rates per prefix.
+    - text: Move the objects to S3 Standard-IA
+      why: Storage class does not change request scaling and adds retrieval fees.
+  explanation: Each prefix supports at least 5,500 GET requests per second. More prefixes give more parallel throughput; retries with backoff handle transient 503s.
+
+- id: s3-crr-existing
+  domain: resilient
+  prompt: >-
+    A company enables Cross-Region Replication on a bucket that already holds 40 TB of objects. A
+    week later the destination contains only objects uploaded since the rule was created. How
+    should the existing objects be copied?
+  choices:
+    - text: Run S3 Batch Replication for the existing objects
+      correct: true
+    - text: Disable and re-enable versioning on the source bucket
+      why: Versioning cannot be disabled once enabled, and this would not replicate anything.
+    - text: Enable S3 Replication Time Control
+      why: RTC speeds up and monitors replication of new objects; it does not backfill.
+    - text: Wait; replication processes existing objects in the background
+      why: Replication rules apply only to new objects.
+  explanation: Live replication covers new writes. Batch Replication copies existing objects and objects that failed to replicate.
+
+- id: s3-replication-deletes
+  domain: resilient
+  type: multi
+  prompt: >-
+    Cross-Region Replication is configured with default settings. Which TWO statements are true?
+    (Choose TWO.)
+  choices:
+    - text: Permanently deleting a specific object version in the source does not delete it in the destination
+      correct: true
+    - text: Versioning must be enabled on both the source and the destination bucket
+      correct: true
+    - text: Delete markers are always replicated
+      why: Delete marker replication is optional and off unless you enable it.
+    - text: Objects are replicated synchronously before the PUT returns
+      why: Replication is asynchronous.
+    - text: The destination bucket must be in the same account
+      why: Cross-account replication is supported.
+  explanation: Version deletions are never replicated, which protects replicas from malicious or mistaken deletes.
+
+- id: s3-rtc
+  domain: resilient
+  prompt: >-
+    A regulator requires proof that 99.99% of trade records written to S3 reach a second Region
+    within 15 minutes. Which feature provides this with an SLA and monitoring?
+  choices: [S3 Replication Time Control, S3 Transfer Acceleration, S3 Batch Operations, S3 Multi-Region Access Points]
+  answer: A
+  explanation: RTC is backed by an SLA to replicate 99.99% of objects within 15 minutes, and publishes replication metrics and events.
+
+- id: s3-presigned-upload
+  domain: secure
+  prompt: >-
+    Users of a web application upload documents of up to 500 MB. The company wants uploads to go
+    directly to a private bucket without passing through its web servers, and without giving users
+    AWS credentials. What should the application do?
+  choices:
+    - text: Generate a presigned URL for each upload, valid for a short time
+      correct: true
+    - text: Make the bucket writable by the public and validate files later
+      why: Anyone could upload anything to a public bucket.
+    - text: Give each user an IAM user with `s3:PutObject`
+      why: IAM users are not meant for application customers.
+    - text: Use S3 static website hosting with an upload form
+      why: Website hosting serves content; it does not accept uploads.
+  explanation: Presigned URLs carry a time-limited signature from the application's own permissions for one specific object and operation.
+
+- id: s3-governance-mode
+  domain: secure
+  prompt: >-
+    Backup objects must be protected from deletion for 90 days. A small team of storage
+    administrators must still be able to remove objects early in exceptional cases. Which setting
+    fits?
+  choices:
+    - text: Object Lock in governance mode, with s3:BypassGovernanceRetention granted only to the storage administrators
+      correct: true
+    - text: Object Lock in compliance mode
+      why: Compliance mode cannot be overridden by anyone.
+    - text: A legal hold on every object
+      why: Legal holds have no expiry and need manual removal.
+    - text: MFA Delete
+      why: MFA Delete adds a step for deleting versions; it does not set a retention period.
+  explanation: Governance mode protects objects from most users while allowing specially permissioned users to override retention.
+
+- id: s3-access-points
+  domain: secure
+  prompt: >-
+    A shared data-lake bucket is used by 30 applications with different permissions, and the bucket
+    policy is becoming too large to manage. Some applications must only reach the data from a
+    specific VPC. What should the solutions architect use?
+  choices:
+    - text: S3 Access Points, one per application, each with its own policy and, where needed, a VPC network origin
+      correct: true
+    - text: Thirty separate buckets with the data copied into each
+      why: Duplicates data and cost.
+    - text: Presigned URLs for all applications
+      why: Presigned URLs are for temporary access to individual objects.
+    - text: Object ACLs per application
+      why: ACLs are disabled by default and cannot restrict by network.
+  explanation: Access points split one large bucket policy into per-application policies and can be restricted to a VPC.
+
+- id: s3-bucket-keys
+  domain: cost
+  prompt: >-
+    A data pipeline writes millions of objects per hour to a bucket encrypted with SSE-KMS, and the
+    KMS bill and throttling errors are growing. What should the solutions architect do?
+  choices:
+    - text: Enable S3 Bucket Keys for the bucket's SSE-KMS encryption
+      correct: true
+    - text: Switch to client-side encryption with a key embedded in the application
+      why: Embedded keys are a security risk.
+    - text: Request a KMS quota increase and keep the configuration
+      why: Treats the symptom and keeps the per-request cost.
+    - text: Disable encryption for the pipeline's prefix
+      why: All S3 objects are encrypted; and dropping KMS would lose the required controls.
+  explanation: Bucket Keys reduce KMS requests from S3 by up to 99%, lowering cost and throttling.
+
+- id: s3-client-side
+  domain: secure
+  prompt: >-
+    A healthcare company's policy says patient files must be encrypted before they leave the
+    on-premises network, and AWS must never handle the plaintext or the keys. Which approach
+    meets this?
+  choices:
+    - text: Client-side encryption with keys held on premises before uploading
+      correct: true
+    - text: SSE-S3
+      why: S3 encrypts on arrival, so it handles the plaintext.
+    - text: SSE-KMS with a customer managed key
+      why: S3 receives the plaintext and KMS holds the key.
+    - text: DSSE-KMS
+      why: Still server-side encryption with keys in KMS.
+  explanation: Only client-side encryption keeps plaintext and keys outside AWS.
+
+- id: s3-eventbridge
+  domain: resilient
+  prompt: >-
+    New objects in a bucket must trigger three different processing pipelines, each filtering on
+    object metadata such as size and key pattern, and the team wants to replay events after a
+    failure. Which integration fits BEST?
+  choices:
+    - text: Send S3 events to Amazon EventBridge and create a rule per pipeline
+      correct: true
+    - text: One S3 event notification to a Lambda function that calls the other pipelines
+      why: Custom fan-out code with no replay.
+    - text: Three S3 event notifications with the same prefix to three SQS queues
+      why: S3 does not allow overlapping notification configurations for the same event and prefix.
+    - text: S3 Replication to three buckets
+      why: Replication copies data; it is not an event bus.
+  explanation: EventBridge rules filter on event content, deliver one event to many targets, and support archive and replay.
+
+- id: s3-requester-pays
+  domain: cost
+  prompt: >-
+    A research institute shares a 200 TB public dataset in S3 with universities worldwide and does
+    not want to pay for their downloads. Which feature helps?
+  choices: [Requester Pays, S3 Transfer Acceleration, S3 Intelligent-Tiering, Cross-Region Replication]
+  answer: A
+  explanation: With Requester Pays, the requester's account pays for requests and data transfer out; the owner pays for storage.
+
+- id: s3-abort-mpu
+  domain: cost
+  prompt: >-
+    Storage Lens shows several terabytes of incomplete multipart uploads in a bucket. What is the
+    MOST efficient way to stop paying for them?
+  choices:
+    - text: Add a lifecycle rule that aborts incomplete multipart uploads after a few days
+      correct: true
+    - text: Enable versioning
+      why: Versioning adds stored data; it does not clean up uploads.
+    - text: Move the bucket to Intelligent-Tiering
+      why: Parts of incomplete uploads keep costing until they are aborted.
+    - text: Delete and recreate the bucket every month
+      why: Disruptive and unnecessary.
+  explanation: The AbortIncompleteMultipartUpload lifecycle action removes leftover parts automatically.
+
+- id: s3-intelligent-tiering
+  domain: cost
+  prompt: >-
+    A media company cannot predict which of its millions of video files (each larger than 1 GB)
+    will be watched again; some become popular years later. It wants to minimise storage cost
+    without retrieval fees or operational work. Which storage class fits BEST?
+  choices: [S3 Intelligent-Tiering, S3 Standard-IA, S3 Glacier Deep Archive, S3 One Zone-IA]
+  answer: A
+  explanation: Intelligent-Tiering moves each object to the right tier automatically, with no retrieval fees, for a small monitoring charge per object.
+
+- id: s3-deep-archive
+  domain: cost
+  prompt: >-
+    A bank must keep statements for 10 years for regulators. They are almost never read, and a
+    retrieval within 48 hours is acceptable. Which storage class is the MOST cost-effective?
+  choices: [S3 Glacier Deep Archive, S3 Glacier Instant Retrieval, S3 Standard-IA, S3 Intelligent-Tiering]
+  answer: A
+  explanation: Deep Archive is the lowest-cost class, with standard retrieval within 12 hours and bulk within 48 hours.
+
+- id: s3-strong-consistency
+  type: truefalse
+  exam: false
+  prompt: Immediately after a successful overwrite PUT, a GET for the same key in S3 may return the old data.
+  answer: false
+  explanation: S3 provides strong read-after-write consistency for all PUTs and DELETEs.
