@@ -1,0 +1,321 @@
+- id: iam-eval-deny
+  prompt: >-
+    An IAM user's identity policy allows `s3:*` on all resources. The bucket policy of bucket
+    `logs` explicitly denies `s3:DeleteObject` to that user. What happens when the user deletes an object in `logs`?
+  choices:
+    - text: The request is denied
+      correct: true
+    - text: The request is allowed because the identity policy allows `s3:*`
+    - text: The request is allowed because the user and bucket are in the same account
+    - text: It depends on which policy was attached most recently
+  explanation: An explicit Deny in any applicable policy overrides every Allow.
+
+- id: iam-role-ec2
+  prompt: An application on Amazon EC2 needs to read objects from an S3 bucket. What is the MOST secure way to give it credentials?
+  choices:
+    - text: Attach an IAM role to the instance through an instance profile
+      correct: true
+    - text: Store an IAM user's access keys in the application's configuration file
+    - text: Pass access keys to the instance in user data
+    - text: Use the root user's access keys
+  explanation: The role's temporary credentials are delivered through the instance metadata service and rotated automatically.
+
+- id: iam-role-facts
+  type: multi
+  prompt: Which TWO statements about IAM roles are true? (Choose TWO.)
+  choices:
+    - text: A role's trust policy defines which principals can assume it
+      correct: true
+    - text: Assuming a role returns temporary security credentials
+      correct: true
+    - text: A role has its own long-term password
+      why: Roles have no passwords or access keys of their own.
+    - text: Only AWS services can assume roles
+      why: Users, applications, other accounts and federated identities can assume roles too.
+    - text: A role can be added to an IAM group
+      why: Groups contain users only.
+  explanation: Roles have no long-term credentials; AWS STS issues temporary ones when the role is assumed.
+
+- id: iam-nested-groups
+  type: truefalse
+  exam: false
+  prompt: IAM groups can contain other IAM groups.
+  answer: false
+  explanation: Groups contain users only; they cannot be nested.
+
+- id: iam-principal
+  prompt: Which policy element names the identity a statement applies to in a resource-based policy?
+  choices: [Principal, Action, Resource, Condition]
+  answer: A
+  explanation: Resource-based policies must say who they apply to, using `Principal`.
+
+- id: iam-scp
+  prompt: A security team wants to cap the permissions available in every account of an AWS Organization, including for administrators. What should they use?
+  choices:
+    - Service control policies (SCPs)
+    - IAM permissions boundaries on every role
+    - An IAM group for all administrators
+    - S3 bucket policies
+  answer: A
+  explanation: SCPs limit the maximum permissions for accounts in an organization. They grant nothing by themselves.
+
+- id: iam-sts
+  type: text
+  prompt: Which AWS service issues the temporary credentials returned when a role is assumed? (acronym or full name)
+  answers: [STS, AWS STS, Security Token Service, AWS Security Token Service]
+  explanation: AWS Security Token Service (STS) — for example through the `AssumeRole` API.
+
+- id: iam-cross-account-eval
+  prompt: >-
+    A Lambda function in account A must write messages to an SQS queue in account B. The function's
+    execution role allows `sqs:SendMessage` on the queue's ARN. Calls still fail with AccessDenied.
+    What is the MOST likely fix?
+  choices:
+    - text: Add a statement to the queue policy in account B that allows the execution role from account A to send messages
+      correct: true
+    - text: Attach `AmazonSQSFullAccess` to the execution role
+      why: The identity side already allows the action; the resource owner has not.
+    - text: Move the function into the same VPC as the queue
+      why: SQS authorization does not depend on network location.
+    - text: Enable server-side encryption on the queue
+      why: Encryption does not grant access.
+  explanation: Cross-account requests need permission from both accounts. SQS supports resource-based queue policies, so account B grants the role directly.
+
+- id: iam-condition-org
+  prompt: >-
+    A company with more than 200 AWS accounts in AWS Organizations wants every account to read a
+    shared S3 bucket of software packages. New accounts are created every week. What is the
+    simplest bucket policy design?
+  choices:
+    - text: Allow `s3:GetObject` to principal `*` with a condition on `aws:PrincipalOrgID` equal to the organization ID
+      correct: true
+    - text: List every account ID as a principal and update the policy when accounts are added
+      why: Works but needs constant maintenance and can hit the bucket policy size limit.
+    - text: Make the bucket public and rely on obscure object names
+      why: Anyone on the internet could read the packages.
+    - text: Create an IAM user in the bucket's account for every other account
+      why: Long-term credentials to distribute and rotate — the opposite of simple.
+  explanation: "`aws:PrincipalOrgID` matches any principal from any account in the organization, including accounts created later."
+
+- id: iam-external-id
+  prompt: >-
+    A SaaS vendor needs read access to a customer's CloudTrail logs in S3. The vendor serves
+    thousands of customers from one AWS account. How should the customer grant access while
+    preventing the confused deputy problem?
+  choices:
+    - text: Create a role that trusts the vendor's account and requires the external ID the vendor issued to this customer
+      correct: true
+    - text: Create an IAM user for the vendor and send its access keys over email
+      why: Long-term keys are harder to control and rotate, and email is not a secure channel.
+    - text: Make the log bucket readable by any authenticated AWS user
+      why: That would expose the logs to every AWS account.
+    - text: Create a role that trusts the vendor's account with no conditions
+      why: Another customer of the vendor could give the vendor this role's ARN and read the logs.
+  explanation: The external ID ties each use of the role to this customer, so the vendor cannot be tricked into using it for someone else.
+
+- id: iam-identity-center
+  prompt: >-
+    A company with 40 AWS accounts in AWS Organizations wants employees to sign in once with their
+    existing Okta credentials and reach only the accounts and permissions their job needs. Which
+    solution requires the LEAST administration?
+  choices:
+    - text: IAM Identity Center with Okta as an external identity provider (SAML 2.0 and SCIM), and permission sets assigned to groups
+      correct: true
+    - text: An IAM user for every employee in every account
+      why: Thousands of users and keys to manage, and no single sign-on.
+    - text: A separate SAML provider and set of roles configured by hand in each of the 40 accounts
+      why: Works, but repeats the setup in every account; Identity Center centralises it.
+    - text: Amazon Cognito user pools federated with Okta
+      why: Cognito is for application users, not workforce access to AWS accounts.
+  explanation: Identity Center centralises workforce access to many accounts. Permission sets are provisioned as roles in each account, and SCIM keeps users and groups in sync with Okta.
+
+- id: iam-root-tasks
+  type: multi
+  prompt: Which TWO are recommended practices for the root user of an AWS account? (Choose TWO.)
+  choices:
+    - text: Enable MFA on the root user
+      correct: true
+    - text: Delete any root user access keys and do not create new ones
+      correct: true
+    - text: Use the root user for daily administration so that actions are never blocked
+      why: Daily work should use an identity with least privilege that can be audited and limited.
+    - text: Share the root password with all administrators for emergencies
+      why: Shared credentials cannot be attributed to a person; use a break-glass procedure instead.
+    - text: Store root access keys in AWS Secrets Manager for automation
+      why: Automation should use roles; root keys should not exist.
+  explanation: Lock the root user away with MFA and no access keys, and use it only for the tasks that require it.
+
+- id: iam-passrole
+  prompt: >-
+    Developers may create Lambda functions, but must not be able to give a function more
+    permissions than the platform team approved. Which permission should be scoped to approved
+    execution role ARNs?
+  choices: ["iam:PassRole", "iam:CreateRole", "sts:AssumeRole", "lambda:InvokeFunction"]
+  answer: A
+  explanation: Attaching a role to a function requires `iam:PassRole` on that role. Limiting it to approved role ARNs prevents privilege escalation.
+
+- id: iam-imdsv2
+  prompt: >-
+    A security review finds that a web application on EC2 is vulnerable to server-side request
+    forgery (SSRF). The team worries that an attacker could read the instance's IAM credentials.
+    Which change reduces this risk the MOST?
+  choices:
+    - text: Require IMDSv2 on the instance so metadata requests need a session token
+      correct: true
+    - text: Replace the instance role with access keys in environment variables
+      why: Long-term keys are a bigger risk, and SSRF may still read the environment.
+    - text: Move the instance to a private subnet
+      why: SSRF uses the application itself, which still reaches the metadata service.
+    - text: Encrypt the EBS root volume
+      why: Encryption at rest does not protect the metadata endpoint.
+  explanation: IMDSv2 requires a PUT request to obtain a session token first, which typical SSRF vulnerabilities cannot perform.
+
+- id: iam-managed-ad-trust
+  prompt: >-
+    A company is moving Windows workloads that use Kerberos authentication to AWS. They must keep
+    authenticating users from the on-premises Active Directory, and the AWS-hosted directory must
+    keep working if the VPN link to the data centre fails. Which option meets these requirements?
+  choices:
+    - text: AWS Managed Microsoft AD with a trust relationship to the on-premises domain
+      correct: true
+    - text: AD Connector pointing at the on-premises domain controllers
+      why: AD Connector only proxies requests; if the link fails, authentication fails.
+    - text: Simple AD
+      why: Simple AD cannot establish trusts with other domains.
+    - text: Amazon Cognito user pools
+      why: Cognito does not provide Kerberos or Windows domain services.
+  explanation: Managed Microsoft AD runs domain controllers in AWS. A trust lets on-premises users authenticate to AWS workloads, and the AWS domain keeps serving its own resources during an outage.
+
+- id: iam-ad-connector
+  prompt: >-
+    Employees must use their on-premises Active Directory credentials to sign in to Amazon
+    WorkSpaces and IAM Identity Center. The company does not want to store any directory
+    information in AWS. Which service should it use?
+  choices: [AD Connector, AWS Managed Microsoft AD, Simple AD, Amazon Cognito identity pools]
+  answer: A
+  explanation: AD Connector redirects directory requests to the on-premises AD without caching any directory data in AWS.
+
+- id: iam-cognito-pools
+  prompt: >-
+    A web application needs sign-up, sign-in, MFA and "Sign in with Google" for its customers.
+    The application only calls its own API through API Gateway. Which component provides this?
+  choices:
+    - text: An Amazon Cognito user pool, with an API Gateway Cognito authorizer
+      correct: true
+    - text: An Amazon Cognito identity pool only
+      why: Identity pools issue AWS credentials; they do not provide sign-up and sign-in on their own.
+    - text: IAM Identity Center
+      why: Identity Center is for workforce access to AWS accounts and business apps.
+    - text: An IAM user per customer
+      why: IAM is not a customer directory.
+  explanation: User pools handle the user directory and federation and issue JWTs that API Gateway can validate.
+
+- id: iam-session-duration
+  type: multi
+  prompt: Which TWO statements about temporary credentials from AWS STS are correct? (Choose TWO.)
+  choices:
+    - text: They include an access key ID, a secret access key and a session token
+      correct: true
+    - text: They expire automatically after the session duration
+      correct: true
+    - text: They never expire unless the role is deleted
+      why: Every STS credential has an expiry.
+    - text: They can only be used from the AWS Management Console
+      why: The CLI and SDKs use them all the time.
+    - text: A role session can last up to 7 days
+      why: The maximum session duration for a role is 12 hours.
+  explanation: Temporary credentials have three parts and an expiry, from 15 minutes up to the role's maximum session duration (12 hours at most).
+
+- id: iam-mfa-condition
+  prompt: >-
+    Administrators may terminate production EC2 instances only if they signed in with MFA. Which
+    policy element enforces this?
+  choices:
+    - text: A condition on `aws:MultiFactorAuthPresent` set to true
+      correct: true
+    - text: A condition on `aws:SecureTransport`
+      why: SecureTransport checks for TLS, not MFA.
+    - text: A permissions boundary that lists `ec2:TerminateInstances`
+      why: Boundaries cap permissions; they cannot check how the user signed in.
+    - text: A resource-based policy on the EC2 instance
+      why: EC2 instances do not support resource-based policies.
+  explanation: "`aws:MultiFactorAuthPresent` is true only when the request was made with credentials obtained using MFA."
+
+- id: iam-kms-cross-account
+  domain: secure
+  prompt: >-
+    An application in account A must decrypt data with a customer managed KMS key in account B.
+    The application's role has an IAM policy that allows `kms:Decrypt` on the key's ARN. What else
+    is required?
+  choices:
+    - text: The key policy in account B must allow account A (or the role) to use the key
+      correct: true
+    - text: Nothing else; the IAM policy is enough
+      why: For KMS the key policy must grant access, especially across accounts.
+    - text: The key must be replicated to account A
+      why: Multi-Region keys replicate across Regions, not accounts.
+    - text: An SCP in account B that allows `kms:Decrypt`
+      why: SCPs never grant permissions.
+  explanation: KMS requires the key policy to allow cross-account use, and the caller's account must also allow it in an IAM policy.
+
+- id: iam-roles-anywhere
+  prompt: >-
+    Servers in an on-premises data centre run a backup agent that uploads to S3. The security team
+    wants to remove the long-term access keys the agent uses today. What should the solutions
+    architect recommend?
+  choices:
+    - text: IAM Roles Anywhere, using X.509 certificates from the company's certificate authority to obtain temporary credentials
+      correct: true
+    - text: Rotate the access keys every 90 days with a script
+      why: Still long-term keys, just rotated more often.
+    - text: Store the access keys in AWS Secrets Manager
+      why: The agent would still use long-term keys, and it needs credentials to read the secret.
+    - text: Use the root user's credentials on a single server
+      why: Root credentials should never be used by workloads.
+  explanation: Roles Anywhere lets workloads outside AWS exchange a certificate for temporary role credentials.
+
+- id: iam-access-analyzer-unused
+  prompt: >-
+    A company wants to find IAM roles and permissions that have not been used in the last 90 days
+    across its organization, so it can remove them. Which feature provides this with the LEAST
+    effort?
+  choices:
+    - text: IAM Access Analyzer unused access findings
+      correct: true
+    - text: AWS CloudTrail Lake queries written by the security team
+      why: Possible, but the team would have to build and maintain the analysis.
+    - text: Amazon GuardDuty
+      why: GuardDuty detects threats; it does not report unused permissions.
+    - text: AWS Trusted Advisor
+      why: Trusted Advisor does not analyse unused permissions across the organization.
+  explanation: Unused access findings list unused roles, access keys, passwords and permissions, organization-wide.
+
+- id: iam-policy-variable
+  prompt: >-
+    Every IAM user must be able to read and write only objects under their own prefix in a shared
+    bucket, such as `home/alice/`. How can one policy achieve this for all users?
+  choices:
+    - text: "Use the policy variable `${aws:username}` in the resource ARN: `arn:aws:s3:::bucket/home/${aws:username}/*`"
+      correct: true
+    - text: Write one customer managed policy per user
+      why: Works but does not scale.
+    - text: Use a permissions boundary that lists every prefix
+      why: Boundaries do not grant, and listing every prefix does not separate users.
+    - text: Give every user `s3:*` and rely on naming conventions
+      why: Nothing stops users from reading each other's data.
+  explanation: Policy variables are replaced with values from the request context when the policy is evaluated.
+
+- id: iam-managed-vs-inline
+  prompt: >-
+    The same set of permissions must be attached to 30 roles, changed centrally, and rolled back if
+    a change breaks something. Which policy type fits best?
+  choices: [A customer managed policy, An inline policy on each role, An AWS managed policy, A resource-based policy]
+  answer: A
+  explanation: Customer managed policies are reusable and keep up to five versions, so you can roll back to an earlier default version.
+
+- id: iam-notaction-allow
+  type: truefalse
+  exam: false
+  prompt: '"Effect": "Allow" with "NotAction": ["iam:*"] grants only IAM actions.'
+  answer: false
+  explanation: It grants every action *except* IAM actions — including actions AWS adds later. NotAction is safe with Deny, risky with Allow.
