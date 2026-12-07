@@ -1,0 +1,8 @@
+title: Cost optimization
+description: See where the money goes with Cost Explorer, cost allocation tags and data exports, get warned in time with Budgets and Cost Anomaly Detection, and cut costs across compute, databases, storage and data transfer — right-sizing, commitments, Spot, storage classes, lifecycle rules and network design.
+domain: cost
+objectives:
+  - Track, allocate, forecast and alert on costs across accounts
+  - Choose cost-effective compute and database options, including the right commitments
+  - Choose cost-effective storage classes and lifecycle policies
+  - Design networks that avoid unnecessary data transfer and NAT costs

@@ -1,0 +1,36 @@
+title: Get warned before the bill arrives
+summary: Give the orders team a tag-based monthly budget with forecast and actual alerts, an automatic guardrail that stops large instance launches when spending runs away, and immediate alerts for cost anomalies, all through one SNS topic that the billing services may publish to.
+difficulty: intermediate
+mode: challenge
+minutes: 40
+domain: cost
+modules: [cost]
+tags: [terraform, budgets, cost-anomaly-detection, sns, iam]
+objectives:
+  - Build a cost budget for one team from a cost allocation tag, with forecast and actual alerts
+  - Let AWS Budgets and Cost Anomaly Detection publish to an SNS topic without opening it to other accounts
+  - Stop runaway spending automatically with a budget action that applies an IAM policy
+  - Alert immediately on cost anomalies that are large in both dollars and percent
+open: [alerts.tf, app.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The billing services can publish cost alerts, for this account only
+    run: python "$LAB_DIR/checks/check.py" topic
+    hint: Budgets publishes as `budgets.amazonaws.com` and Cost Anomaly Detection as `costalerts.amazonaws.com`. Use an `aws_sns_topic_policy` with one statement for each.
+  - name: The orders team has a monthly cost budget based on its tag
+    run: python "$LAB_DIR/checks/check.py" budget
+    hint: 'A `cost_filter` named `TagKeyValue` takes values written as `user:<key>$<value>`.'
+  - name: Alerts warn early and when the budget is spent
+    run: python "$LAB_DIR/checks/check.py" alerts
+    hint: Each `notification` block of `aws_budgets_budget` has its own `notification_type`, threshold and subscribers.
+  - name: Runaway spending stops large launches automatically
+    run: python "$LAB_DIR/checks/check.py" guardrail
+    hint: An `aws_budgets_budget_action` of type `APPLY_IAM_POLICY` needs an `action_threshold`, a `definition` with an `iam_action_definition`, the execution role and at least one `subscriber`.
+  - name: Large cost anomalies are reported immediately
+    run: python "$LAB_DIR/checks/check.py" anomalies
+    hint: An `aws_ce_anomaly_subscription` combines conditions in `threshold_expression` with two `and` blocks, each holding a `dimension`.
+hints:
+  - A new budget action waits in the STANDBY state until spending reaches its threshold.
+  - '`IMMEDIATE` anomaly alerts can only go to SNS topics; email subscribers get `DAILY` or `WEEKLY` summaries.'

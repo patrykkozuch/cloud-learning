@@ -1,0 +1,21 @@
+- id: c-budgets
+  front: What can AWS Budgets track and do?
+  back: Cost, usage, and the utilization or coverage of Savings Plans and Reserved Instances — filtered by account, service, tag or cost category — with alerts on actual or forecasted values by email, SNS or chat, and budget actions that apply an IAM policy or SCP or stop EC2 and RDS instances.
+- id: c-cost-allocation
+  front: How do you show costs per team or project?
+  back: Tag resources consistently (enforce with tag policies), activate the tags as cost allocation tags in the management account, group costs with cost categories (including split charges for shared costs), and analyze in Cost Explorer or CUR 2.0 data exports.
+- id: c-spot-fit
+  front: When are Spot Instances the right choice?
+  back: For work that tolerates interruption with a two-minute notice — batch with checkpoints, CI, rendering, big data task nodes, stateless web servers above an On-Demand base. Diversify instance types and AZs with the price-capacity-optimized strategy. Never for databases or a fixed minimum capacity.
+- id: c-db-cost
+  front: How do you lower database costs?
+  back: Right-size and stop idle development databases; Aurora Serverless v2 or DynamoDB on-demand for variable load; provisioned capacity with commitments (Database Savings Plans, reserved instances or capacity) for steady load; Aurora I/O-Optimized when I/O is over about 25% of the bill; caches and read replicas instead of bigger primaries; open-source engines instead of commercial licenses.
+- id: c-s3-classes-cost
+  front: Which S3 class for which access pattern?
+  back: Frequent — Standard. Unknown or changing — Intelligent-Tiering. Monthly, milliseconds — Standard-IA (One Zone-IA if re-creatable). Quarterly, milliseconds — Glacier Instant Retrieval. Yearly, minutes to hours — Glacier Flexible Retrieval. Compliance, hours — Deep Archive. Mind minimum durations (30, 90, 180 days) and retrieval fees.
+- id: c-nat-costs
+  front: How do you cut NAT gateway costs?
+  back: Send S3 and DynamoDB traffic through free gateway endpoints, use interface endpoints for other heavy AWS service traffic, avoid cross-AZ NAT traffic with one NAT gateway per AZ, and remove outbound traffic that isn't needed.
+- id: c-compute-platform-cost
+  front: Which compute platform is cheapest?
+  back: It depends on the load — Lambda for spiky or mostly idle work (pay per request), Fargate for containers without idle cluster capacity, EC2 with commitments for steady, dense load, Spot for interruptible work, and Graviton wherever the software runs on Arm.
