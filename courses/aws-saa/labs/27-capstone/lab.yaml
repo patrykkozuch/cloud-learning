@@ -1,0 +1,57 @@
+title: "Capstone: fix what the architecture review found"
+summary: An order platform went live in a hurry. Review it against the four exam domains and fix every finding, from an open network and an all-powerful server role to unencrypted, unrecoverable data, a web tier that can't survive an AZ or a busy lunchtime, and avoidable costs.
+difficulty: advanced
+mode: challenge
+minutes: 75
+domain: secure
+modules: [exam-review]
+tags: [terraform, capstone, well-architected, vpc, auto-scaling, iam, kms, dynamodb, s3, sqs]
+objectives:
+  - Review an existing architecture for security, resilience, performance and cost problems
+  - Restrict access to a tier with security group references instead of address ranges
+  - Replace a wildcard IAM policy with least-privilege statements scoped to resources
+  - Encrypt a table, a bucket and a queue with one customer managed KMS key, and require TLS
+  - Make a web tier and its data recoverable after losing a server, an AZ or a bad deployment
+  - Scale a web tier on the load each server carries
+  - Remove avoidable costs with gateway endpoints and lifecycle rules
+open: [web.tf, iam.tf, data.tf, network.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: Only the load balancer can reach the servers
+    run: python "$LAB_DIR/checks/check.py" access
+    hint: Delete the rules that allow 0.0.0.0/0, and allow port 8080 with `referenced_security_group_id = aws_security_group.alb.id`.
+  - name: The servers' role can do only what the order API needs
+    run: python "$LAB_DIR/checks/check.py" least-privilege
+    hint: 'One statement per service, each with a list of actions and the ARN of the table, the receipts (`"${aws_s3_bucket.receipts.arn}/*"`), the queue or the key.'
+  - name: The servers accept only IMDSv2
+    run: python "$LAB_DIR/checks/check.py" imds
+    hint: '`http_tokens = "required"` in the launch template''s `metadata_options`.'
+  - name: Data is encrypted with the team's key, and receipts travel only over TLS
+    run: python "$LAB_DIR/checks/check.py" encryption
+    hint: Use one `aws_kms_key` with `enable_key_rotation = true` in the table's `server_side_encryption` block, in an `aws_s3_bucket_server_side_encryption_configuration` and as the queues' `kms_master_key_id`. The bucket policy denies `s3:*` when `aws:SecureTransport` is `false`.
+  - name: The receipts bucket is private again
+    run: python "$LAB_DIR/checks/check.py" public
+    hint: Set all four settings of the `aws_s3_bucket_public_access_block` to `true`, and replace the public statement in the bucket policy with the TLS statement.
+  - name: The web tier survives the loss of a server or an AZ
+    run: python "$LAB_DIR/checks/check.py" multi-az
+    hint: '`vpc_zone_identifier = [for subnet in aws_subnet.app : subnet.id]`, `min_size = 2` and `health_check_type = "ELB"`. Then give the Elastic IP and the NAT gateway `for_each = local.azs`, and route each app route table to `aws_nat_gateway.main[each.key].id`.'
+  - name: Orders, receipts and failed jobs can be recovered
+    run: python "$LAB_DIR/checks/check.py" recovery
+    hint: 'A `point_in_time_recovery` block on the table, an `aws_s3_bucket_versioning`, and a second queue as the `deadLetterTargetArn` in the jobs queue''s `redrive_policy`.'
+  - name: The web tier grows with the requests it serves
+    run: python "$LAB_DIR/checks/check.py" scaling
+    hint: 'An `aws_autoscaling_policy` of type `TargetTrackingScaling` whose `predefined_metric_specification` has `predefined_metric_type = "ALBRequestCountPerTarget"` and `resource_label = "${aws_lb.web.arn_suffix}/${aws_lb_target_group.app.arn_suffix}"`.'
+  - name: S3 and DynamoDB traffic skips the NAT gateways
+    run: python "$LAB_DIR/checks/check.py" endpoints
+    hint: 'One `aws_vpc_endpoint` per service, with `vpc_endpoint_type = "Gateway"` and `route_table_ids` set to the app route tables.'
+  - name: Old receipts and versions cost less
+    run: python "$LAB_DIR/checks/check.py" lifecycle
+    hint: One rule with `filter {}`, a `transition`, a `noncurrent_version_expiration` and an `abort_incomplete_multipart_upload`.
+hints:
+  - Work through the findings in any order, and click **Apply** and **Run checks** after each one. The checks are your acceptance tests.
+  - Most findings need a new resource next to an existing one rather than a rewrite. Read the comments in the files; they tell you how the platform got this way.
+  - Lifecycle rules on a versioned bucket can't run until versioning is on, so give the lifecycle configuration `depends_on = [aws_s3_bucket_versioning.receipts]`.
+  - The key must exist before the table, bucket and queue use it. Referencing `aws_kms_key.<name>.arn` gives Terraform that order.
+  - Leave the security groups' descriptions as they are. A description can't be changed, so Terraform would replace the group, and AWS can't delete a group that rules and servers still use.
