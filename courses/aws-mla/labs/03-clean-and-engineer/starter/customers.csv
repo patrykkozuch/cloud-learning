@@ -1,0 +1,1026 @@
+customer_id,age,region,plan,monthly_spend,tenure_months,signup_hour,churned
+C00001,40, east,basic,83.81,12,14,1
+C00002,38,east,standard,22.10,1,16,1
+C00003,51,north,standard,78.15,6,15,0
+C00004,24,south,standard,,30,16,0
+C00005,45,south,basic,40.39,10,14,1
+C00006,32,south,PREMIUM ,30.49,30,17,0
+C00007,40,west,standard,36.63,19,9,0
+C00008,35,south,premium,70.58,7,18,1
+C00009,30,south,basic,37.54,15,15,0
+C00010,18,north,basic,84.26,23,13,1
+C00011,36,south,basic,70.87,42,12,1
+C00012,42,east,basic,119.43,69,16,0
+C00013,34,north,premium,66.66,40,11,0
+C00014,44,south,BASIC ,,8,8,0
+C00015,43, north,standard,75.11,61,17,0
+C00016,39,south,basic,22.59,44,17,1
+C00017,18,north,basic,73.09,13,4,0
+C00018,48,west,standard,100.06,49,0,0
+C00019,39,north,standard,19.41,28,21,0
+C00020,18,north,standard,53.86,24,4,1
+C00021,38,west,standard,50.71,41,20,0
+C00022,38,south,standard,90.45,13,4,1
+C00023,37,west,premium,71.12,68,1,0
+C00024,46,west,basic,66.47,44,8,0
+C00025,52,west,standard,6626.72,34,7,0
+C00026,,north,premium,40.03,56,6,0
+C00027,44,west,premium,85.43,53,21,0
+C00028,47,north,standard,95.79,53,17,0
+C00029,58,east,basic,23.41,40,17,0
+C00030,60,south,basic,85.12,69,10,1
+C00031,57,south,Premium,66.67,66,6,0
+C00032,48,south,standard,23.34,56,4,0
+C00033,38,east,standard,89.83,17,8,0
+C00034,23,north,standard,103.52,42,12,0
+C00035,44,west,Standard,68.61,31,15,0
+C00036,44,north,Basic,45.53,50,12,0
+C00037,51, east,standard,81.39,7,13,0
+C00038,32,south,standard,45.50,65,11,0
+C00039,42,west,basic,17.44,31,9,1
+C00040,47,NORTH ,standard,76.69,53,10,0
+C00041,44,south,standard,52.86,46,10,0
+C00042,49,south,standard,16.25,50,10,0
+C00043,39,SOUTH ,basic,,55,6,0
+C00044,42,NORTH ,basic,30.66,11,12,0
+C00045,, north,basic,52.55,20,8,0
+C00046,30,South,basic,100.29,21,21,1
+C00047,26,east,premium,97.73,14,15,0
+C00048,56, east,standard,66.43,2,17,0
+C00049,38,east,standard,29.63,69,16,0
+C00050,50,north,basic,45.31,49,10,0
+C00051,39,south,basic,121.67,25,5,0
+C00052,20,east,standard,58.48,40,15,0
+C00053,34,west,standard,93.38,41,6,0
+C00054,36,north,basic,10.85,25,9,0
+C00055,51,north,basic,65.03,14,18,0
+C00056,54,north,BASIC ,42.94,7,7,0
+C00057,28,north,standard,82.56,57,9,0
+C00058,58,North,premium,99.64,31,7,0
+C00059,44,south,basic,139.92,34,16,0
+C00060,26,south,standard,19.25,40,14,0
+C00061,34,South,basic,72.41,56,16,0
+C00062,39,east,premium,51.59,23,12,0
+C00063,36,south,standard,55.76,21,10,0
+C00064,31,east,standard,63.65,66,17,1
+C00065,31,north, standard,33.66,17,19,0
+C00066,42,west,standard,78.17,15,12,1
+C00067,38,east,standard,169.61,50,8,0
+C00068,48,north,standard,,39,17,0
+C00069,31,south,Basic,133.18,31,13,1
+C00070,46,east,standard,31.76,64,21,0
+C00071,,north,standard,119.12,20,5,0
+C00072,33,SOUTH ,basic,121.37,63,18,1
+C00073,41,West,premium,29.00,57,7,0
+C00074,33,north,basic,66.47,23,5,0
+C00075,33,west,basic,6827.80,70,7,0
+C00076,41,east,basic,175.30,31,11,0
+C00077,40,north,standard,57.62,64,17,0
+C00078,45,east,basic,84.04,18,14,0
+C00079,41,south,standard,42.44,17,16,0
+C00080,66,north,basic,26.21,15,12,1
+C00081,23,east,standard,110.43,34,13,0
+C00082,47,south,standard,49.50,72,10,0
+C00083,,south,standard,43.22,15,5,0
+C00084,53,east,standard,44.66,13,17,0
+C00085,33,east,basic,63.90,46,4,0
+C00086,46,east,basic,126.50,17,16,1
+C00087,44,south, standard,153.98,19,22,0
+C00088,28,west,basic,125.15,17,16,0
+C00089,53,East,standard,86.22,67,10,0
+C00090,56,east,basic,99.66,19,4,1
+C00091,29,north,premium,48.49,71,15,0
+C00092,37, north,BASIC ,62.96,20,15,0
+C00093,,south,standard,69.04,16,11,0
+C00094,39,west,basic,91.13,62,8,0
+C00095,50,east,standard,18.59,72,2,0
+C00096,,north, standard,91.56,52,4,0
+C00097,35,south,Basic,60.84,11,18,1
+C00098,27,north,basic,80.17,45,12,0
+C00099,, east,basic,90.35,18,16,1
+C00100,33,South,basic,50.36,51,18,1
+C00101,25,west,standard,,42,7,0
+C00102,52,SOUTH ,basic,81.73,44,8,0
+C00103,43,south,basic,31.72,14,7,1
+C00104,44,east,BASIC ,27.50,42,18,0
+C00105,41,south,basic,67.28,8,11,1
+C00106,30,north,STANDARD ,,25,10,0
+C00107,31,north,premium,121.28,57,22,0
+C00108,,west,basic,22.50,43,5,0
+C00109,49,EAST ,premium,37.38,51,6,0
+C00110,54,east,basic,107.75,12,14,0
+C00111,55,north,basic,43.98,13,13,0
+C00112,30,east,premium,31.84,22,15,1
+C00113,42,west,standard,19.25,61,19,0
+C00114,44,south,standard,27.36,18,18,1
+C00115,35,west,standard,53.33,66,7,0
+C00116,45, south,basic,56.85,48,8,0
+C00117,68,NORTH ,basic,75.69,61,12,1
+C00118,39,east,STANDARD ,26.57,7,8,0
+C00119,25,east,basic,45.46,1,14,1
+C00120,55,north,premium,74.43,50,18,0
+C00121,50,east,basic,66.08,43,6,0
+C00122,55,east,standard,50.65,59,3,0
+C00123,24,north,basic,106.22,37,10,0
+C00124,57,north,basic,29.20,64,15,0
+C00125,18,north,basic,125.68,42,14,0
+C00126,65,east,basic,75.65,8,5,0
+C00127,52,East,premium,104.45,47,11,0
+C00128,37,south,basic,59.75,36,9,1
+C00129,41,SOUTH ,standard,87.53,63,8,0
+C00130,53,east,premium,12.79,71,13,0
+C00131,45,west,standard,27.63,64,2,0
+C00132,50,south,standard,71.77,53,17,0
+C00133,28,SOUTH , standard,152.52,17,12,0
+C00134,33,north, basic,128.24,11,9,0
+C00135,34,north,Standard,54.68,44,17,0
+C00136,26,north,standard,36.72,64,18,0
+C00137,31,north,standard,79.39,60,8,0
+C00138,48,east,PREMIUM ,52.37,60,6,0
+C00139,18,west,premium,117.26,41,7,0
+C00140,52,west,basic,75.86,7,4,1
+C00141,49,south,standard,32.63,47,3,0
+C00142,27,north,basic,69.41,17,21,0
+C00143,46,west,standard,108.50,43,17,0
+C00280,,east,Basic,48.42,2,18,0
+C00144,36,north,premium,94.83,65,17,0
+C00447,35,east,standard,27.76,69,16,0
+C00145,26,east,basic,12.41,4,14,1
+C00146,55,South,basic,68.38,49,7,0
+C00147,39,NORTH ,basic,75.49,61,18,0
+C00148,34,north,basic,29.47,44,13,0
+C00149,18,east,basic,63.87,39,16,0
+C00150,59,south,standard,37.46,51,17,0
+C00151,34,north, standard,93.74,69,9,0
+C00152,66,east,Basic,82.74,43,15,1
+C00153,18,south,PREMIUM ,119.34,37,10,0
+C00154,37,south,standard,13.71,23,20,1
+C00155,,north,standard,38.50,43,9,0
+C00156,34,west,premium,59.48,33,15,1
+C00157,28,east,basic,31.74,52,15,0
+C00158,43,north,basic,149.56,2,9,1
+C00159,31,south,basic,15.74,38,11,0
+C00160,28,south,premium,107.03,28,16,0
+C00161,24,south,standard,152.90,26,13,1
+C00162,37,north,basic,48.26,66,11,0
+C00163,41,north,basic,57.62,9,13,1
+C00806,40,west,Standard,17.05,22,7,0
+C00164,44,south,basic,73.71,48,22,0
+C00165,34,south,standard,29.14,69,11,0
+C00166,23,east,premium,68.55,59,10,0
+C00167,24,north,standard,90.40,13,14,0
+C00168,28,north,basic,72.75,38,8,0
+C00169,44,east,standard,186.75,36,4,0
+C00170,18,east,basic,57.49,41,15,0
+C00171,45,south,basic,177.27,53,21,0
+C00172,62,North,STANDARD ,31.86,35,11,0
+C00173,38,east,standard,38.01,2,8,1
+C00174,35,east,premium,22.77,37,11,0
+C00175,69,south,basic,146.99,48,10,1
+C00176,25,north,standard,33.95,32,12,0
+C00177,33,east,premium,32.00,70,12,0
+C00178,58,north,basic,16.78,30,4,1
+C00179,66,north,standard,32.22,53,1,0
+C00180,32,north,standard,20.95,20,8,0
+C00181,54,east, basic,46.48,11,14,0
+C00182,43, south,standard,56.59,43,13,0
+C00183,58,North,basic,21.82,36,19,0
+C00184,24,north,premium,32.66,21,13,0
+C00185,40,south,basic,19.08,45,4,0
+C00186,,east,premium,102.76,63,8,0
+C00187,43,south,basic,33.45,49,15,0
+C00188,37, north,BASIC ,93.37,58,13,0
+C00189,,south,standard,17.07,72,19,0
+C00190,999,south,basic,106.80,10,11,0
+C00191,42,east,basic,57.97,43,12,0
+C00192,27,south,basic,31.46,41,9,0
+C00193,46,North,basic,31.80,70,7,0
+C00194,999,west,basic,18.65,39,9,0
+C00195,29,north,premium,59.52,70,3,0
+C00196,49,south, premium,73.32,52,21,0
+C00197,41,north,basic,25.55,60,16,0
+C00198,18,north,basic,119.04,40,10,0
+C00199,,north,standard,,44,14,0
+C00200,50,north,basic,105.29,24,7,0
+C00201,40,west,basic,56.35,9,13,0
+C00202,35,north,basic,29.85,51,14,0
+C00203,37,east,standard,121.42,40,6,0
+C00204,29,south,standard,75.91,23,13,0
+C00205,40,south,basic,58.66,65,14,0
+C00206,22,south,basic,35.88,37,7,0
+C00207,57,south,basic,108.73,6,16,1
+C00208,,east,standard,186.86,12,12,0
+C00155,,north,standard,38.50,43,9,0
+C00209,30,east,standard,117.88,27,17,0
+C00210,51,south,BASIC ,51.50,13,6,0
+C00211,40,north,standard,40.53,51,12,0
+C00212,45,south,standard,45.87,48,12,0
+C00213,58,east,basic,47.42,51,8,0
+C00214,28,east,Basic,38.19,7,3,0
+C00215,18,west,basic,90.86,39,7,0
+C00216,47, north,basic,44.80,30,12,1
+C00217,,north,STANDARD ,50.80,55,15,0
+C00218,35,east,basic,79.95,19,4,0
+C00219,41,south,basic,14.29,13,6,1
+C00220,42,south,standard,130.36,37,16,0
+C00221,22,north,standard,51.82,31,12,0
+C00222,69,south,premium,49.02,47,13,0
+C00223,50,north,standard,57.03,37,14,0
+C00224,34,north,standard,39.85,20,13,0
+C00225,35,EAST ,basic,21.90,56,6,0
+C00226,,east, basic,56.44,67,16,0
+C00227,,east,basic,28.01,9,9,0
+C00228,46,South,basic,41.56,15,8,0
+C00229,36,north,basic,69.19,54,8,0
+C00230,,east,standard,101.42,6,20,1
+C00073,41,West,premium,29.00,57,7,0
+C00231,40,east,basic,53.65,32,12,0
+C00232,,North,premium,35.11,45,14,0
+C00472,49,west, standard,60.09,39,10,1
+C00233,41,east,Basic,32.93,8,21,1
+C00234,20,NORTH ,standard,106.69,65,6,0
+C00235,42,SOUTH ,premium,87.56,42,10,0
+C00236,46,east, standard,74.09,27,12,0
+C00237,37,East,basic,25.13,32,21,0
+C00238,64,East,basic,38.78,14,17,1
+C00239,47,west,basic,32.76,34,19,1
+C00240,61,east,standard,103.83,7,7,0
+C00241,45,north,standard,79.55,5,14,0
+C00242,52,west,basic,74.90,32,14,0
+C00243,28,East,basic,45.45,24,2,0
+C00244,30,north,standard,60.78,32,14,0
+C00245,46,north,premium,172.01,23,7,0
+C00246,33,West,BASIC ,13.74,64,13,0
+C00247,31,east,Basic,59.24,23,19,0
+C00248,45,south,premium,17.45,51,14,0
+C00249,33,east,basic,32.30,46,8,0
+C00298,51,north,standard,,22,12,0
+C00250,38,east,basic,12.90,5,7,1
+C00251,31,east,basic,55.71,12,17,0
+C00252,38,north,basic,,57,15,0
+C00253,53,South,Standard,82.71,21,12,0
+C00198,18,north,basic,119.04,40,10,0
+C00254,28,north,basic,157.52,12,10,0
+C00255,,south,standard,36.87,53,15,0
+C00256,56,north,basic,69.90,55,5,0
+C00257,20, north,basic,15.63,61,12,0
+C00258,33,north, premium,88.61,35,13,0
+C00259,24,east,standard,92.41,67,11,0
+C00260,64,west,basic,101.90,19,6,0
+C00261,50,west,standard,86.13,19,17,0
+C00262,33,north,basic,75.78,67,16,0
+C00263,46,south,premium,64.99,45,18,0
+C00264,28,south,basic,88.60,43,15,1
+C00265,44,south,basic,33.41,30,6,0
+C00266,37,north,basic,40.47,67,18,0
+C00267,57,north,standard,132.84,26,17,0
+C00268,48,east,basic,,48,12,0
+C00269,46,south,basic,,7,7,0
+C00270,,east,standard,101.37,2,12,1
+C00271,59,north,standard,39.46,45,12,0
+C00272,85,EAST ,standard,61.21,37,10,0
+C00273,40,east,premium,141.25,31,19,0
+C00274,38,east,standard,23.24,50,16,0
+C00275,35,north,standard,25.01,39,17,0
+C00276,40,north,basic,163.42,43,14,0
+C00678,45,south,standard,32.24,13,16,0
+C00277,30, south,premium,97.72,10,12,0
+C00278,46,south,BASIC ,42.89,59,6,0
+C00279,40,NORTH ,premium,66.59,21,12,0
+C00280,,east,Basic,48.42,2,18,0
+C00281,45,north,standard,185.30,40,7,0
+C00282,28,east,standard,160.19,46,16,0
+C00283,,north,basic,52.89,5,11,0
+C00284,,south,basic,112.65,16,13,0
+C00285,32,east,basic,25.94,14,13,0
+C00286,45,south,standard,18.04,21,3,0
+C00287,29,north,basic,17.38,12,16,1
+C00288,,east, basic,51.44,38,11,0
+C00289,48,west,premium,56.10,35,18,0
+C00290,40,SOUTH ,premium,98.90,22,6,0
+C00291,23,north,basic,30.70,46,14,0
+C00292,18,west,basic,60.39,2,15,0
+C00293,36,south,premium,34.12,32,12,0
+C00294,40,east,premium,51.81,64,18,0
+C00295,44,west,basic,128.54,58,5,0
+C00296,39,east,basic,60.33,39,18,0
+C00297,51,north,standard,19.10,47,15,0
+C00298,51,north,standard,,22,12,0
+C00299,59,north,basic,123.28,44,6,0
+C00300,25,south,standard,71.98,68,16,0
+C00301,57,west,standard,33.61,42,13,0
+C00302,73,east,basic,38.33,66,10,0
+C00303,47,west, standard,122.38,23,13,0
+C00304,25,South, basic,37.53,37,18,0
+C00305,50,south,basic,64.84,19,17,0
+C00908,37,north,premium,174.85,41,19,0
+C00306,61,north,standard,113.55,72,11,0
+C00307,32,east,basic,83.86,7,2,1
+C00308,57,west,standard,33.54,26,16,0
+C00309,48,East,basic,104.26,17,7,0
+C00310,56,west,basic,38.73,39,12,0
+C00311,43,north,basic,67.60,12,10,0
+C00312,31,north,premium,34.69,15,15,0
+C00313,37,east,premium,33.99,70,15,0
+C00314,31,south,Standard,57.34,13,7,0
+C00315,45,north,standard,16.77,56,14,0
+C00316,45,south,basic,61.07,30,19,0
+C00317,42,north, basic,57.48,6,15,1
+C00318,59,east,basic,93.28,61,7,0
+C00319,35,east,basic,37.74,48,20,1
+C00320,30,north,standard,87.70,45,8,0
+C00321,41,north,STANDARD ,73.95,71,12,0
+C00322,31,north,standard,57.43,9,19,0
+C00323,31,north,standard,,32,16,0
+C00324,35,south,standard,100.01,14,7,0
+C00325,39,north,standard,,65,14,0
+C00326,40,north,basic,195.52,51,8,0
+C00327,30,south,standard,84.38,22,16,1
+C00328,53,South,premium,119.24,30,4,0
+C00765,59,north,premium,42.12,9,9,1
+C00329,,west,basic,62.33,67,14,0
+C00330,30,south,basic,95.53,29,13,0
+C00331,35,south,standard,54.79,28,7,0
+C00332,39,east,basic,71.17,53,2,1
+C00333,38,east,basic,50.30,3,18,0
+C00334,28,north,standard,62.19,24,14,0
+C00335,52,west,standard,70.28,65,15,0
+C00336,52,west,standard,32.92,70,17,0
+C00337,56,south,basic,67.09,49,10,0
+C00338,41,south,basic,152.83,70,11,0
+C00339,59,south,basic,57.22,20,11,0
+C00340,54,south,standard,53.32,23,11,0
+C00341,39,north,standard,16.99,21,5,0
+C00342,53,EAST ,standard,66.60,61,19,0
+C00343,18,north,basic,173.79,8,20,0
+C00344,,north,standard,34.56,30,14,0
+C00345,40, west,basic,100.00,2,16,1
+C00346,24,east, premium,193.64,52,13,0
+C00347,62,north,basic,38.63,33,15,0
+C00348,29,east,premium,65.22,9,11,0
+C00349,33,EAST ,basic,99.48,52,15,0
+C00350,49,south,basic,41.04,64,16,0
+C00351,47,north,Standard,33.96,64,14,0
+C00352,18,south,STANDARD ,59.81,66,9,0
+C00353,28,east,Basic,45.96,16,15,0
+C00354,34,north,standard,114.75,61,20,0
+C00355,33,south,standard,86.70,30,17,0
+C00356,48,west,basic,4529.12,67,13,0
+C00851,41,south,standard,44.81,37,18,0
+C00357,47,west,basic,67.77,13,12,1
+C00358,48,west,basic,57.13,69,7,0
+C00359,51,south,standard,37.78,22,14,0
+C00360,51,south,premium,71.51,51,9,0
+C00361,, south,premium,66.96,11,8,0
+C00362,43,south,basic,26.64,11,14,0
+C00363,,north,standard,127.59,42,18,0
+C00364,56,south,basic,43.37,56,13,0
+C00365,31,South,standard,,18,10,0
+C00366,54,west,basic,,48,7,0
+C00367,46,east,standard,37.87,35,9,0
+C00368,37,west,Basic,125.85,25,10,1
+C00369,,west,basic,,28,10,1
+C00370,30,south,standard,151.29,10,13,1
+C00371,60, south,basic,47.29,5,8,0
+C00372,69,north,basic,39.16,71,13,0
+C00373,43,west,premium,73.34,36,14,0
+C00374,39,south,STANDARD ,39.84,44,19,0
+C00375,43,east,standard,40.72,45,17,0
+C00376,53,south,basic,36.46,25,13,0
+C00377,46,west,standard,41.88,70,11,1
+C00378,54,north,basic,24.40,69,17,0
+C00379,33, north,basic,,17,7,1
+C00380,31,north,standard,,29,14,1
+C00381,999,South,PREMIUM ,92.43,8,17,0
+C00382,47,north,premium,51.46,68,14,0
+C00383,43,south,standard,25.15,14,7,0
+C00384,31,north,premium,66.91,48,11,0
+C00385,31,north,Standard,94.01,51,0,1
+C00386,76,north,premium,59.07,36,19,0
+C00387,47,north,basic,81.33,39,5,0
+C00388,52,east,standard,148.39,39,3,0
+C00389,51,WEST ,basic,35.46,2,14,0
+C00390,33, north,standard,125.14,58,16,0
+C00391,34,east,basic,98.67,52,12,0
+C00392,37,south,basic,39.78,10,9,0
+C00393,36,north,basic,73.66,22,22,0
+C00394,45,north,basic,38.21,15,16,1
+C00395,30,east,basic,135.67,69,8,0
+C00396,35,east,premium,23.77,33,7,0
+C00397,53,north,standard,56.74,14,2,0
+C00398,50,south,Premium,74.69,65,21,0
+C00399,,west,basic,58.56,39,8,0
+C00400,,east,premium,27.30,20,10,0
+C00401,54,south,standard,28.56,40,19,0
+C00402,49,north,standard,17.65,18,12,0
+C00403,55,south,basic,74.69,19,15,0
+C00404,65,south,basic,32.90,14,6,1
+C00405,,east,standard,42.94,18,12,0
+C00406,,west,basic,,35,20,1
+C00908,37,north,premium,174.85,41,19,0
+C00407,54,north,basic,45.88,32,11,0
+C00408,56,east,Basic,41.09,5,13,0
+C00409,26,west,standard,99.87,7,7,0
+C00410,34,north,basic,200.46,58,5,0
+C00411,,west,standard,76.52,26,18,1
+C00412,41,east,basic,42.37,50,15,0
+C00413,47,south,basic,88.58,19,7,0
+C00414,37,east,basic,44.40,33,2,0
+C00415,45,east,basic,130.19,1,9,1
+C00416,, east,basic,110.85,39,10,1
+C00417,32,north,basic,24.99,47,19,1
+C00418,28,south,basic,76.85,36,10,0
+C00419,56,north,standard,50.00,37,11,0
+C00420,31,East,Premium,34.64,30,15,0
+C00421,54,east,basic,22.86,72,17,0
+C00422,37,North,basic,113.07,51,15,0
+C00423,29,north,basic,16.89,59,18,0
+C00424,47,south,standard,35.58,27,13,0
+C00425,47,north,basic,34.73,50,7,0
+C00426,41, west,standard,70.86,39,8,0
+C00427,39,east,premium,57.63,62,15,0
+C00428,58,West,standard,39.06,67,6,0
+C00661,44,north,standard,37.26,22,15,0
+C00429,46,west,basic,,40,14,0
+C00430,37,south,standard,36.10,72,13,0
+C00431,40,north,STANDARD ,85.39,57,4,1
+C00432,27,south,basic,99.08,58,14,0
+C00433,61,east,standard,46.60,60,5,0
+C00434,57,south,Premium,149.76,43,16,0
+C00435,34, south,basic,60.09,14,11,0
+C00436,26,north,basic,66.82,62,11,0
+C00659,42,south,standard,35.68,7,19,0
+C00437,45,east, basic,26.46,63,6,0
+C00438,28, south,basic,86.44,42,12,0
+C00439,41,west,premium,54.52,50,14,0
+C00440,30,north,standard,16.33,12,13,0
+C00441,,west,basic,22.00,15,18,0
+C00442,33,south,basic,81.65,25,13,0
+C00443,43,north,premium,58.70,56,21,0
+C00444,32,west,Premium,14.93,58,11,0
+C00445,39, south,standard,,5,13,0
+C00446,37,east,basic,9.97,11,13,0
+C00447,35,east,standard,27.76,69,16,0
+C00448,62,EAST ,basic,42.27,39,15,0
+C00449,63,north,basic,51.48,65,5,0
+C00450,41,north,basic,24.34,48,17,0
+C00451,39,east,premium,67.87,64,16,0
+C00452,,east,basic,32.02,7,7,1
+C00453,28,east,standard,104.64,2,9,0
+C00454,54, south,premium,84.06,35,10,0
+C00455,41,South,STANDARD ,20.71,24,10,1
+C00456,37,south,standard,,12,4,0
+C00457,46,south,basic,51.44,24,19,0
+C00458,50,west,STANDARD ,43.90,42,9,0
+C00459,40,south,premium,164.72,26,14,0
+C00460,25,east,basic,19.47,33,16,1
+C00461,36,north,basic,,63,12,0
+C00462,28,NORTH ,basic,101.14,46,10,0
+C00463,48,east,basic,35.57,26,7,1
+C00464,34,east,premium,36.35,18,3,1
+C00465,33,south,Standard,31.62,3,3,1
+C00466,35,north,standard,30.89,30,19,1
+C00467,59,south,premium,,40,17,0
+C00468,54,north,standard,93.47,44,17,0
+C00469,56,west,standard,130.94,43,4,0
+C00470,42,south,Basic,121.41,49,16,1
+C00471,27,north,basic,19.80,17,8,0
+C00472,49,west, standard,60.09,39,10,1
+C00473,28,south,basic,119.33,27,9,1
+C00474,,west,basic,122.35,56,9,0
+C00475,,north,basic,50.68,31,15,0
+C00476,43,east,BASIC ,32.56,49,18,1
+C00477,36, south,basic,43.33,46,21,0
+C00478,49,north,basic,32.26,21,16,0
+C00479,62,west,premium,101.40,60,9,0
+C00480,54,north,Standard,,6,3,0
+C00481,48,south,basic,18.99,2,15,1
+C00482,59,north,premium,60.13,4,21,0
+C00483,,north,premium,28.16,43,13,0
+C00484,46,east, standard,132.43,66,20,0
+C00485,37,south,standard,72.66,27,6,0
+C00486,54,EAST ,standard,27.95,35,13,0
+C00487,48,south,standard,30.38,58,14,0
+C00488,52,west,basic,36.24,10,6,1
+C00489,35,West,standard,38.43,45,11,0
+C00490,49,north,standard,29.42,42,12,0
+C00491,50,south,standard,40.49,37,16,1
+C00492,39,north,premium,34.11,20,7,0
+C00493,47,south,basic,135.72,58,13,0
+C00494,50,south,basic,6430.97,43,14,0
+C00495,31,east,premium,21.65,15,15,0
+C00496,49,north,Basic,31.78,68,8,0
+C00497,39,south,basic,43.87,66,20,0
+C00498,35,west,basic,78.20,12,8,0
+C00499,38,south,basic,15.46,12,6,1
+C00500,,north,premium,40.17,23,13,0
+C00501,38,north,basic,51.87,72,16,0
+C00502,37,north,standard,43.54,32,3,0
+C00503,29,South,basic,59.49,16,11,0
+C00504,24,south,BASIC ,68.78,46,4,0
+C00505,43,north,standard,24.53,39,9,0
+C00506,48,south,basic,79.61,21,5,1
+C00507,49, west,standard,29.03,15,11,0
+C00508,39,north, basic,40.50,44,7,0
+C00509,38,north,Standard,34.18,15,5,0
+C00510,37,north,standard,54.03,2,16,0
+C00511,38,west,basic,67.87,45,10,0
+C00512,50,south, basic,21.86,22,19,0
+C00513,38,north,standard,31.63,24,17,0
+C00514,36,south, standard,102.03,37,13,1
+C00515,29,north,standard,250.83,55,7,1
+C00516,55,east,basic,54.69,11,6,0
+C00517,47,east,premium,90.48,52,6,0
+C00518,38,east,standard,156.89,52,22,0
+C00519,,north,basic,228.26,64,15,0
+C00520,45,north,standard,63.03,26,9,0
+C00521,62,east,Standard,61.58,58,10,0
+C00522,35,south,premium,133.56,63,16,0
+C00121,50,east,basic,66.08,43,6,0
+C00523,,south,basic,48.13,49,14,0
+C00524,47,north,basic,34.21,44,11,0
+C00312,31,north,premium,34.69,15,15,0
+C00525,43,north,basic,92.20,15,10,1
+C00526,49, west,standard,41.80,49,13,0
+C00527,20,east,BASIC ,56.25,56,8,0
+C00528,41,west,basic,90.84,12,15,0
+C00529,32,south,standard,70.27,39,12,0
+C00530,,east,basic,37.71,64,8,0
+C00531,26,west,standard,27.96,67,8,0
+C00532,21,east,standard,103.90,35,17,0
+C00533,45,south,basic,83.77,56,11,0
+C00534,39,north,standard,116.14,3,4,0
+C00535,56,north, premium,32.02,18,8,0
+C00536,44,east,standard,26.68,41,10,0
+C00537,46,north,basic,73.74,8,12,1
+C00538,66,south,standard,41.49,40,2,0
+C00539,34,east,premium,20.53,47,19,0
+C00540,68,south,basic,39.32,31,9,0
+C00541,28,north,standard,23.88,63,12,0
+C00542,50,West,STANDARD ,24.00,71,16,0
+C00543,43,east,standard,40.19,11,6,0
+C00544,31,east,basic,39.01,18,9,0
+C00545,52,north,basic,167.93,3,19,0
+C00546,39,west,Basic,38.84,12,20,1
+C00547,62,south,standard,33.71,35,9,0
+C00548,38,east,premium,133.00,38,21,0
+C00549,53,south,standard,77.76,28,15,0
+C00550,37,north,basic,80.49,6,1,0
+C00551,44,east,basic,49.32,44,18,0
+C00552,48,north,basic,59.94,56,9,0
+C00553,50,north,Basic,39.69,57,4,0
+C00554,18,north,standard,117.90,72,12,0
+C00555,47,north,basic,41.61,28,14,0
+C00556,44,south,basic,22.45,16,11,0
+C00557,50,north,basic,25.47,1,10,1
+C00558,59,WEST ,premium,30.43,37,10,1
+C00559,55,south,basic,222.52,21,11,1
+C00560,48,north,basic,21.72,46,15,0
+C00561,30,west,basic,43.14,56,14,1
+C00562,35,east,standard,14.26,60,12,0
+C00563,49,north,premium,29.80,6,13,0
+C00564,32,east,STANDARD ,103.05,60,7,0
+C00565,30,west,basic,38.98,24,8,1
+C00566,,east,basic,58.84,52,18,0
+C00567,30,east,premium,109.59,17,6,0
+C00568,35,north,basic,57.23,69,8,0
+C00569,52,north,BASIC ,118.10,32,8,0
+C00570,34,north,standard,10.80,71,23,0
+C00571,61,east,premium,,41,13,0
+C00572,34,north,standard,32.70,61,10,0
+C00573,51,north,standard,26.41,54,17,0
+C00574,34,east,standard,39.20,26,7,0
+C00575,18,South,BASIC ,24.80,23,17,0
+C00576,48,south,standard,73.79,6,16,0
+C00577,45,west,standard,61.86,15,21,0
+C00578,34,north,standard,54.09,38,15,0
+C00579,44,north,basic,41.62,1,9,0
+C00580,42,north,basic,31.19,54,16,0
+C00581,23,west,premium,50.16,67,20,0
+C00582,43,north,basic,22.81,67,21,0
+C00583,37,west,standard,91.37,19,15,0
+C00584,33,east,standard,16.78,39,5,0
+C00585,33,west,standard,49.49,21,2,0
+C00586,29,east, basic,76.67,65,10,1
+C00587,18,north,standard,90.39,69,17,0
+C00588,49, east,standard,86.27,25,17,0
+C00589,65,east,basic,88.77,68,11,0
+C00590,60,south, standard,53.91,21,6,1
+C00591,48,east, premium,72.79,48,19,0
+C00592,36,south,Basic,52.69,4,16,1
+C00749,38,north,standard,,23,13,1
+C00593,46,west,premium,162.56,6,11,0
+C00594,38,east,BASIC ,24.61,58,15,0
+C00595,22,east,standard,127.18,57,16,0
+C00596,37,south,standard,26.18,70,13,0
+C00597,62,south,PREMIUM ,144.42,32,17,0
+C00598,30,south, basic,38.00,4,18,1
+C00629,48,west,premium,41.97,9,7,0
+C00599,47,north,basic,79.03,22,4,0
+C00600,57,north,basic,147.99,7,8,0
+C00601,45,East,basic,63.29,53,14,0
+C00602,43,south,basic,23.08,65,8,0
+C00603,18,EAST ,standard,4787.91,38,14,1
+C00400,,east,premium,27.30,20,10,0
+C00604,22,north,basic,7.02,37,3,0
+C00605,51,south,basic,99.06,41,18,0
+C00606,36,east,basic,35.06,18,14,1
+C00607,56,east,basic,31.04,10,13,0
+C00608,30,north,Premium,97.29,2,6,0
+C00609,34,east,standard,23.40,29,8,0
+C00610,44,west,standard,80.70,65,12,0
+C00611,150,east,Standard,62.35,67,15,0
+C00612,28,west,standard,4562.69,7,18,1
+C00613,,north,standard,,54,13,0
+C00614,50,west, standard,53.58,26,7,0
+C00615,27,south,standard,34.64,31,20,0
+C00616,31,north,basic,37.66,8,19,1
+C00617,43,east, basic,45.46,8,13,1
+C00618,,east,basic,32.83,13,10,0
+C00619,7,north,basic,89.35,66,9,0
+C00620,51,north,standard,66.67,40,14,0
+C00621,56,east,basic,48.08,72,18,0
+C00622,32,west,standard,116.14,43,18,0
+C00623,60,north,basic,21.79,30,12,0
+C00624,33,east,standard,2059.35,72,6,0
+C00625,49,east,basic,59.22,44,17,0
+C00626,45,north,basic,41.39,27,10,0
+C00627,66,west,premium,54.02,17,16,0
+C00628,42,south,premium,66.14,20,10,1
+C00629,48,west,premium,41.97,9,7,0
+C00630,50,south,standard,129.28,61,9,0
+C00631,48,north,basic,172.82,21,20,1
+C00632,32,north,basic,104.12,60,12,0
+C00633,41,north, basic,69.73,70,14,0
+C00634,44,north,basic,80.25,36,8,0
+C00635,40,East,standard,153.49,52,17,0
+C00636,47,west,premium,39.83,71,16,0
+C00637,44,north,basic,21.90,48,6,0
+C00638,36,south,Standard,77.23,69,10,0
+C00639,57,north,premium,53.48,51,21,0
+C00012,42,east,basic,119.43,69,16,0
+C00640,30,north,Basic,41.64,71,7,0
+C00641,35,north,premium,71.88,48,13,0
+C00642,7,north,basic,47.08,56,17,0
+C00643,39,north,basic,28.70,52,14,0
+C00644,47,south,basic,58.62,39,11,0
+C00645,31,north,standard,70.25,6,8,0
+C00646,35,north,premium,22.14,71,6,0
+C00647,,east,basic,78.20,60,11,0
+C00648,51,north,basic,42.17,71,14,0
+C00649,50,north,basic,27.41,22,5,0
+C00650,59,south,basic,66.72,67,14,0
+C00651,62,North,Basic,56.69,31,8,1
+C00652,69,east,standard,98.79,22,3,0
+C00653,53,east,standard,43.21,42,7,0
+C00654,48,south,basic,24.77,39,16,0
+C00655,33,east,premium,45.37,50,15,0
+C00656,32,east,premium,159.81,58,11,0
+C00657,22,west,basic,23.42,11,4,1
+C00658,56,North,basic,37.80,36,10,0
+C00659,42,south,standard,35.68,7,19,0
+C00660,34,east, standard,7219.20,25,4,0
+C00661,44,north,standard,37.26,22,15,0
+C00662,35,north,basic,38.38,51,11,0
+C00663,55,south,basic,45.16,39,14,0
+C00664,30,south,basic,98.09,20,19,1
+C00665,31,south,basic,74.49,10,11,1
+C00666,33,SOUTH ,basic,65.81,63,14,0
+C00667,18,south,basic,,19,9,0
+C00668,43,EAST ,premium,50.81,51,15,0
+C00669,25,west,basic,82.73,40,16,0
+C00670,48,north, standard,19.21,40,1,0
+C00671,33,east,basic,70.41,18,8,1
+C00672,49, east,basic,63.14,53,12,0
+C00673,,north,basic,64.18,13,1,1
+C00674,47,east,basic,154.26,35,19,0
+C00675,64,south,Premium,54.79,8,21,0
+C00676,,west,basic,17.01,32,11,0
+C00677,72,south,basic,48.26,6,21,0
+C00678,45,south,standard,32.24,13,16,0
+C00679,50,south,standard,31.51,71,22,0
+C00958,33,east,basic,51.56,32,8,0
+C00680,42,south,standard,79.34,4,7,0
+C00681,18,north,basic,66.51,63,5,0
+C00682,34,east,standard,34.76,72,21,0
+C00683,33,north,Basic,108.33,17,18,0
+C00684,61,north,standard,13.92,17,13,0
+C00685,59,south,basic,170.73,37,7,0
+C00686,48,south,basic,53.98,28,12,0
+C00687,46,north,standard,141.49,23,18,0
+C00688,53,west,basic,59.63,51,11,0
+C00689,37,north,premium,66.96,39,12,0
+C00690,45,north,basic,6355.75,19,11,0
+C00691,18,north,Basic,69.65,56,21,0
+C00692,30,north,basic,13.84,12,16,0
+C00693,45,east,basic,65.23,3,14,0
+C00694,18,north,standard,328.37,42,4,0
+C00695,28, east,basic,42.55,69,15,0
+C00696,48,west,PREMIUM ,114.76,16,3,0
+C00697,47,north,standard,64.35,1,9,1
+C00698,50,north,Standard,94.04,69,13,0
+C00699,47,NORTH ,basic,39.61,36,6,0
+C00700,37,south,premium,63.71,69,8,0
+C00701,26,East,standard,39.25,41,22,0
+C00702,0,north, basic,89.08,35,7,0
+C00703,62,west,basic,40.23,63,5,0
+C00704,52,north,basic,64.27,69,13,0
+C00705,37,north,standard,23.39,48,15,0
+C00706,46,north,premium,27.97,30,10,0
+C00707,59,north,basic,87.55,37,13,0
+C00708,40,south,standard,27.84,16,11,0
+C00709,41,east,standard,35.10,68,15,0
+C00710,48,west, standard,44.52,7,11,0
+C00711,22,west,basic,42.88,28,0,0
+C00712,18,west,premium,48.60,8,10,0
+C00713,46,north,Premium,92.22,66,19,0
+C00714,30,east,basic,61.17,35,6,0
+C00715,26,South,basic,,51,11,0
+C00716,48,west,premium,53.25,17,10,0
+C00717,37,WEST ,standard,66.24,65,2,0
+C00718,55,south, standard,56.94,20,15,0
+C00719,35,north,standard,31.75,65,14,0
+C00720,34,north,basic,,26,5,1
+C00721,34,east,basic,98.95,35,11,0
+C00722,59,west,basic,55.16,13,12,1
+C00723,33,north,standard,21.50,68,14,0
+C00724,, north,basic,30.43,25,8,0
+C00725,21,east,basic,64.79,54,13,0
+C00726,52,west,premium,36.81,54,13,0
+C00727,7,north,premium,235.01,69,18,0
+C00728,34,south,standard,72.67,2,18,0
+C00729,45,south,basic,,31,9,0
+C00730,73,north,premium,93.81,45,14,0
+C00731,59,west,basic,142.92,2,17,1
+C00732,62,west,standard,47.88,49,20,0
+C00733,38,north,basic,78.98,58,8,0
+C00734,51,north,basic,164.69,37,2,1
+C00735,50,East, basic,66.97,68,6,0
+C00127,52,East,premium,104.45,47,11,0
+C00736,64,South,basic,60.55,35,6,0
+C00737,41,west,basic,31.95,57,17,0
+C00738,,South,basic,53.18,54,6,0
+C00739,45,north,standard,186.11,15,12,0
+C00740,36,north,basic,,20,7,0
+C00741,34,north,STANDARD ,157.05,48,19,0
+C00742,52,north,premium,111.26,62,17,0
+C00743,56,north,basic,114.84,53,14,0
+C00744,27,west,basic,43.80,11,13,1
+C00745,42,east,standard,57.55,18,19,1
+C00746,40,west, standard,75.87,32,8,0
+C00747,40,east,basic,21.90,10,12,0
+C00748,64,north,basic,60.10,18,16,0
+C00749,38,north,standard,,23,13,1
+C00750,54,west,standard,16.88,21,9,1
+C00751,53,east,basic,67.61,10,17,0
+C00752,47,east,BASIC ,24.29,43,3,0
+C00753,36,South,standard,111.67,6,13,0
+C00754,35, west,basic,80.68,46,21,0
+C00755,44,east,basic,39.93,5,9,1
+C00756,58,north,standard,26.68,65,13,0
+C00757,35,north,standard,88.95,50,8,0
+C00758,43,south,premium,58.39,12,12,0
+C00759,39,north,standard,66.08,33,16,0
+C00760,35,west,basic,79.87,57,11,0
+C00761,40,east, standard,186.46,32,15,0
+C00762,47,south,STANDARD ,39.20,60,14,0
+C00763,60, east,premium,34.03,63,8,0
+C00764,47,south,premium,76.45,8,20,0
+C00765,59,north,premium,42.12,9,9,1
+C00766,,south,basic,43.34,39,7,0
+C00767,38,east,basic,,26,5,0
+C00768,41,west,premium,20.66,19,12,0
+C00769,70,north,standard,49.46,13,3,0
+C00770,43,east,standard,82.25,48,17,1
+C00771,34,west,standard,32.28,67,21,0
+C00772,48,south, standard,95.11,37,15,0
+C00106,30,north,STANDARD ,,25,10,0
+C00773,43,north,Standard,58.30,70,5,0
+C00774,44,north,basic,105.47,16,10,0
+C00775,19,east,standard,130.71,34,10,0
+C00776,44,north,premium,56.57,41,10,0
+C00777,28,west,basic,22.63,50,21,0
+C00778,46,south, basic,28.02,34,17,1
+C00779,42,north,basic,39.03,49,2,0
+C00780,37,east,basic,38.85,49,16,0
+C00781,37,EAST ,standard,48.10,37,9,0
+C00782,59,west,basic,103.47,27,15,0
+C00783,49,east,basic,,44,22,0
+C00784,,north,Standard,46.18,20,8,0
+C00785,39,north,basic,41.10,71,14,0
+C00786,41,west,premium,81.92,14,14,0
+C00787,51,west,basic,36.03,50,12,0
+C00788,56,north,basic,63.98,68,10,1
+C00789,57,east,basic,80.98,41,15,0
+C00790,50,north,basic,67.05,10,13,0
+C00791,,east,basic,68.19,58,7,0
+C00792,64,north,standard,13.54,52,3,0
+C00793,47,north,basic,31.90,11,13,1
+C00794,60,east,basic,15.35,4,8,0
+C00795,42,west,standard,70.96,69,22,0
+C00796,46,east, basic,50.91,35,15,0
+C00797,21,north,basic,30.50,67,13,0
+C00798,43,north,STANDARD ,87.49,32,14,0
+C00799,50,west,basic,56.93,27,17,0
+C00800,28,west,standard,20.97,50,21,0
+C00801,47,north,basic,85.49,14,16,1
+C00802,32,north,standard,63.15,20,11,0
+C00803,21,south,basic,138.87,36,13,0
+C00804,,east,premium,66.82,13,9,0
+C00805,50,South,basic,24.16,37,15,0
+C00806,40,west,Standard,17.05,22,7,0
+C00807,46,south,basic,83.85,46,21,0
+C00808,18,north,standard,25.97,19,16,1
+C00809,25,south,basic,42.80,39,15,0
+C00810,55,west,standard,99.62,29,14,1
+C00811,29,east,premium,118.30,36,18,0
+C00812,40,west,standard,135.33,36,10,1
+C00813,18,east,basic,85.33,64,19,0
+C00814,150,north,Standard,,37,17,0
+C00815,48,south,standard,60.83,72,7,0
+C00816,49, north,standard,67.50,50,11,0
+C00817,25,north,basic,38.62,26,9,0
+C00818,34,north,premium,60.32,68,12,0
+C00819,,south,basic,73.90,54,5,0
+C00820,23,south,basic,22.67,17,11,1
+C00821,63,south, basic,80.47,38,13,0
+C00822,38,south,standard,22.07,18,8,0
+C00823,55, north,Premium,,16,13,0
+C00824,51,south,basic,43.83,70,9,0
+C00825,48,north, basic,57.53,70,8,0
+C00826,40,south,Basic,98.73,19,3,0
+C00827,,North,standard,32.74,60,18,0
+C00828,48,south,premium,193.06,20,10,0
+C00829,42,east,basic,33.09,49,21,0
+C00830,40,south,standard,138.93,52,4,1
+C00831,37,east,basic,34.06,31,5,0
+C00832,,west,premium,65.38,48,14,0
+C00833,57,east,basic,52.07,37,8,0
+C00834,72,east,BASIC ,69.28,1,10,1
+C00835,56,north,standard,34.84,61,12,0
+C00836,24,east,basic,23.13,13,6,1
+C00837,50,north,premium,44.39,37,5,0
+C00838,59,south,basic,75.99,34,14,1
+C00839,48,west,basic,158.75,8,8,1
+C00840,74, east,standard,79.82,11,18,0
+C00841,43,north,basic,95.37,30,2,1
+C00842,33,south,premium,22.51,17,12,0
+C00843,36,west,premium,73.56,2,8,0
+C00844,61,south,premium,60.15,24,9,0
+C00845,27,west,basic,93.07,27,12,0
+C00846,61, north,standard,37.77,35,10,0
+C00847,37,south,premium,56.17,40,16,0
+C00848,36,north,premium,24.13,5,9,0
+C00849,40,NORTH ,premium,59.46,49,7,0
+C00850,58,south,basic,62.86,28,16,0
+C00851,41,south,standard,44.81,37,18,0
+C00852,48,south,standard,90.81,2,9,0
+C00853,38,east,basic,51.14,2,6,0
+C00854,29,NORTH ,basic,70.48,28,11,0
+C00855,33,south,Premium,65.16,30,14,0
+C00856,32,north,Basic,18.47,8,20,0
+C00857,38,east,standard,52.55,15,13,0
+C00858,26,east,basic,21.20,43,21,0
+C00859,35,north,basic,79.33,28,17,0
+C00860,,south,basic,165.80,11,20,0
+C00861,40,west,standard,26.17,61,14,0
+C00862,31,south,premium,141.66,15,15,0
+C00863,52, north,standard,71.54,30,13,0
+C00864,36,east,basic,46.58,11,11,0
+C00865,47,West,basic,99.93,61,16,0
+C00866,58,east,premium,134.01,52,15,0
+C00867,37,east,basic,45.90,58,19,0
+C00868,40,east,standard,21.12,20,18,0
+C00869,26,south,basic,52.66,44,4,0
+C00870,26,west,basic,107.71,27,12,1
+C00871,38,north,basic,107.85,34,22,0
+C00872,,north,basic,23.42,70,13,0
+C00873,53, south,basic,44.87,15,15,0
+C00874,48,south,basic,79.41,29,15,0
+C00875,45,east,standard,21.78,67,10,0
+C00876,48,north,standard,55.90,34,12,0
+C00877,54,north,standard,80.63,63,13,0
+C00878,27,north,basic,35.77,39,17,0
+C00879,32,east,standard,48.04,37,11,0
+C00880,36,North,premium,34.40,63,14,0
+C00881,29,NORTH ,premium,83.48,57,11,0
+C00882,54,north,standard,66.17,15,20,0
+C00883,43,north,standard,42.97,71,4,0
+C00884,26,west,Standard,98.48,53,8,0
+C00885,51,North,premium,79.07,30,14,0
+C00886,24,east,Basic,105.05,65,15,0
+C00887,53,east,standard,122.25,40,16,0
+C00888,57,south,basic,47.30,53,13,0
+C00889,29,north,basic,55.62,29,13,1
+C00890,39,south,basic,75.01,27,18,0
+C00891,39,East,basic,25.60,40,16,0
+C00892,41,south,premium,82.75,31,10,0
+C00893,56,west,Basic,97.28,16,7,1
+C00894,46,south,basic,28.57,38,6,0
+C00895,53,north,basic,33.55,48,13,0
+C00896,45,west,Standard,,54,7,0
+C00897,53,east,basic,79.59,9,10,0
+C00898,52,west,basic,18.49,52,20,0
+C00899,43,south,basic,79.44,50,10,0
+C00900,35,east,premium,30.42,12,19,0
+C00901,48,north,basic,51.73,39,12,1
+C00902,36,south,basic,108.00,22,20,0
+C00903,46,south,basic,22.69,4,18,0
+C00904,61,south,standard,21.33,2,8,0
+C00905,,north,premium,38.45,62,11,0
+C00906,60,north,standard,65.94,23,12,0
+C00907,47,north,basic,44.43,54,17,0
+C00908,37,north,premium,174.85,41,19,0
+C00909,35,south,Basic,32.21,65,7,0
+C00910,27,east,standard,87.13,72,10,0
+C00911,45,south,basic,65.48,3,16,0
+C00912,42,north,standard,172.52,17,10,0
+C00913,46,south,basic,36.44,57,9,0
+C00914,,east,basic,23.96,69,13,0
+C00915,24,east,Basic,205.98,66,16,0
+C00916,44,north,standard,74.49,5,10,1
+C00917,28,north,basic,166.65,70,7,1
+C00918,23,south,basic,107.73,52,10,0
+C00919,23,west,standard,,66,7,0
+C00920,36,south,premium,47.99,12,10,0
+C00921,56,north,basic,148.58,27,12,0
+C00922,44,east,basic,69.35,61,15,0
+C00923,42,north,basic,39.93,55,14,0
+C00924,47,west,basic,42.94,1,14,0
+C00925,45,north,basic,102.51,37,10,0
+C00926,30,west,basic,84.74,13,14,1
+C00927,41,north,standard,50.55,7,10,0
+C00928,32,east,basic,89.52,23,21,0
+C00929,56,North,basic,39.86,59,12,0
+C00930,32,south,Basic,39.28,4,13,1
+C00931,,north,standard,39.96,11,13,1
+C00932,25,west,Basic,68.31,68,13,1
+C00933,44,east,standard,42.58,39,11,1
+C00934,48,east,premium,31.84,39,14,0
+C00935,48,north,standard,216.73,65,15,0
+C00936,54,north,basic,59.16,41,5,0
+C00937,31,east,standard,36.04,61,19,1
+C00938,41,SOUTH ,basic,36.42,5,14,0
+C00939,41,west,basic,26.32,60,3,0
+C00940,73,south, premium,69.69,69,6,0
+C00941,35,north,premium,46.78,52,13,0
+C00942,29,north,standard,28.79,65,13,0
+C00943,18,south, standard,84.15,43,16,0
+C00944,,south,basic,66.56,65,23,0
+C00945,29,north,basic,41.32,50,13,0
+C00946,54,south,premium,193.60,4,8,0
+C00947,55,WEST ,standard,48.77,21,9,0
+C00948,28,east,basic,50.58,69,6,0
+C00949,40,north,basic,33.56,47,11,0
+C00950,53,east,basic,24.02,47,11,0
+C00951,39,north,basic,45.79,34,10,0
+C00952,48,north,basic,59.19,47,15,0
+C00953,38,north,standard,40.42,50,9,0
+C00954,32,north,basic,94.28,22,21,0
+C00955,57,south,basic,37.29,49,2,0
+C00956,45,north,basic,19.39,2,17,0
+C00957,35,north,BASIC ,32.72,71,20,0
+C00958,33,east,basic,51.56,32,8,0
+C00959,41,north,basic,20.75,39,4,0
+C00960,44,south,standard,32.84,11,12,1
+C00961,18,north,basic,95.91,59,22,0
+C00962,32,east,basic,57.90,44,9,0
+C00963,31, west,premium,57.30,9,16,0
+C00964,45, north,standard,38.63,40,10,0
+C00965,45,east,standard,73.42,21,10,0
+C00981,,north,premium,39.72,49,14,0
+C00966,43,south,standard,87.51,40,10,0
+C00967,24,South,basic,91.22,18,21,0
+C00968,38,north,standard,96.04,72,16,0
+C00969,52,north,basic,124.00,6,16,1
+C00970,,north,premium,49.37,57,19,0
+C00971,36,north,standard,65.68,12,12,0
+C00972,39,south,standard,40.48,41,20,0
+C00973,43,north,basic,96.62,3,6,0
+C00974,75,east,standard,107.57,65,18,0
+C00975,46,north,basic,62.05,66,17,0
+C00976,43,west,standard,29.19,20,14,1
+C00977,,south,standard,,50,2,0
+C00978,35,north,standard,99.06,46,18,0
+C00979,53,north,basic,85.30,45,20,0
+C00980,33, north,basic,68.43,18,18,0
+C00981,,north,premium,39.72,49,14,0
+C00982,46, south,standard,78.16,41,11,0
+C00983,44,south,standard,53.02,13,10,0
+C00984,47,East,basic,54.97,36,15,0
+C00985,35,north,basic,52.92,27,18,0
+C00986,70,north,basic,30.00,15,16,1
+C00987,,south,standard,49.77,19,19,1
+C00988,67,south,basic,62.01,61,12,0
+C00989,55,west,standard,55.17,70,11,0
+C00990,44,east,premium,81.92,11,16,0
+C00991,40,north,basic,33.23,67,13,0
+C00992,,South,standard,28.14,7,16,0
+C00993,40,east,basic,58.15,52,12,0
+C00994,45, north,basic,14.22,63,16,0
+C00995,,east, basic,29.59,59,17,0
+C00996,18,north,Basic,34.47,66,8,0
+C00997,36,east,basic,44.85,47,13,0
+C00998,26,north,standard,22.58,70,20,0
+C00999,34,WEST ,premium,189.22,18,15,0
+C01000,999,east,basic,24.68,21,16,0

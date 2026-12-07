@@ -1,0 +1,339 @@
+- id: cp-model-latency
+  prompt: Users report slow responses from a SageMaker AI endpoint. Which CloudWatch metric shows the time spent inside the model container, separately from SageMaker AI's own overhead?
+  choices:
+    - text: ModelLatency
+      correct: true
+    - text: OverheadLatency
+      why: OverheadLatency measures the time SageMaker AI adds outside the container.
+    - text: Invocations
+    - text: CPUUtilization
+  explanation: ModelLatency (reported in microseconds) is the container's processing time; comparing it with OverheadLatency and client-side latency locates the delay.
+
+- id: cp-cpu-utilization
+  prompt: An endpoint instance with 4 vCPUs reports CPUUtilization of 350%. What does this mean?
+  choices:
+    - text: The instance is at about 87.5% of its total CPU capacity, because the metric sums utilization across vCPUs
+      correct: true
+    - text: The metric is broken
+    - text: The instance is overloaded 3.5 times
+      why: The maximum for 4 vCPUs is 400%, not 100%.
+    - text: Only one vCPU is in use
+  explanation: SageMaker AI reports CPU (and GPU) utilization summed across cores or devices, so the ceiling is 100% times their number.
+
+- id: cp-gpu-memory
+  prompt: An LLM endpoint fails intermittently with out-of-memory errors under load, while GPU utilization looks moderate. Which metric should the team watch and alarm on?
+  choices:
+    - text: GPUMemoryUtilization
+      correct: true
+    - text: DiskUtilization
+    - text: CPUUtilization
+    - text: Invocation4XXErrors
+      why: Client errors don't show memory pressure.
+  explanation: KV caches grow with concurrency and context length, so GPU memory can run out while compute is still available.
+
+- id: cp-xray
+  prompt: A request passes through API Gateway, a Lambda function and a SageMaker AI endpoint, and the team needs to see how long each hop takes for individual slow requests. What should it use?
+  choices:
+    - text: AWS X-Ray tracing (or OpenTelemetry traces in CloudWatch) across the services
+      correct: true
+    - text: AWS Cost Explorer
+    - text: CloudWatch metrics averages only
+      why: Averages hide which hop slowed a specific request.
+    - text: Amazon Inspector
+  explanation: Traces follow individual requests across services and show the time spent in each segment.
+
+- id: cp-quicksight
+  prompt: Business stakeholders want an interactive dashboard that combines model predictions stored in S3 (queried with Athena) with sales data in Redshift. Which service fits?
+  choices:
+    - text: Amazon QuickSight (now AWS Quick Sight)
+      correct: true
+    - text: CloudWatch Logs Insights
+      why: Logs Insights queries logs; it isn't a business dashboard tool.
+    - text: AWS X-Ray
+    - text: Amazon Inspector
+  explanation: QuickSight connects to Athena, Redshift and other sources for business-facing dashboards; CloudWatch dashboards suit operational metrics.
+
+- id: cp-training-gpu-starved
+  prompt: A training job's GPUUtilization hovers around 30% while CPUUtilization is near its maximum. What is the most likely bottleneck?
+  choices:
+    - text: Data loading and preprocessing on the CPU can't feed the GPUs fast enough
+      correct: true
+    - text: The GPUs are too slow
+    - text: The learning rate is too high
+      why: The learning rate affects convergence, not hardware utilization.
+    - text: The model is too small for the dataset
+  explanation: Starved GPUs point to input pipelines; use more data loader workers, faster input modes, preprocessed data or a CPU-heavier instance.
+
+- id: cp-agent-observability
+  prompt: Which tool shows, for each agent session on AgentCore Runtime, the model calls, tool calls, their latency and token use as a trace?
+  choices:
+    - text: AgentCore Observability in CloudWatch
+      correct: true
+    - text: AWS Budgets
+    - text: AWS Config
+    - text: S3 Storage Lens
+  explanation: AgentCore emits OpenTelemetry traces and metrics that CloudWatch shows per session, trace and span.
+
+- id: cp-graviton
+  prompt: A CPU-based XGBoost endpoint runs 24/7 on x86 instances. Which change is most likely to reduce cost per inference with little effort, if the serving container supports arm64?
+  choices:
+    - text: Move to Graviton-based instances such as ml.c7g
+      correct: true
+    - text: Move to a GPU instance
+      why: XGBoost inference at this scale rarely needs a GPU, which costs much more.
+    - text: Move to Trainium instances
+      why: Trainium is designed for training.
+    - text: Double the instance count
+  explanation: Graviton processors often give better price-performance for CPU inference.
+
+- id: cp-inferentia
+  prompt: A company serves a transformer model at very high volume on GPU instances and wants to lower cost per inference. The model is supported by the AWS Neuron SDK. What should it evaluate?
+  choices:
+    - text: Inf2 instances powered by AWS Inferentia2, with the model compiled by Neuron
+      correct: true
+    - text: Burstable ml.t3 instances
+    - text: Trainium instances
+    - text: Serverless inference with GPUs
+      why: Serverless inference doesn't offer GPUs.
+  explanation: Inferentia is purpose-built for high-throughput, low-cost inference of supported models.
+
+- id: cp-trainium
+  prompt: A team trains large transformer models for weeks at a time and wants lower training cost for a model architecture that the Neuron SDK supports. Which instances should it evaluate?
+  choices:
+    - text: Trainium-based instances (trn1, trn2)
+      correct: true
+    - text: Inf2 instances
+      why: Inferentia is designed for inference.
+    - text: Graviton instances
+    - text: Memory-optimized r-family instances
+  explanation: AWS Trainium is purpose-built for training deep learning models at lower cost.
+
+- id: cp-idle-endpoints
+  prompt: Finance suspects that several SageMaker AI endpoints across the organization's accounts receive no traffic. What finds them with the least custom work?
+  choices:
+    - text: AWS Compute Optimizer idle resource recommendations, which cover SageMaker AI endpoints
+      correct: true
+    - text: AWS X-Ray
+    - text: Reading every endpoint's configuration by hand
+    - text: Amazon Macie
+  explanation: Compute Optimizer added idle detection for SageMaker AI endpoints in 2026; an alarm on zero Invocations per endpoint is a do-it-yourself alternative.
+
+- id: cp-gpu-underused
+  prompt: Three LLM endpoints each run on their own GPU instance at 10-15% GPU utilization. Which change reduces cost most while keeping all three models available?
+  choices:
+    - text: Consolidate them as inference components on a shared endpoint with auto scaling, so the models share instances
+      correct: true
+    - text: Move each model to a larger GPU instance
+    - text: Add a second instance to each endpoint
+      why: That doubles the cost of capacity that is already idle.
+    - text: Switch to serverless inference
+      why: Serverless inference has no GPUs.
+  explanation: Inference components pack several models onto shared accelerators and scale each model separately, which raises utilization.
+
+- id: cp-low-traffic
+  prompt: A CPU model receives a few hundred requests a day at irregular times and can tolerate a few seconds of extra latency on some requests. Which option minimizes cost?
+  choices:
+    - text: Serverless inference, which bills per use and scales to zero
+      correct: true
+    - text: A real-time endpoint on a large instance
+    - text: A real-time endpoint with two instances for high availability
+      why: Instances bill every hour whether or not requests arrive.
+    - text: A GPU instance
+  explanation: Serverless inference fits intermittent traffic; cold starts are the trade-off.
+
+- id: cp-training-cost
+  prompt: Which TWO changes reduce the cost of a long-running SageMaker AI training job without changing the model?
+  type: multi
+  choices:
+    - text: Managed Spot Training with checkpointing to S3
+      correct: true
+    - text: Choosing the instance type from profiling data, so the GPUs are actually busy
+      correct: true
+    - text: Running the job in a notebook instance instead
+      why: Notebook instances keep billing while idle and don't resume after interruptions.
+    - text: Increasing the maximum runtime
+    - text: Disabling CloudWatch logs
+  explanation: Spot can cut compute cost by up to 90% when checkpoints make interruptions safe, and right-sizing removes paid-for idle capacity.
+
+- id: cp-studio-idle
+  prompt: Data scientists often leave SageMaker Studio applications running on GPU instances overnight. What reduces this waste automatically?
+  choices:
+    - text: Idle shutdown settings (or lifecycle configurations) that stop applications after a period of inactivity
+      correct: true
+    - text: A company email reminding people to shut down
+    - text: Deleting the Studio domain every night
+      why: That destroys user settings and storage.
+    - text: Using larger instances so work finishes sooner
+  explanation: Automatic idle shutdown stops paying for compute that nobody is using.
+
+- id: cp-cost-allocation-tags
+  prompt: Finance wants monthly ML costs per team. Resources are tagged with "team", but Cost Explorer can't group by that tag. What is missing?
+  choices:
+    - text: Activating "team" as a cost allocation tag in the Billing console
+      correct: true
+    - text: Moving each team to its own Region
+    - text: Turning on CloudTrail
+    - text: Adding the tag to the IAM users
+      why: Costs are attributed to tagged resources, not to users.
+  explanation: User-defined tags appear in Cost Explorer and cost reports only after they are activated as cost allocation tags, and only for costs from then on.
+
+- id: cp-budget-actions
+  prompt: A sandbox account for ML experiments must not exceed its monthly budget. When 100% is reached, no new SageMaker AI resources should be created. What fits?
+  choices:
+    - text: An AWS Budgets budget with an action that applies a deny policy (an IAM policy or SCP) when the threshold is reached
+      correct: true
+    - text: A CloudWatch alarm on CPU utilization
+    - text: Cost Explorer forecasts
+      why: Forecasts inform, but don't enforce anything.
+    - text: A weekly manual review
+  explanation: Budget actions can apply IAM policies or SCPs, or stop certain instances, automatically when a budget threshold is crossed.
+
+- id: cp-cost-anomaly
+  prompt: An engineer accidentally left a large GPU training cluster running over a weekend. Which service would have alerted the team about the unusual spend early?
+  choices:
+    - text: AWS Cost Anomaly Detection with a monitor for SageMaker AI or the account
+      correct: true
+    - text: AWS Trusted Advisor security checks
+    - text: Amazon Inspector
+    - text: AWS Config
+  explanation: Cost Anomaly Detection learns normal spend patterns and alerts on unusual increases by service, account, tag or cost category.
+
+- id: cp-sagemaker-savings-plans
+  prompt: A company runs SageMaker AI real-time endpoints and training steadily, and expects that usage to continue for three years, though instance types may change. How can it lower the price?
+  choices:
+    - text: SageMaker AI Savings Plans, which apply across instance families, sizes, Regions and SageMaker AI components
+      correct: true
+    - text: EC2 Reserved Instances
+      why: EC2 reservations don't apply to SageMaker AI instance usage.
+    - text: Spot Instances for the endpoints
+      why: Real-time endpoints don't run on Spot capacity.
+    - text: Provisioned Throughput
+  explanation: SageMaker AI Savings Plans trade a 1- or 3-year spend commitment for up to 64% lower prices on SageMaker AI instance usage.
+
+- id: cp-ec2-commitments
+  prompt: A team self-manages inference on a steady fleet of g6 EC2 instances in one Region for the next three years. Which purchase gives the largest discount?
+  choices:
+    - text: An EC2 Instance Savings Plan for the g6 family in that Region (or Reserved Instances)
+      correct: true
+    - text: A SageMaker AI Savings Plan
+      why: It covers SageMaker AI usage, not self-managed EC2.
+    - text: On-Demand only
+    - text: Spot Instances for the whole fleet
+      why: Spot can be interrupted, which a steady inference fleet usually can't accept.
+  explanation: Family-specific commitments give the highest discounts; Compute Savings Plans trade some discount for flexibility.
+
+- id: cp-spot-endpoints
+  type: truefalse
+  prompt: SageMaker AI real-time inference endpoints can run on Spot capacity to reduce cost.
+  answer: false
+  explanation: Managed Spot is for training jobs (and self-managed EC2, ECS or EKS workloads); real-time endpoints use On-Demand capacity, optionally discounted with Savings Plans.
+
+- id: cp-cur
+  prompt: For chargeback, finance needs hourly, per-resource ML cost data with tags that analysts can query with SQL. What should be set up?
+  choices:
+    - text: An AWS Cost and Usage Report data export to S3, queried with Athena
+      correct: true
+    - text: AWS Budgets alerts
+    - text: The monthly invoice PDF
+    - text: CloudWatch metrics
+  explanation: Cost and usage exports give the most detailed billing data, which Athena and QuickSight can analyze.
+
+- id: cp-token-cost
+  prompt: "An assistant handles 1 million requests a month, each with 2,000 input tokens and 300 output tokens. With hypothetical prices of $0.0003 per 1,000 input tokens and $0.0025 per 1,000 output tokens, what is the monthly model cost?"
+  choices:
+    - text: About $1,350
+      correct: true
+    - text: About $600
+      why: That counts only the input tokens.
+    - text: About $2,800
+    - text: About $135
+  explanation: Input 2,000 million tokens x $0.0003 per 1,000 = $600; output 300 million x $0.0025 per 1,000 = $750; total $1,350.
+
+- id: cp-prompt-caching
+  prompt: Every request to a document assistant repeats the same 6,000-token system prompt and reference document before a short question. Which Bedrock feature cuts the cost and latency of that repeated prefix?
+  choices:
+    - text: Prompt caching with a cache checkpoint after the static prefix
+      correct: true
+    - text: A higher temperature
+    - text: Provisioned Throughput
+      why: It reserves capacity but still processes every input token.
+    - text: Batch inference
+      why: The assistant is interactive.
+  explanation: Cached prefixes are read at a much lower price and with lower latency (up to 90% cheaper on supported models) while they stay in the cache.
+
+- id: cp-batch-discount
+  prompt: A nightly job classifies 500,000 support tickets with a Bedrock model, and results are needed the next morning. Which option lowers cost the most?
+  choices:
+    - text: Bedrock batch inference, priced at up to 50% less than on-demand for supported models
+      correct: true
+    - text: The Priority service tier
+    - text: 500,000 sequential on-demand calls
+    - text: A larger model
+  explanation: Work that can wait hours is the textbook case for batch inference (or the Flex tier when it must use the API).
+
+- id: cp-model-distillation
+  prompt: A large model gives excellent answers for a narrow classification and extraction task, but cost per request is too high. Which approach usually keeps most of the quality at a much lower price?
+  choices:
+    - text: Distill the large model into a smaller one for this task, or test a smaller model with a better prompt, and compare them on the evaluation set
+      correct: true
+    - text: Use an even larger model
+    - text: Increase maxTokens
+    - text: Remove the evaluation set
+  explanation: Smaller models trained or prompted for a narrow task often match larger ones on that task for a fraction of the cost per token.
+
+- id: cp-prompt-routing
+  prompt: An application receives a mix of simple and complex questions. The team wants Bedrock to send simple ones to a cheaper model in the same family and complex ones to a stronger model automatically. Which feature fits?
+  choices:
+    - text: Intelligent prompt routing
+      correct: true
+    - text: Cross-Region inference
+      why: That changes where requests run, not which model answers them.
+    - text: Provisioned Throughput
+    - text: Guardrails
+  explanation: Prompt routers predict which model can answer a request well and route to the cheaper one when possible.
+
+- id: cp-rag-context
+  prompt: Each RAG request retrieves 20 chunks of about 500 tokens and sends them all to the model, and most of the cost is input tokens. Which change cuts cost while protecting answer quality?
+  choices:
+    - text: Retrieve more candidates but rerank them and send only the top few chunks to the model
+      correct: true
+    - text: Send all 20 chunks to a larger model
+    - text: Raise the temperature
+    - text: Increase the chunk size to 2,000 tokens
+      why: Bigger chunks add more tokens per chunk.
+  explanation: Reranking keeps the most relevant context, so fewer, better chunks reach the model and input tokens fall.
+
+- id: cp-embedding-costs
+  prompt: A team re-embeds its entire 5-million-document corpus every night although only a few thousand documents change. Which TWO changes reduce embedding and vector storage costs?
+  type: multi
+  choices:
+    - text: Ingest incrementally, embedding only new and changed documents
+      correct: true
+    - text: Use a smaller embedding dimension if retrieval quality on the test set stays acceptable
+      correct: true
+    - text: Embed every document twice for redundancy
+    - text: Switch to the Priority service tier
+    - text: Store vectors as uncompressed text in DynamoDB
+  explanation: Embedding is charged per input token, and vector storage grows with dimensions, so avoid re-embedding unchanged data and right-size dimensions.
+
+- id: cp-vector-store-cost
+  prompt: A small internal knowledge base with 50,000 chunks and a few queries per hour costs more than expected because of its vector store's minimum capacity. Which option fits this usage best?
+  choices:
+    - text: Amazon S3 Vectors, or a managed knowledge base, which avoids paying for idle search capacity
+      correct: true
+    - text: A larger OpenSearch Serverless collection
+    - text: An in-memory vector store sized for peak traffic
+      why: In-memory stores are the most expensive per vector.
+    - text: A separate vector store per user
+  explanation: Low-traffic collections benefit from storage-priced vector options instead of always-on search capacity.
+
+- id: cp-pt-break-even
+  prompt: When is Bedrock Provisioned Throughput for a base model more cost-effective than on-demand?
+  choices:
+    - text: When traffic is high and steady enough to keep the purchased model units busy most hours
+      correct: true
+    - text: When traffic is low and spiky
+      why: Model units bill by the hour whether used or not.
+    - text: Always
+    - text: Never
+  explanation: Compare hourly model unit cost with the on-demand token cost of your actual traffic; low utilization makes reservations expensive.

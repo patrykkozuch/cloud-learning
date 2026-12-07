@@ -1,0 +1,66 @@
+- id: dp-c-choose-inference
+  front: Which SageMaker AI inference option fits steady low-latency traffic, intermittent traffic, large slow requests, and scoring a whole dataset?
+  back: Real-time endpoint for steady low latency; serverless inference for intermittent traffic that tolerates cold starts; asynchronous inference for large payloads and long processing; batch transform for whole datasets offline.
+- id: dp-c-serverless-exclusions
+  front: What can't SageMaker AI serverless inference do?
+  back: GPUs, multi-model endpoints, inference pipelines, multiple production variants, data capture (so no Model Monitor), VPC configuration and network isolation. Memory is 1-6 GB, payloads up to 4 MB, 60 seconds per request.
+- id: dp-c-provisioned-concurrency
+  front: What does provisioned concurrency do for a serverless endpoint?
+  back: Keeps a number of instances warm so predictable traffic avoids cold starts; you pay while it is provisioned, and Application Auto Scaling can adjust it on a target or a schedule.
+- id: dp-c-batch-transform-settings
+  front: Which batch transform settings control splitting, batching and keeping record IDs?
+  back: SplitType=Line splits files into records; BatchStrategy (MultiRecord or SingleRecord) and MaxPayloadInMB size mini-batches; MaxConcurrentTransforms sets parallel requests; JoinSource=Input with InputFilter and OutputFilter keeps IDs next to predictions.
+- id: dp-c-async-zero
+  front: How does an asynchronous endpoint scale to zero and back?
+  back: Set the auto scaling minimum capacity to 0, and add a step scaling policy on the HasBacklogWithoutCapacity metric so that new queued requests start an instance.
+- id: dp-c-mme-tradeoff
+  front: What is the trade-off of a multi-model endpoint?
+  back: Much lower cost for many similar models, paid for with cold starts when a model is first loaded from S3 or reloaded after being evicted from memory.
+- id: dp-c-inference-components
+  front: What are SageMaker AI inference components?
+  back: Models deployed onto an endpoint's shared instances, each with its own CPU, accelerator and memory requirements, copy count and auto scaling; idle components can scale to zero copies, and LoRA adapters can share a base model component.
+- id: dp-c-variants
+  front: How do production variants and shadow variants differ?
+  back: Production variants split live traffic by weight (or by TargetVariant) and their responses go back to callers. A shadow variant receives a copy of traffic and its responses are only logged for comparison.
+- id: dp-c-inference-recommender
+  front: What does SageMaker AI Inference Recommender do?
+  back: Load-tests a model on candidate instance types and reports latency, throughput and cost per inference; a default job gives quick recommendations, an advanced job uses your traffic pattern and latency targets.
+- id: dp-c-instance-families
+  front: Which instance families serve which inference workloads?
+  back: CPU (ml.c, ml.m, Graviton) for classic ML and small models; NVIDIA GPU (ml.g5, ml.g6, ml.g6e, ml.p4d, ml.p5) for deep learning and LLMs; AWS Inferentia2 (ml.inf2) for low-cost, high-throughput inference of supported models compiled with Neuron.
+- id: dp-c-inference-profiles
+  front: Geographic, global and application inference profiles on Bedrock?
+  back: Geographic profiles (us., eu.) route to Regions within one geography; global profiles route worldwide for the most capacity; application inference profiles are profiles you create and tag to track usage and cost per application.
+- id: dp-c-custom-model-import
+  front: What does Bedrock Custom Model Import accept, and how is it billed?
+  back: Open-weight models of supported architectures (such as Llama, Mistral, Qwen and GPT-OSS) as Hugging Face safetensors in S3. Billing is per Custom Model Unit for each active model copy in 5-minute windows; copies scale with demand, so idle periods cost little but can cause cold starts.
+- id: dp-c-reserved-tier
+  front: How does the Bedrock Reserved tier work?
+  back: You reserve input and output tokens per minute (at least 100K input and 10K output) for 1 or 3 months through your AWS account team, at a fixed monthly price; traffic above the reservation overflows to the Standard tier.
+- id: dp-c-lmi
+  front: What do large model inference (LMI) containers add for LLM hosting?
+  back: Serving engines such as vLLM and TensorRT-LLM with tensor parallelism across GPUs, continuous batching, a paged KV cache, quantization, speculative decoding and token streaming.
+- id: dp-c-quantization
+  front: What does quantizing an LLM to INT8 or INT4 change?
+  back: Weights take 1 or 0.5 bytes per parameter instead of 2, so the model fits on smaller or fewer GPUs and often serves faster; quality can drop slightly, so evaluate before deploying.
+- id: dp-c-streaming
+  front: Which APIs stream LLM responses token by token?
+  back: SageMaker AI InvokeEndpointWithResponseStream (with a container that streams), and Bedrock ConverseStream or InvokeModelWithResponseStream. Streaming cuts the time to first token that users perceive.
+- id: dp-c-llm-routing
+  front: Which routing strategies can SageMaker AI real-time endpoints use for LLMs?
+  back: Random, least outstanding requests, prefix-aware routing, and KV cache-aware routing (vLLM container, November 2026), which sends a request to the copy that already caches the longest matching prompt prefix to cut time to first token.
+- id: dp-c-agent-loop
+  front: What makes an application an agent rather than a single model call?
+  back: The model works in a loop, choosing tools, observing results and deciding the next step until it reaches the goal, using instructions, tools, memory and an orchestrator.
+- id: dp-c-agent-memory
+  front: Short-term or long-term memory in AgentCore Memory?
+  back: Short-term memory stores the events of one session. Long-term memory extracts facts, preferences and summaries across sessions so the agent can use them in later conversations.
+- id: dp-c-gateway-vs-identity
+  front: AgentCore Gateway or AgentCore Identity?
+  back: Gateway turns APIs, Lambda functions and MCP servers into MCP tools behind one endpoint. Identity authenticates callers and holds the OAuth tokens and API keys the agent uses to call those tools for a user.
+- id: dp-c-runtime-sessions
+  front: How do sessions work in AgentCore Runtime?
+  back: Each runtimeSessionId (at least 33 characters) gets its own microVM. A session ends after 15 minutes idle or 8 hours in total by default (both configurable), and code updates apply to new sessions.
+- id: dp-c-agent-limits
+  front: Which controls keep an agent bounded?
+  back: Iteration, time and token limits; least-privilege roles and tool credentials; Cedar policies checked at the gateway; guardrails on inputs, tool outputs and responses; human approval for irreversible actions; tracing and alarms on tool errors and cost.

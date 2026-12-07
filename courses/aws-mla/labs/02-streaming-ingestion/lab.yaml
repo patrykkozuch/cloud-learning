@@ -1,0 +1,53 @@
+title: Streaming ingestion with Kinesis and Firehose
+summary: Build a clickstream pipeline - an on-demand Kinesis data stream, a producer that retries throttled records, a consumer that cleans and enriches events, and a Firehose stream that lands GZIP JSON in date-partitioned S3 folders.
+difficulty: intermediate
+mode: faded
+minutes: 40
+domain: data
+modules: [ingest-store, transform-features]
+tags: [terraform, python, kinesis, firehose, s3]
+objectives:
+  - Choose on-demand capacity and a retention period that allows replay
+  - Configure Firehose delivery with Hive-style prefixes, an error prefix and compression
+  - Handle partial failures of PutRecords and PutRecordBatch with retries and exponential backoff
+  - Clean and enrich streaming records before they reach the data lake
+open: [main.tf, producer.py, consumer.py]
+actions:
+  - label: Init
+    command: terraform init
+  - label: Apply
+    command: terraform apply -auto-approve
+  - label: Run producer
+    command: python producer.py
+  - label: Run consumer
+    command: python consumer.py
+  - label: List landed files
+    command: aws s3 ls s3://ml-stream-landing --recursive
+  - label: Destroy
+    command: terraform destroy -auto-approve
+    confirm: true
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The stream is on-demand and keeps records for 48 hours
+    run: python "$LAB_DIR/checks/check.py" stream
+    hint: Did you run **Apply** after TODO 1?
+  - name: Firehose lands GZIP files in date folders, with errors kept apart
+    run: python "$LAB_DIR/checks/check.py" firehose
+  - name: The producer batches and retries only failed records
+    run: python "$LAB_DIR/checks/check.py" producer
+  - name: The click events are in the stream
+    run: python "$LAB_DIR/checks/check.py" stream-data
+    hint: Click **Run producer**.
+  - name: The consumer cleans, enriches and delivers with retries
+    run: python "$LAB_DIR/checks/check.py" consumer
+  - name: Enriched events landed in S3
+    run: python "$LAB_DIR/checks/check.py" landed
+    hint: Click **Run consumer** after finishing TODOs 4 and 5, wait a few seconds, then run the checks again.
+hints:
+  - "On-demand mode: `stream_mode_details { stream_mode = \"ON_DEMAND\" }`, and remove `shard_count`."
+  - "PutRecords returns `Records` in the same order as the request. `[e for e, r in zip(batch, response[\"Records\"]) if \"ErrorCode\" in r]` lists the entries to resend."
+  - "A `for attempt in range(max_attempts):` loop with `break` when nothing failed, and an `else:` clause on the loop that raises, keeps the retry logic short."
+  - "In `enrich`, wrap `json.loads` and `datetime.fromisoformat` in `try`/`except ValueError` and return None on errors; `ts.date().isoformat()` gives the date and `ts.hour` the hour."
+  - "Firehose concatenates records as they are, so `json.dumps(event) + \"\\n\"` gives one JSON object per line in the S3 file."

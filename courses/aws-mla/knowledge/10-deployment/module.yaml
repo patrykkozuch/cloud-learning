@@ -1,0 +1,8 @@
+title: Deploying models and agents
+description: Choose between real-time, serverless, asynchronous and batch inference; host many models efficiently with multi-model endpoints, multi-container endpoints, inference pipelines and inference components; serve foundation models on Amazon Bedrock and SageMaker AI with the right capacity and GPUs; and deploy agents with Amazon Bedrock AgentCore.
+domain: deploy
+objectives:
+  - Match latency, payload size, duration and traffic patterns to SageMaker AI real-time, serverless, asynchronous and batch inference
+  - Use multi-model endpoints, multi-container endpoints, inference pipelines, inference components and production variants
+  - Serve foundation models with Bedrock on-demand, cross-Region, batch, service tiers or Provisioned Throughput, or on SageMaker AI with large-model containers and the right GPU memory
+  - Deploy and operate agents with Amazon Bedrock AgentCore Runtime, Gateway, Memory, Identity and tools

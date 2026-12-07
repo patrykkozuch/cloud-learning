@@ -1,0 +1,359 @@
+- id: ev-precision-recall
+  prompt: A fraud model flags 100 transactions; 80 of them are fraud. It misses 40 other fraudulent transactions. What are its precision and recall?
+  choices:
+    - text: Precision 0.80, recall about 0.67
+      correct: true
+    - text: Precision 0.67, recall 0.80
+      why: Precision uses the flagged transactions (80 / 100); recall uses all actual fraud (80 / 120).
+    - text: Precision 0.80, recall 0.80
+    - text: Precision 0.40, recall 0.80
+  explanation: Precision = TP / (TP + FP) = 80 / 100. Recall = TP / (TP + FN) = 80 / (80 + 40) ≈ 0.67.
+
+- id: ev-roc-auc
+  prompt: A binary classifier has a ROC AUC of 0.5 on the test set. What does this mean?
+  choices:
+    - text: It ranks positives above negatives no better than random guessing
+      correct: true
+    - text: It is correct half of the time at the 0.5 threshold
+      why: AUC measures ranking across all thresholds, not accuracy at one threshold.
+    - text: It is a perfect classifier
+    - text: Half of the predictions are positive
+  explanation: AUC is the probability that a random positive gets a higher score than a random negative; 0.5 is chance level and 1.0 is perfect.
+
+- id: ev-pr-auc
+  prompt: Only 0.2% of transactions are fraud. Two models have nearly identical ROC AUC. Which metric better shows the difference in how well they find fraud?
+  choices:
+    - text: The area under the precision-recall curve (PR AUC)
+      correct: true
+    - text: Accuracy
+      why: Predicting "not fraud" for everything is already 99.8% accurate.
+    - text: Specificity
+    - text: R-squared
+  explanation: ROC AUC can look high when negatives dominate; precision-recall focuses on the rare positive class.
+
+- id: ev-f1
+  prompt: What does the F1 score combine, and how?
+  choices:
+    - text: Precision and recall, as their harmonic mean
+      correct: true
+    - text: Accuracy and recall, as their average
+    - text: Precision and specificity, as their product
+    - text: True positives and true negatives, as a ratio
+  explanation: The harmonic mean is low when either precision or recall is low; F-beta weights recall beta times as much as precision.
+
+- id: ev-threshold-cost
+  prompt: For a churn model, missing a customer who leaves costs 20 times more than offering a retention discount to a customer who would have stayed. How should the decision threshold be chosen?
+  choices:
+    - text: Choose the threshold that minimizes the total expected cost on the validation set, which will be lower than 0.5 to favor recall
+      correct: true
+    - text: Keep 0.5, because it is the standard threshold
+      why: 0.5 assumes both errors cost the same.
+    - text: Raise the threshold to 0.9 to avoid wasting discounts
+      why: That reduces false positives but misses many churners, the expensive error.
+    - text: Choose the threshold that maximizes accuracy
+  explanation: Thresholds are business decisions. Weight each error type by its cost and pick the threshold with the lowest total cost.
+
+- id: ev-macro-micro
+  prompt: A 5-class document classifier must perform well on every class, including a small but important "legal hold" class. Which averaging of F1 reflects this?
+  choices:
+    - text: Macro-averaged F1, which gives every class equal weight
+      correct: true
+    - text: Micro-averaged F1
+      why: Micro-averaging pools all predictions, so large classes dominate.
+    - text: Accuracy
+    - text: Weighted-average F1 by class frequency
+      why: Weighting by frequency again lets large classes dominate.
+  explanation: Macro averaging exposes poor performance on small classes; also report per-class precision and recall.
+
+- id: ev-specificity
+  prompt: A screening test must rarely flag healthy people. Which metric measures the share of actual negatives correctly identified as negative?
+  choices:
+    - text: Specificity (true negative rate)
+      correct: true
+    - text: Recall
+      why: Recall (sensitivity) is about actual positives.
+    - text: Precision
+    - text: F1 score
+  explanation: Specificity = TN / (TN + FP); the false positive rate on a ROC curve is 1 − specificity.
+
+- id: ev-accuracy-paradox
+  type: truefalse
+  prompt: A model with 99% accuracy on a dataset where 1% of examples are positive is necessarily a good model.
+  answer: false
+  explanation: Predicting "negative" for everything also gives 99% accuracy. Use recall, precision, F1 or PR AUC and compare with a baseline.
+
+- id: ev-rmse-vs-mae
+  prompt: For a delivery-time model, a few very late predictions hurt customers much more than many slightly late ones. Which metric should guide model selection?
+  choices:
+    - text: RMSE, because squaring the errors penalizes large errors more heavily
+      correct: true
+    - text: MAE, because it treats all errors equally
+      why: MAE doesn't emphasize the large errors that matter most here.
+    - text: R-squared only
+    - text: Accuracy
+  explanation: RMSE grows quickly with large errors; MAE is more robust when outliers should count less.
+
+- id: ev-r2
+  prompt: A regression model has an R-squared of 0.82 on the test set. What does this mean?
+  choices:
+    - text: The model explains about 82% of the variance in the target compared with always predicting the mean
+      correct: true
+    - text: 82% of predictions are exactly correct
+    - text: The average error is 18%
+    - text: The model is 82% confident in each prediction
+  explanation: R-squared compares the model's squared errors with a mean-only baseline; adjusted R-squared also penalizes adding features that don't help.
+
+- id: ev-mape-zero
+  prompt: A team reports MAPE for daily sales forecasts, but many products sell zero units on some days, and the metric explodes. What should it use instead?
+  choices:
+    - text: A metric that doesn't divide by each actual value, such as WAPE (weighted absolute percentage error) or MAE
+      correct: true
+    - text: MAPE with the zero days removed
+      why: Dropping those days hides errors on exactly the hardest products.
+    - text: Accuracy
+    - text: Precision at k
+  explanation: MAPE divides by the actual value, which is undefined at zero and unstable near it.
+
+- id: ev-residuals
+  prompt: A residual plot (errors against predicted values) shows errors spreading wider as predictions get larger. What is a common fix?
+  choices:
+    - text: Transform the target (for example with a log transform) or model the relative error
+      correct: true
+    - text: Remove the largest predictions from the test set
+    - text: Increase the learning rate
+    - text: Switch to a classification model
+  explanation: A funnel-shaped residual plot shows that error grows with the size of the target (heteroscedasticity); a log transform often stabilizes it.
+
+- id: ev-baseline
+  prompt: A new demand model has an RMSE of 12.1 units. A naive forecast that repeats last week's value has an RMSE of 12.4. What should the team conclude?
+  choices:
+    - text: The model barely beats a trivial baseline, so its added complexity may not be worth it yet
+      correct: true
+    - text: The model is excellent, because 12.1 is a low RMSE
+      why: An RMSE value means little without a baseline.
+    - text: The baseline must be wrong
+    - text: RMSE can't be compared between models
+  explanation: Always compare against a simple baseline (mean, last value, current production model); improvement over the baseline is what justifies a model.
+
+- id: ev-quantile-forecast
+  prompt: A DeepAR model produces 10th, 50th and 90th percentile forecasts. Which metric evaluates these probabilistic forecasts directly?
+  choices:
+    - text: Weighted quantile loss (wQL) at each quantile
+      correct: true
+    - text: Accuracy
+    - text: ROC AUC
+    - text: BLEU
+  explanation: Quantile loss penalizes under- and over-forecasting asymmetrically for each quantile, which matches how probabilistic forecasts are used (for example stocking to the 90th percentile).
+
+- id: ev-ndcg
+  prompt: A search engine returns ranked results, and reviewers have graded each result as highly relevant, somewhat relevant or irrelevant. Which metric rewards putting the most relevant results at the top?
+  choices:
+    - text: Normalized discounted cumulative gain (nDCG)
+      correct: true
+    - text: Accuracy
+    - text: RMSE
+    - text: Recall at the 0.5 threshold
+  explanation: nDCG uses graded relevance and discounts gains by position; MAP and MRR are other ranking metrics.
+
+- id: ev-silhouette
+  prompt: A K-Means model has been trained for customer segmentation without labels. Which TWO methods help judge the number of clusters?
+  type: multi
+  choices:
+    - text: The silhouette score for different values of k
+      correct: true
+    - text: The elbow method on within-cluster distance for different values of k
+      correct: true
+    - text: Accuracy against the true labels
+      why: There are no true labels.
+    - text: ROC AUC
+    - text: BLEU
+  explanation: Unsupervised models are judged by cohesion and separation, and finally by whether the segments are useful to the business.
+
+- id: ev-shap-local
+  prompt: A loan officer asks why one specific application was declined by an XGBoost model. Which technique explains an individual prediction in terms of its features?
+  choices:
+    - text: SHAP values for that prediction
+      correct: true
+    - text: The model's global feature importance
+      why: Global importance describes the model overall, not this application.
+    - text: The confusion matrix
+    - text: The ROC curve
+  explanation: SHAP attributes each prediction to its features relative to a baseline; averaged over many predictions it also gives global importance.
+
+- id: ev-pdp
+  prompt: A product manager wants to see how a model's predicted price changes, on average, as the size of an apartment increases, with other features averaged out. Which plot shows this?
+  choices:
+    - text: A partial dependence plot
+      correct: true
+    - text: A confusion matrix
+    - text: A residual histogram
+    - text: A learning curve
+  explanation: Partial dependence plots show the average effect of one feature (or two) on the prediction.
+
+- id: ev-disparate-impact
+  prompt: A model approves 30% of applicants in facet d and 50% in facet a. What is the disparate impact (DI) ratio, and is it within the common four-fifths guideline?
+  choices:
+    - text: DI = 0.6, below the 0.8 guideline
+      correct: true
+    - text: DI = 0.2, within the guideline
+      why: 0.2 is the difference in proportions (DPPL), not the ratio.
+    - text: DI = 1.67, within the guideline
+      why: DI divides facet d's rate by facet a's, not the other way round.
+    - text: DI = 0.8, exactly at the guideline
+  explanation: DI = q'd / q'a = 0.3 / 0.5 = 0.6. Values well below 1 mean facet d receives positive predictions less often.
+
+- id: ev-model-cards
+  prompt: Auditors require a document for each production model describing its intended use, training data, evaluation results, risks and owners. Which SageMaker AI feature is designed for this?
+  choices:
+    - text: SageMaker Model Cards
+      correct: true
+    - text: SageMaker Experiments
+    - text: Amazon CloudWatch dashboards
+    - text: SageMaker Feature Store
+  explanation: Model Cards record governance information in a structured, exportable form and link to models in the Model Registry.
+
+- id: ev-nan-loss
+  prompt: A training job's loss becomes NaN after a few hundred steps every time. Which TWO causes should be checked first?
+  type: multi
+  choices:
+    - text: A learning rate that is too high, causing exploding gradients
+      correct: true
+    - text: Missing or infinite values in the input features
+      correct: true
+    - text: Too small a validation set
+    - text: Too many CloudWatch metrics
+    - text: Using managed spot training
+  explanation: NaN losses usually come from numerical instability or bad inputs. Validate the data, lower the learning rate, and clip gradients.
+
+- id: ev-mlflow-logging
+  prompt: Six months from now, the team must be able to reproduce exactly how a production model was trained. Which TWO things must be recorded for each training run, for example in MLflow?
+  type: multi
+  choices:
+    - text: Hyperparameters, metrics and the model artifact
+      correct: true
+    - text: The code version (Git commit) and the exact training data version or location
+      correct: true
+    - text: The engineer's screen recording
+    - text: Only the final accuracy number
+    - text: The CloudWatch dashboard layout
+  explanation: Reproducibility needs code, data, configuration and environment; experiment tracking ties them to each run and its results.
+
+- id: ev-mlflow-sagemaker
+  prompt: Data scientists want a managed MLflow tracking service to log and compare runs from SageMaker AI training jobs and notebooks, without operating servers. What should they use?
+  choices:
+    - text: SageMaker AI managed MLflow (including serverless MLflow apps)
+      correct: true
+    - text: An MLflow server on a self-managed EC2 instance
+      why: Works, but they would operate it themselves.
+    - text: AWS CloudTrail
+    - text: Amazon QuickSight
+  explanation: SageMaker AI hosts MLflow for experiment tracking, model registration (synced with the SageMaker Model Registry) and generative AI tracing.
+
+- id: ev-shadow-test
+  prompt: A team wants to compare a new model version with the production model on real traffic without the new model's responses reaching users. Which SageMaker AI capability fits?
+  choices:
+    - text: A shadow test (shadow variant), which sends a copy of production requests to the new model and logs its responses for comparison
+      correct: true
+    - text: An A/B test with 50% of traffic on each variant
+      why: Users would receive the new model's responses.
+    - text: Batch transform on last month's data only
+      why: Useful offline, but not real production traffic.
+    - text: A canary deployment
+      why: A canary serves real users from the new version.
+  explanation: Shadow testing measures latency, errors and prediction differences on live traffic with no user impact.
+
+- id: ev-offline-online
+  prompt: A new recommendation model improved offline nDCG by 6%, but the business wants to know whether it increases purchases. What is the right next step?
+  choices:
+    - text: An online A/B test with production variants, measuring the business metric
+      correct: true
+    - text: Ship it, because offline metrics always translate into business results
+    - text: Re-run the offline evaluation with a larger test set
+    - text: A shadow test
+      why: Users never see shadow responses, so purchases can't change.
+  explanation: Offline metrics are proxies. Only users exposed to the model can show its effect on business outcomes.
+
+- id: ev-rouge
+  prompt: A team compares model-written summaries with human reference summaries and wants a metric based on overlapping words and word sequences. Which metric is standard?
+  choices:
+    - text: ROUGE (for example ROUGE-1, ROUGE-2 and ROUGE-L)
+      correct: true
+    - text: RMSE
+    - text: ROC AUC
+    - text: Perplexity
+      why: Perplexity measures how well a model predicts text, not overlap with a reference.
+  explanation: ROUGE measures n-gram and longest-common-subsequence overlap with references, emphasizing recall; BLEU is precision-oriented and common for translation.
+
+- id: ev-bleu
+  prompt: Which metric, traditionally used for machine translation, measures n-gram precision against reference translations with a penalty for outputs that are too short?
+  choices:
+    - text: BLEU
+      correct: true
+    - text: ROUGE-L
+    - text: F1 on labels
+    - text: Silhouette score
+  explanation: BLEU combines modified n-gram precision with a brevity penalty.
+
+- id: ev-llm-judge
+  prompt: A team must evaluate thousands of open-ended answers for correctness and helpfulness every week. Human review of everything is too slow, and there are reference answers for only some prompts. What is a scalable approach?
+  choices:
+    - text: LLM-as-a-judge with clear rubrics (for example a Bedrock model evaluation job with judge metrics), validated against a sample of human ratings
+      correct: true
+    - text: BLEU against the few reference answers only
+      why: Overlap metrics miss correct answers worded differently and can't score prompts without references.
+    - text: Counting the words in each answer
+    - text: Accuracy
+  explanation: Judge models score criteria such as correctness, completeness and faithfulness at scale; spot-checking with humans keeps the judge honest.
+
+- id: ev-judge-bias
+  prompt: In pairwise comparisons, an LLM judge prefers whichever answer is shown first noticeably more often. What should the team do?
+  choices:
+    - text: Evaluate each pair in both orders and combine the results (and check judge agreement with humans)
+      correct: true
+    - text: Always show the new model's answer first
+    - text: Raise the judge's temperature
+    - text: Switch to a smaller judge model
+  explanation: Judges show position bias, verbosity bias and self-preference; swapping order and calibrating against human labels reduce them.
+
+- id: ev-human-eval
+  prompt: A brand team must judge whether generated product descriptions match its brand voice, a subjective criterion. Which evaluation fits best?
+  choices:
+    - text: A human-based evaluation job with the company's own reviewers and a custom metric for brand voice
+      correct: true
+    - text: ROUGE against old descriptions
+    - text: Toxicity scoring only
+    - text: Perplexity
+  explanation: Amazon Bedrock supports human evaluation jobs with your own work team (or an AWS-managed team) and custom metrics for subjective qualities.
+
+- id: ev-rag-eval
+  prompt: A team wants to measure whether its knowledge base retrieves relevant and sufficient passages, separately from the quality of generated answers. Which evaluation fits?
+  choices:
+    - text: A Bedrock RAG evaluation job of type retrieval only, with metrics such as context relevance and context coverage
+      correct: true
+    - text: A retrieve-and-generate evaluation only
+      why: That scores the final answer, mixing retrieval and generation problems.
+    - text: BLEU on the generated answers
+    - text: CloudWatch latency metrics
+  explanation: Evaluating retrieval on its own shows whether problems start in the retriever or the generator.
+
+- id: ev-faithfulness
+  prompt: Answers from a RAG assistant sometimes contain facts that aren't in the retrieved passages. Which metric detects this?
+  choices:
+    - text: Faithfulness (hallucination detection) against the retrieved context
+      correct: true
+    - text: Context coverage
+      why: Coverage asks whether retrieval found enough information, not whether the answer stayed within it.
+    - text: BLEU
+    - text: Latency
+  explanation: Faithfulness checks that every claim in the answer is supported by the provided context; contextual grounding checks in Bedrock Guardrails can block such answers at runtime.
+
+- id: ev-agent-eval
+  prompt: A team runs an agent on Amazon Bedrock AgentCore and wants live traffic sampled and scored continuously for task completion and correct tool use. What should it use?
+  choices:
+    - text: AgentCore Evaluations with online evaluation
+      correct: true
+    - text: A one-time Bedrock model evaluation job on the base model
+      why: That evaluates the model offline, not the agent's live sessions and tool calls.
+    - text: CloudTrail data events
+    - text: Amazon Inspector
+  explanation: AgentCore Evaluations offers built-in and custom evaluators, online (sampled live traces) and on-demand (for example in CI/CD).

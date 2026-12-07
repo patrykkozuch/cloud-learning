@@ -1,0 +1,45 @@
+{
+  "description": "Profile of the churn model's training data (20,000 rows, October 2026). Numeric edges are the training deciles.",
+  "endpoint": "churn-endpoint",
+  "monitoring_config": {
+    "psi_threshold": 0.2,
+    "max_type_error_share": 0.01
+  },
+  "features": {
+    "age": {
+      "type": "numeric",
+      "min_completeness": 0.99,
+      "edges": [29, 34, 38, 41, 44, 47, 50, 54, 59],
+      "shares": [0.0993, 0.095, 0.1038, 0.0897, 0.096, 0.0953, 0.0936, 0.1128, 0.1019, 0.1126]
+    },
+    "tenure_months": {
+      "type": "numeric",
+      "min_completeness": 0.99,
+      "edges": [3, 6, 10, 15, 20, 27, 36, 48, 69],
+      "shares": [0.0934, 0.0891, 0.0992, 0.1093, 0.0936, 0.1046, 0.1038, 0.1022, 0.1019, 0.1028]
+    },
+    "monthly_spend": {
+      "type": "numeric",
+      "min_completeness": 0.99,
+      "edges": [31.57, 36.64, 40.97, 44.96, 49.22, 53.94, 59.41, 66.56, 77.6],
+      "shares": [0.0999, 0.1, 0.1001, 0.0998, 0.1002, 0.1001, 0.1001, 0.1, 0.1, 0.1]
+    },
+    "support_calls": {
+      "type": "numeric",
+      "min_completeness": 0.99,
+      "edges": [0, 1, 2, 3],
+      "shares": [0.0, 0.2993, 0.3613, 0.2182, 0.1212]
+    },
+    "plan": {
+      "type": "categorical",
+      "min_completeness": 0.99,
+      "categories": ["basic", "premium", "standard"],
+      "shares": [0.2006, 0.2534, 0.546]
+    }
+  },
+  "prediction": {
+    "name": "churn_probability",
+    "edges": [0.0342, 0.0748, 0.1177, 0.1588, 0.1995, 0.2392, 0.2811, 0.3329, 0.4093],
+    "shares": [0.0999, 0.0999, 0.1002, 0.0998, 0.1002, 0.0999, 0.1, 0.1, 0.1001, 0.1]
+  }
+}

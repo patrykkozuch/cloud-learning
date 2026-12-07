@@ -1,0 +1,8 @@
+title: Data quality, labeling and bias
+description: Validate data quality with AWS Glue Data Quality and DataBrew, label and annotate data with SageMaker Ground Truth, Amazon A2I and Mechanical Turk, measure and mitigate bias with SageMaker Clarify, fix class imbalance, and split datasets without leakage.
+domain: data
+objectives:
+  - Define data quality rules and run them automatically with AWS Glue Data Quality and Glue DataBrew
+  - Choose a labeling workforce and workflow with SageMaker Ground Truth, Amazon A2I and Mechanical Turk, knowing which of them still accept new customers
+  - Measure pre-training bias with SageMaker Clarify metrics such as class imbalance and difference in proportions of labels, for numeric, text and image data
+  - Resolve class imbalance and split data into training, validation and test sets with stratification, time and group awareness

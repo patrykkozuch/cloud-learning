@@ -1,0 +1,48 @@
+- id: ing-c-columnar
+  front: Why are Parquet and ORC faster and cheaper for analytics than CSV?
+  back: They are columnar, so engines read only the needed columns, and similar values compress well; Athena bills per byte scanned.
+- id: ing-c-avro
+  front: When is Apache Avro the right format?
+  back: Row-oriented, record-at-a-time writes such as streaming and Kafka, when the schema must travel with the data and evolve.
+- id: ing-c-recordio
+  front: Which format do many SageMaker AI built-in algorithms read most efficiently in Pipe mode?
+  back: RecordIO-protobuf.
+- id: ing-c-jsonl
+  front: Which data format do Ground Truth manifests, Bedrock fine-tuning data and Bedrock batch inference use?
+  back: JSON Lines, one JSON object per line.
+- id: ing-c-file-size
+  front: What object size should you aim for in an S3 data lake?
+  back: Roughly 100 MB to 1 GB per object; millions of tiny files slow down Athena, Spark and training jobs.
+- id: ing-c-s3-prefix-rate
+  front: How many requests per second does S3 support per prefix?
+  back: At least 3,500 PUT/COPY/POST/DELETE and 5,500 GET/HEAD requests per second per prefix.
+- id: ing-c-input-modes
+  front: What are the SageMaker AI training input modes for S3?
+  back: File (download before training), FastFile (stream on demand with file semantics) and Pipe (sequential streaming through named pipes).
+- id: ing-c-fsx-lustre
+  front: When should training data be served from FSx for Lustre?
+  back: When a large, hot dataset is read repeatedly by many nodes and needs the highest throughput; it links to an S3 bucket and loads objects on first access.
+- id: ing-c-lake-formation
+  front: What does AWS Lake Formation add to the Glue Data Catalog?
+  back: Central fine-grained permissions (database, table, column, row and cell) enforced by Athena, EMR, Glue and Redshift Spectrum.
+- id: ing-c-redshift-unload
+  front: How do you export a large Redshift query result for training?
+  back: UNLOAD to S3, in parallel, as Parquet.
+- id: ing-c-shard-limits
+  front: What is the write capacity of one provisioned Kinesis shard?
+  back: 1 MB per second or 1,000 records per second.
+- id: ing-c-kds-retention
+  front: How long can Kinesis Data Streams keep records?
+  back: 24 hours by default, extendable up to 365 days, so consumers can replay.
+- id: ing-c-hot-shard
+  front: What causes a hot shard and how do you fix it?
+  back: A low-cardinality or skewed partition key; use a key with many evenly used values, such as a user or device ID.
+- id: ing-c-flink
+  front: When do you need Managed Service for Apache Flink rather than Lambda on a stream?
+  back: For state across records, such as windowed aggregations, joins and real-time features, with exactly-once checkpoints.
+- id: ing-c-msk
+  front: When do you choose Amazon MSK over Kinesis?
+  back: When producers and consumers already use Apache Kafka, or you need the Kafka ecosystem, without code changes.
+- id: ing-c-iterator-age
+  front: What does a rising GetRecords.IteratorAgeMilliseconds metric mean?
+  back: Consumers of a Kinesis data stream are falling behind the newest records.

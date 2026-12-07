@@ -1,0 +1,57 @@
+- id: gd-c-token
+  front: Roughly how much English text is one token?
+  back: About four characters, or three quarters of a word; it varies by tokenizer and language.
+- id: gd-c-token-costs
+  front: Which things are measured in tokens when you use a foundation model?
+  back: The context window, the output limit (maxTokens), latency of generation and on-demand pricing (input and output tokens).
+- id: gd-c-same-model
+  front: Why must queries and documents use the same embedding model?
+  back: Each model has its own vector space; vectors from different models can't be compared, so a model change means re-embedding the corpus.
+- id: gd-c-titan-v2
+  front: Which output sizes does Amazon Titan Text Embeddings V2 support?
+  back: 256, 512 or 1,024 dimensions, optionally normalized.
+- id: gd-c-multimodal
+  front: What does a multimodal embedding model allow?
+  back: Images, text (and with Nova Multimodal Embeddings also video, audio and documents) in one vector space, enabling cross-modal search.
+- id: gd-c-cosine-dot
+  front: When are cosine similarity and dot product equivalent?
+  back: When vectors are normalized to unit length.
+- id: gd-c-hnsw-ivf
+  front: How do HNSW and IVF indexes differ?
+  back: HNSW is a neighbor graph (fast, high recall, memory-hungry); IVF clusters vectors and searches the nearest clusters (less memory, needs training).
+- id: gd-c-s3-vectors
+  front: When is S3 Vectors the right vector store?
+  back: Very large corpora where low storage cost matters more than latency; sub-second queries, up to 2 billion vectors per index.
+- id: gd-c-pgvector
+  front: When is pgvector on Aurora or RDS PostgreSQL the right vector store?
+  back: When vectors belong next to relational data and queries combine similarity with SQL filters and transactions.
+- id: gd-c-opensearch
+  front: Why choose OpenSearch for RAG retrieval?
+  back: Hybrid search (keywords plus vectors), filtering and aggregations with low latency at large scale.
+- id: gd-c-in-memory
+  front: Which AWS vector stores give single-digit-millisecond latency?
+  back: The in-memory ones, Amazon MemoryDB and Amazon ElastiCache vector search.
+- id: gd-c-chunk-tradeoff
+  front: What is the trade-off in chunk size?
+  back: Small chunks match precisely but lack context; large chunks carry context but dilute similarity and use more prompt tokens.
+- id: gd-c-hierarchical
+  front: How does hierarchical chunking work?
+  back: Small child chunks are matched during search, and their larger parent chunks are returned to the model for context.
+- id: gd-c-semantic-chunking
+  front: What does semantic chunking do, and what does it cost?
+  back: It splits text where the meaning of neighboring sentences changes most (buffer size, breakpoint percentile threshold); it uses a foundation model during ingestion, which adds cost.
+- id: gd-c-kb-parsers
+  front: Which parsers can Bedrock Knowledge Bases use?
+  back: The default text parser, the Amazon Bedrock Data Automation parser, or a foundation model as parser for complex layouts.
+- id: gd-c-continued-pretraining
+  front: What is continued pre-training?
+  back: Further training of an FM on unlabeled domain text so that it learns the domain's language and knowledge.
+- id: gd-c-distillation
+  front: What is model distillation in Bedrock?
+  back: A larger teacher model answers your prompts, and the answers train a smaller, cheaper student model for your use case.
+- id: gd-c-redact-vs-pseudonymize
+  front: Redaction versus pseudonymization?
+  back: Redaction removes or replaces the value (irreversible); pseudonymization replaces it with a token that can be mapped back with a protected key.
+- id: gd-c-macie-comprehend
+  front: Macie or Comprehend for PII?
+  back: Macie discovers PII across S3 buckets; Comprehend detects (and can redact) PII in text you send it.

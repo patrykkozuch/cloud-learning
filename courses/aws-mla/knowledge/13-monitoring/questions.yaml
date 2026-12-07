@@ -1,0 +1,338 @@
+- id: mn-concept-drift
+  prompt: A fraud model's input distributions look unchanged, but its recall has dropped because fraudsters adopted a new tactic that produces normal-looking transactions. What kind of change is this?
+  choices:
+    - text: Concept drift - the relationship between inputs and the label changed
+      correct: true
+    - text: Data drift - the input distribution changed
+      why: The inputs look the same; what they mean for the label changed.
+    - text: A data quality failure
+    - text: Overfitting during training
+  explanation: Concept drift can only be confirmed with labels, which is why model quality monitoring with ground truth matters.
+
+- id: mn-data-drift
+  prompt: After the company expanded to a new country, the average order value seen by a model doubled. Labels for the new orders won't arrive for weeks. What has been detected?
+  choices:
+    - text: Data drift (covariate shift) in the inputs
+      correct: true
+    - text: Concept drift
+      why: Concept drift is a change in the input-label relationship, which can't be measured yet.
+    - text: Label leakage
+    - text: Catastrophic forgetting
+  explanation: Input distributions can be compared with the training baseline immediately, so data drift is an early warning while labels are pending.
+
+- id: mn-psi
+  prompt: Which statistic compares a feature's binned distribution in production with its training baseline, and is commonly read as stable below 0.1 and as a significant shift above about 0.2 to 0.25?
+  choices:
+    - text: Population stability index (PSI)
+      correct: true
+    - text: The F1 score
+    - text: R squared
+    - text: Silhouette score
+  explanation: PSI sums (actual share - expected share) x ln(actual share / expected share) over the bins.
+
+- id: mn-categorical-drift
+  prompt: Which test is a standard choice for detecting drift in a categorical feature such as payment method?
+  choices:
+    - text: A chi-square test on category counts (or a distance such as Jensen-Shannon between the category distributions)
+      correct: true
+    - text: A two-sample Kolmogorov-Smirnov test
+      why: KS compares continuous distributions.
+    - text: Root mean squared error
+    - text: ROC AUC
+  explanation: Category frequencies are compared with a chi-square test or a distribution distance; KS and Wasserstein suit numeric features.
+
+- id: mn-label-delay
+  prompt: A loan default model only gets ground truth 90 days after each decision. How should the team monitor it in the meantime?
+  choices:
+    - text: Monitor input drift and prediction drift as early indicators, and compute model quality metrics when labels arrive
+      correct: true
+    - text: Wait 90 days before setting up any monitoring
+    - text: Retrain every day to be safe
+      why: Retraining without new labels doesn't address unknown problems.
+    - text: Use training accuracy as the production metric
+  explanation: Leading indicators catch many problems quickly; delayed labels confirm whether quality actually changed.
+
+- id: mn-prediction-drift
+  prompt: Overnight, the share of transactions a model flags as fraud rose from 2% to 9%, with no change in fraud reports. What should the team check first?
+  choices:
+    - text: Upstream data and feature pipelines for a change such as a unit, schema or default-value change
+      correct: true
+    - text: Retrain the model immediately on last night's data
+      why: If the inputs are broken, retraining learns from broken data.
+    - text: Raise the decision threshold until 2% are flagged again
+      why: That hides the symptom without finding the cause.
+    - text: Switch to a larger instance type
+  explanation: Sudden prediction shifts are often data quality failures; diagnose the inputs before changing the model.
+
+- id: mn-seasonal-baseline
+  prompt: Drift alarms on a retail demand model fire every year in late November and December, although forecasts stay accurate. What is the best adjustment?
+  choices:
+    - text: Compare against a seasonally matched baseline (such as the same period last year) or use thresholds that account for seasonality
+      correct: true
+    - text: Disable drift monitoring in the fourth quarter
+      why: Real problems during the busiest season would go unnoticed.
+    - text: Retrain the model every day in December
+    - text: Remove seasonal features
+  explanation: A baseline must represent what normal looks like for the period being compared.
+
+- id: mn-drift-pipeline
+  prompt: Which architecture computes daily drift for an endpoint without SageMaker Model Monitor and alerts when it is significant?
+  choices:
+    - text: Data capture to S3, a scheduled job that computes PSI per feature against the training baseline and publishes CloudWatch metrics, and alarms that notify or emit EventBridge events
+      correct: true
+    - text: CloudWatch CPUUtilization alarms on the endpoint
+      why: Resource metrics don't describe input distributions.
+    - text: AWS Config rules on the endpoint configuration
+    - text: Amazon Inspector scans of the container
+  explanation: "Drift monitoring is a small data pipeline: capture, compare with a baseline, publish metrics, alarm."
+
+- id: mn-data-capture
+  prompt: What must be enabled on a SageMaker AI real-time endpoint before its requests and predictions can be monitored?
+  choices:
+    - text: Data capture in the endpoint configuration, with a sampling percentage and an S3 destination
+      correct: true
+    - text: Network isolation
+    - text: CloudTrail data events
+      why: CloudTrail records API calls, not request payloads for analysis.
+    - text: Inference Recommender
+  explanation: Data capture writes sampled inputs and outputs (optionally encrypted with KMS) to S3 as JSON Lines for later analysis.
+
+- id: mn-baseline
+  prompt: A SageMaker Model Monitor data quality schedule needs something to compare captured data against. What provides it?
+  choices:
+    - text: A baselining job on the training data that produces statistics and suggested constraints
+      correct: true
+    - text: The model artifact
+    - text: The endpoint's CloudWatch logs
+    - text: A confusion matrix from the training job
+  explanation: The baseline's statistics.json and constraints.json describe expected types, completeness and distributions that monitoring jobs check.
+
+- id: mn-monitor-types
+  prompt: A team wants to know whether accuracy has dropped in production, using labels that a claims system provides a week after each prediction. Which Model Monitor type fits?
+  choices:
+    - text: Model quality monitoring, which merges captured predictions with uploaded ground truth labels
+      correct: true
+    - text: Data quality monitoring
+      why: Data quality monitoring checks inputs only.
+    - text: Feature attribution drift monitoring
+    - text: Bias drift monitoring
+  explanation: Model quality jobs join predictions and labels by inference ID and compute metrics such as accuracy, precision, recall or RMSE.
+
+- id: mn-attribution-drift
+  prompt: A model's predictions are still accurate, but compliance wants an alert if the features driving predictions change markedly, for example if zip code becomes far more influential. Which check fits?
+  choices:
+    - text: Feature attribution drift monitoring, which compares SHAP-based feature importance with a baseline
+      correct: true
+    - text: Data quality monitoring
+    - text: Endpoint latency alarms
+    - text: Model quality monitoring
+      why: Quality can stay high while the model relies on different, possibly problematic features.
+  explanation: Attribution drift tracks how much each feature contributes to predictions, which can change before accuracy does.
+
+- id: mn-violations
+  prompt: Where do SageMaker Model Monitor results appear so that teams can act on them automatically?
+  choices:
+    - text: In a constraint violations report in S3 and, when enabled, in CloudWatch metrics that alarms can watch
+      correct: true
+    - text: Only in the SageMaker AI console
+    - text: In AWS Trusted Advisor
+    - text: In the endpoint's response headers
+  explanation: Violation reports explain which checks failed; CloudWatch metrics and alarms connect monitoring to notifications and retraining.
+
+- id: mn-monitor-availability
+  prompt: A new AWS customer in December 2026 wants managed data drift monitoring for a SageMaker AI endpoint. What should they know?
+  choices:
+    - text: SageMaker Model Monitor stopped accepting new customers on 30 July 2026; AWS recommends open-source monitoring solutions (for example with Evidently) or CloudWatch custom metrics with anomaly detection, still using endpoint data capture
+      correct: true
+    - text: Model Monitor is the only way to detect drift on AWS
+    - text: Data capture was retired together with Model Monitor
+      why: Data capture remains a feature of endpoints and feeds the alternatives.
+    - text: Drift can't be monitored for real-time endpoints
+  explanation: Existing customers keep Model Monitor; new projects build monitoring from data capture, open-source drift libraries and CloudWatch.
+
+- id: mn-batch-monitoring
+  prompt: A model scores customers monthly with batch transform. How can the team monitor drift in those inputs and predictions?
+  choices:
+    - text: Enable data capture on the transform job and run the same drift checks on the captured data
+      correct: true
+    - text: Batch predictions can't be monitored
+    - text: Convert the job to a real-time endpoint first
+      why: Not necessary; transform jobs can capture data too.
+    - text: Use endpoint latency metrics
+  explanation: Batch transform jobs accept a data capture configuration, so monitoring works for offline scoring as well.
+
+- id: mn-anomaly-detection
+  prompt: The daily mean fraud score has a weekly pattern, so a fixed alarm threshold either misses problems or fires every Monday. What should the team use?
+  choices:
+    - text: A CloudWatch anomaly detection alarm on the custom metric, which learns the expected band including weekly patterns
+      correct: true
+    - text: A higher fixed threshold
+    - text: An alarm on the endpoint's CPU utilization
+    - text: No alarm, only a weekly report
+  explanation: Anomaly detection models the metric's normal behavior and alarms when values leave the expected band.
+
+- id: mn-invoked-variant
+  prompt: During an A/B test with two production variants, how can the application record which variant produced each prediction so business outcomes can be compared?
+  choices:
+    - text: Read the InvokedProductionVariant field from the InvokeEndpoint response and log it with the request ID
+      correct: true
+    - text: Infer it from the response time
+    - text: Ask SageMaker AI support after the test
+    - text: Use a separate endpoint for each user
+      why: Possible, but unnecessary for a variant comparison.
+  explanation: The response names the variant that served the request; CloudWatch endpoint metrics also carry a VariantName dimension.
+
+- id: mn-ab-sample-size
+  prompt: Before starting an A/B test, the team wants to know how long it must run to detect a 1% relative lift in conversion. What should it do?
+  choices:
+    - text: Run a power analysis using baseline conversion, minimum detectable effect, significance level and the traffic split to estimate the sample size
+      correct: true
+    - text: Run the test for one day
+    - text: Stop as soon as one variant looks better
+      why: Stopping early on noise inflates false positives.
+    - text: Use the training set size
+  explanation: Small effects need large samples; deciding the duration in advance avoids peeking bias.
+
+- id: mn-pipeline-failures
+  prompt: The ML team wants a notification whenever any SageMaker pipeline execution fails. What is the simplest setup?
+  choices:
+    - text: An EventBridge rule on SageMaker pipeline execution status change events with status Failed, targeting an SNS topic
+      correct: true
+    - text: A person checking the console every morning
+    - text: A CloudWatch alarm on endpoint latency
+    - text: An AWS Config rule
+  explanation: SageMaker AI emits execution status events, so failures can be routed to notifications or remediation automatically.
+
+- id: mn-sfn-failures
+  prompt: A Step Functions state machine orchestrates nightly retraining. Which CloudWatch metric should an alarm watch to catch failed runs?
+  choices:
+    - text: ExecutionsFailed for the state machine
+      correct: true
+    - text: Invocations of the endpoint
+    - text: NumberOfObjects in the bucket
+    - text: CPUUtilization of the notebook
+  explanation: Step Functions publishes execution metrics (started, succeeded, failed, timed out, aborted) per state machine.
+
+- id: mn-data-freshness
+  prompt: An upstream feed silently stopped delivering new files, and the retraining pipeline kept training on stale data for two weeks. Which TWO checks would have caught it?
+  type: multi
+  choices:
+    - text: A freshness rule in AWS Glue Data Quality on the newest timestamp in the input data
+      correct: true
+    - text: A CloudWatch alarm on the expected daily file count or ingestion metric, treating missing data as breaching
+      correct: true
+    - text: A larger training instance
+    - text: A lower learning rate
+    - text: An endpoint latency alarm
+      why: Serving latency says nothing about training data age.
+  explanation: Missing data is a common silent failure; check freshness explicitly and make absent metrics trigger alarms.
+
+- id: mn-devops-guru
+  prompt: Operations wants machine learning-based detection of anomalous behavior across the application stack around an inference API (Lambda, API Gateway, DynamoDB), with suggested remediation. Which service fits?
+  choices:
+    - text: Amazon DevOps Guru
+      correct: true
+    - text: Amazon Macie
+      why: Macie discovers sensitive data in S3.
+    - text: AWS Trusted Advisor
+    - text: Amazon Comprehend
+  explanation: DevOps Guru analyzes operational metrics, logs and events to detect anomalies and group them into insights with recommendations.
+
+- id: mn-invocation-logging
+  prompt: A regulated company must keep a record of every prompt sent to Amazon Bedrock and every response, for audits. What should it enable?
+  choices:
+    - text: Bedrock model invocation logging to S3 and/or CloudWatch Logs, encrypted with KMS and with restricted access
+      correct: true
+    - text: CloudTrail management events only
+      why: CloudTrail records the API call, not the prompt and response contents.
+    - text: CloudWatch metrics for Bedrock
+    - text: VPC Flow Logs
+  explanation: Invocation logging captures request and response bodies with metadata such as model ID, identity and token counts.
+
+- id: mn-token-metrics
+  prompt: Which CloudWatch metrics show how many tokens each Bedrock model consumes?
+  choices:
+    - text: InputTokenCount and OutputTokenCount in the AWS/Bedrock namespace, by model ID
+      correct: true
+    - text: NetworkIn and NetworkOut
+    - text: ConcurrentExecutions
+    - text: BucketSizeBytes
+  explanation: Token counts drive cost and quota use, so dashboards and budgets for generative AI start with these metrics.
+
+- id: mn-genai-observability
+  prompt: A team needs an end-to-end view of its generative AI application - model calls, agent steps, tool calls, latency, token use and errors - in one place. What should it use?
+  choices:
+    - text: Amazon CloudWatch generative AI observability, with OpenTelemetry traces from AgentCore or the agent framework
+      correct: true
+    - text: AWS Cost Explorer
+    - text: Amazon Inspector
+    - text: S3 server access logs
+  explanation: CloudWatch generative AI observability provides curated dashboards and traces for model invocations and agents.
+
+- id: mn-tool-call-errors
+  prompt: An agent increasingly fails to complete orders. Traces show that the inventory tool returns validation errors, and the agent retries with the same arguments. What should the team do?
+  choices:
+    - text: Alarm on the tool's error rate from the traces, fix the tool schema or description so the model sends valid arguments, and cap retries
+      correct: true
+    - text: Switch to a larger model and change nothing else
+      why: A bigger model may still misuse an unclear tool, and the retries continue.
+    - text: Turn off tracing to reduce noise
+    - text: Increase the session idle timeout
+  explanation: Tool-call errors are a leading cause of agent failures; observability locates them, and clearer tool definitions and limits fix them.
+
+- id: mn-online-evaluation
+  prompt: A team wants to track the helpfulness and correctness of its agent's answers in production every day, not only before releases. What fits?
+  choices:
+    - text: Online evaluations in AgentCore Evaluations on a sample of production sessions, with scores published to CloudWatch
+      correct: true
+    - text: Re-running the offline test set once a quarter
+      why: That misses changes in real traffic between runs.
+    - text: Counting invocations
+    - text: Checking CPU utilization
+  explanation: Online evaluation scores real interactions continuously, so quality regressions are detected even when nothing was released.
+
+- id: mn-guardrail-metrics
+  prompt: Security wants to know how often a Bedrock guardrail blocks or masks content, and which policies trigger most. Where can they see this?
+  choices:
+    - text: In the guardrail's CloudWatch metrics (such as invocations in which the guardrail intervened) and in the guardrail trace in responses and logs
+      correct: true
+    - text: In AWS Budgets
+    - text: In Amazon ECR scan results
+    - text: Nowhere; guardrails don't report activity
+  explanation: Guardrail metrics and traces show interventions by policy, which reveals attacks, misconfigurations and false positives.
+
+- id: mn-grounding-monitoring
+  prompt: A RAG assistant sometimes adds facts that aren't in the retrieved documents. How can the team detect this continuously in production?
+  choices:
+    - text: Use contextual grounding checks in a guardrail and judge-based faithfulness scoring on sampled responses, and alarm on rising rates
+      correct: true
+    - text: Lower maxTokens
+      why: Shorter answers can still be ungrounded.
+    - text: Monitor token counts only
+    - text: Increase the temperature
+  explanation: Grounding scores compare responses with the retrieved sources, so hallucinations become a measurable rate.
+
+- id: mn-agent-coordination
+  prompt: In a multi-agent system, traces show a planner agent and a research agent handing the same task back and forth until timeouts occur. Which TWO actions address this?
+  type: multi
+  choices:
+    - text: Limit the number of handoffs and iterations per request, ending with a clear failure
+      correct: true
+    - text: Monitor spans for repeated handoffs and alarm on loop patterns and timeouts
+      correct: true
+    - text: Increase every timeout to one hour
+      why: Longer timeouts let the loop run longer and cost more.
+    - text: Remove tracing from the research agent
+    - text: Add more agents to the loop
+  explanation: Coordination failures show up in traces as repeated handoffs; limits stop them and alarms make them visible.
+
+- id: mn-user-feedback
+  prompt: Which signal most directly shows whether users find a production assistant's answers useful?
+  choices:
+    - text: Explicit user feedback (such as thumbs up or down) and follow-up behavior, logged with the response and analyzed over time
+      correct: true
+    - text: The number of output tokens
+      why: Longer answers aren't necessarily better.
+    - text: The model's temperature setting
+    - text: CPU utilization of the application servers
+  explanation: Feedback ties quality to user outcomes and helps choose examples for the evaluation test set.

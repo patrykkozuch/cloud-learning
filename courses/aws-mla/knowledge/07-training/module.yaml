@@ -1,0 +1,9 @@
+title: Training and tuning models
+description: How models learn (loss, gradient descent, learning rate, epochs, steps and batch size), running script-mode training on SageMaker AI with spot instances, checkpoints and warm pools, speeding up training with distributed training and HyperPod, fighting overfitting and catastrophic forgetting, combining models into ensembles, and automatic model tuning.
+domain: develop
+objectives:
+  - Explain how loss, gradient descent, learning rate, epochs, steps and batch size interact, and read a loss curve
+  - Run script-mode training jobs on SageMaker AI with metric definitions, checkpoints, managed spot training and warm pools
+  - Choose data parallel, model parallel or SageMaker HyperPod training, and the right accelerators
+  - Detect overfitting and underfitting, apply regularization and early stopping, build ensembles, and limit catastrophic forgetting
+  - Configure SageMaker automatic model tuning with the right strategy, ranges, scaling and limits

@@ -1,0 +1,14 @@
+[
+  {"question": "How many days do I have to submit my travel receipts?", "doc": "travel-expenses", "answer": "within 30 days of returning"},
+  {"question": "What is the mileage rate when I drive my own car for work?", "doc": "travel-expenses", "answer": "0.30 EUR per kilometre"},
+  {"question": "How often are laptops replaced?", "doc": "laptop-replacement", "answer": "replaced every three years"},
+  {"question": "My laptop screen broke. Can I get a device while it is repaired?", "doc": "laptop-replacement", "answer": "loaner laptop"},
+  {"question": "When does a contractor's VPN access expire?", "doc": "vpn-access", "answer": "expires automatically on the contract end date"},
+  {"question": "How long is parental leave?", "doc": "parental-leave", "answer": "up to 20 weeks at full pay"},
+  {"question": "How much notice do I give before parental leave starts?", "doc": "parental-leave", "answer": "at least eight weeks before"},
+  {"question": "How many days a week can I work remotely from home?", "doc": "remote-work", "answer": "up to three days a week"},
+  {"question": "Can I work from another country, and for how long?", "doc": "remote-work", "answer": "up to 30 days in a calendar year"},
+  {"question": "How long must my password be?", "doc": "password-policy", "answer": "at least 14 characters long"},
+  {"question": "Who approves purchases above 5,000 EUR?", "doc": "purchasing", "answer": "two approvals"},
+  {"question": "When are a new hire's accounts created?", "doc": "onboarding", "answer": "three working days before the start date"}
+]

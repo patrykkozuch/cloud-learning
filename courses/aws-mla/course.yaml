@@ -1,0 +1,62 @@
+# A full course for the AWS Certified Machine Learning Engineer – Associate exam (MLA-C02):
+# sixteen modules from data preparation to secure, monitored ML and generative AI in
+# production, with labs against the local AWS emulator.
+title: AWS Certified Machine Learning Engineer – Associate
+short_title: AWS MLA
+description: >-
+  A complete course for the AWS Certified Machine Learning Engineer – Associate exam, version
+  **MLA-C02**. It covers all four exam domains: preparing data for ML and generative AI,
+  developing classic models and customizing foundation models, deploying and orchestrating ML
+  and AI workflows, and operating, monitoring and securing them. It teaches the classic
+  SageMaker AI material, which MLA-C02 keeps from MLA-C01, and the newer topics: Amazon Bedrock,
+  RAG with vector stores, agents, prompt management, foundation model evaluation and
+  guardrails. The domains below use the exam guide's weights, and the practice exam draws
+  questions in the same proportions. The exam guide lists 65 questions (50 scored, 15 unscored),
+  multiple choice and multiple response only, and a passing score of 720 out of 1,000. The beta
+  that began on 29 September 2026 has 85 questions in 170 minutes. The English MLA-C01 was retired
+  on 28 September 2026. Labs run against the local AWS emulator, so nothing costs money. The
+  emulator can't run SageMaker training jobs or endpoints, so those labs write and test the
+  code and configuration that SageMaker AI would run. Several SageMaker AI features that the
+  exam guide still lists, such as Clarify, Model Monitor, Ground Truth and A2I, stopped
+  accepting new customers in July 2026; the lessons teach them for the exam and point to the
+  alternatives AWS recommends for new projects. Check the current exam guide on the AWS
+  Certification site before you book.
+icon: "🤖"
+color: "#0d9488"
+tags: [aws, certification, associate, machine-learning, generative-ai, sagemaker, bedrock]
+
+domains:
+  - id: data
+    title: Data preparation for ML and AI
+    weight: 28
+    description: Collect and store data, transform it and engineer features, validate its quality and manage bias.
+  - id: develop
+    title: ML model and foundation model development
+    weight: 24
+    description: Choose a modeling approach, train, tune and customize models, and evaluate ML and AI systems.
+  - id: deploy
+    title: Deployment and orchestration of ML and AI workflows
+    weight: 24
+    description: Choose deployment infrastructure, provision and scale resources, and automate pipelines and CI/CD.
+  - id: operate
+    title: Operating, monitoring and securing ML and AI solutions
+    weight: 24
+    description: Monitor models and FMs in production, optimize cost and performance, and secure ML and AI workloads.
+
+exam:
+  title: Practice exam (MLA-C02 format)
+  questions: 65
+  time_limit_minutes: 130
+  passing_score: 72
+
+lab_defaults:
+  actions:
+    - label: Init
+      command: terraform init
+    - label: Plan
+      command: terraform plan
+    - label: Apply
+      command: terraform apply -auto-approve
+    - label: Destroy
+      command: terraform destroy -auto-approve
+      confirm: true

@@ -1,0 +1,72 @@
+- id: pv-c-waiters
+  front: Why use waiters in deployment scripts?
+  back: Resources such as endpoints take minutes to create or update. Waiters (endpoint_in_service, or aws sagemaker wait endpoint-in-service) poll the status until it is ready and fail fast on Failed, unlike fixed sleeps.
+- id: pv-c-deployment-config
+  front: Which deployment options does an endpoint update support?
+  back: Blue/green with all-at-once, canary or linear traffic shifting, a baking period, and automatic rollback on CloudWatch alarms; or rolling updates that replace instances in batches without doubling the fleet.
+- id: pv-c-model-package
+  front: How do you deploy an approved Model Registry version?
+  back: Create a SageMaker AI model whose container references the model package ARN (ModelPackageName); the package already holds the image, artifact and environment. An EventBridge rule on approval can trigger the deployment.
+- id: pv-c-ecr-practices
+  front: Which Amazon ECR practices matter for ML images?
+  back: Pin images by digest with tag immutability, scan on push (enhanced scanning with Amazon Inspector), expire old images with lifecycle policies, replicate across Regions or accounts, and mirror public base images with pull-through cache.
+- id: pv-c-cross-account-ecr
+  front: What does a cross-account image pull for SageMaker AI need?
+  back: A repository policy in the registry account that allows the pulling role or account to read the image, plus ECR pull permissions in the pulling role's identity policy.
+- id: pv-c-private-registry
+  front: Can a SageMaker AI real-time endpoint use a private registry other than ECR?
+  back: Yes. Set the container's ImageConfig RepositoryAccessMode to Vpc so the image is pulled through the model's VPC, with a Lambda function supplying registry credentials if needed.
+- id: pv-c-scaling-metrics
+  front: Which predefined metrics can scale SageMaker AI inference?
+  back: SageMakerVariantInvocationsPerInstance, SageMakerVariantConcurrentRequestsPerModelHighResolution, SageMakerInferenceComponentInvocationsPerCopy, SageMakerInferenceComponentConcurrentRequestsPerCopyHighResolution and SageMakerVariantProvisionedConcurrencyUtilization.
+- id: pv-c-cooldowns
+  front: How should scale-out and scale-in cooldowns differ?
+  back: Keep scale-out short so capacity arrives quickly, and scale-in longer so the policy doesn't remove instances during brief dips and then add them back (flapping).
+- id: pv-c-scheduled-scaling
+  front: When should you add scheduled scaling to target tracking?
+  back: For predictable peaks such as business hours or month-end jobs, because target tracking reacts only after load arrives and new instances need minutes to start.
+- id: pv-c-async-scaling
+  front: Which metrics scale an asynchronous endpoint?
+  back: ApproximateBacklogSizePerInstance for target tracking, and a step scaling policy on HasBacklogWithoutCapacity to start an instance when requests arrive while the endpoint is at zero.
+- id: pv-c-gpu-capacity
+  front: How can you make GPU capacity for an endpoint more reliable?
+  back: Instance pools that fall back across up to five instance types in priority order, training plans that reserve capacity referenced from the endpoint configuration, and instance quotas raised ahead of launches.
+- id: pv-c-bedrock-throughput
+  front: How do you raise throughput for a Bedrock application that is being throttled?
+  back: Watch InvocationThrottles, request higher tokens- and requests-per-minute quotas, route through cross-Region inference profiles, use Reserved or Provisioned Throughput for guaranteed capacity, and retry with exponential backoff and jitter.
+- id: pv-c-cfn-exports
+  front: How do CloudFormation exports work between stacks?
+  back: A stack output with an Export name is read by other stacks with Fn::ImportValue in the same account and Region. The exporting stack can't delete or change the export while another stack imports it.
+- id: pv-c-dynamic-references
+  front: How do templates use configuration values and secrets without hard-coding them?
+  back: Dynamic references resolved at deploy time - {{resolve:ssm:/path}} for Parameter Store values and {{resolve:secretsmanager:secret-id}} for secrets.
+- id: pv-c-change-sets-drift
+  front: Change set or drift detection?
+  back: A change set previews what a proposed template update would add, modify or replace. Drift detection finds differences between deployed resources and the current template, such as console edits.
+- id: pv-c-retain-policies
+  front: How do you keep data resources when a stack is deleted or a resource is replaced?
+  back: DeletionPolicy Retain keeps the resource when the stack or resource is deleted; UpdateReplacePolicy Retain keeps the old resource when an update replaces it. Use both for buckets with data and KMS keys.
+- id: pv-c-service-catalog-constraints
+  front: Which Service Catalog constraints govern self-service ML environments?
+  back: A launch constraint provisions the product with a specified role, so users don't need broad permissions; template constraints limit parameter values such as allowed instance types.
+- id: pv-c-sg-distributed
+  front: Which security group rule does distributed training in a VPC need?
+  back: An inbound rule that allows traffic from the same security group (self-referencing), so the training instances can exchange data; optionally enable inter-container traffic encryption.
+- id: pv-c-vpc-model-vs-invoke
+  front: Does a model's VpcConfig make endpoint invocations private?
+  back: No. It controls what the container can reach. Callers in private subnets reach InvokeEndpoint through an interface endpoint for sagemaker.runtime, which policies can require with aws:SourceVpce.
+- id: pv-c-kb-metadata
+  front: How do you add filterable metadata to S3 documents in a knowledge base?
+  back: Place a JSON file named after the document plus .metadata.json next to it, with attributes under metadataAttributes; after ingestion, Retrieve can filter with operators such as equals, in, greaterThan, andAll and orAll.
+- id: pv-c-kb-sync
+  front: How does a customer-managed knowledge base pick up document changes?
+  back: An ingestion job (StartIngestionJob) syncs the data source incrementally - new, changed and deleted documents. IngestKnowledgeBaseDocuments adds or updates specific documents directly without a full sync.
+- id: pv-c-vector-stores
+  front: Which vector store fits lowest cost, lowest latency, SQL alongside vectors, or relationships?
+  back: Lowest cost at scale - S3 Vectors. Lowest latency - in-memory ElastiCache (Valkey) or MemoryDB. SQL alongside vectors - Aurora PostgreSQL with pgvector. Relationships - Neptune Analytics (GraphRAG). Hybrid text and vector search at low latency - OpenSearch (S3 Vectors added hybrid search in November 2026).
+- id: pv-c-agent-state
+  front: Where should different kinds of agent state live?
+  back: Session turns in AgentCore Memory short-term events; preferences across sessions in long-term memory; business records in DynamoDB or Aurora through tools; long processes with waits in Step Functions; files in S3.
+- id: pv-c-semantic-cache
+  front: What is a semantic cache for generative AI?
+  back: A store of previous answers keyed by question embeddings (for example in ElastiCache for Valkey); a new question whose embedding is close enough reuses the stored answer, saving model cost and latency. Needs a similarity threshold and expiry.

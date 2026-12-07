@@ -1,0 +1,292 @@
+- id: fe-impute-median
+  prompt: The annual income column of a training set is strongly right-skewed and 8% of its values are missing. Which treatment is most appropriate?
+  choices:
+    - text: Impute the median computed on the training data, and add a binary "income was missing" feature
+      correct: true
+    - text: Impute the mean of the whole dataset, including the test set
+      why: The mean is pulled up by the skew, and using test data to compute it leaks information into evaluation.
+    - text: Replace missing values with 0
+      why: Zero is a real, very low income; the model would learn that missing means poor.
+    - text: Drop the column
+      why: 92% of the values are present and probably useful.
+  explanation: The median is robust to skew. The indicator keeps the information that the value was missing, which is often predictive in itself.
+
+- id: fe-outlier-iqr
+  prompt: A sensor dataset contains a few temperature readings of 9,999 °C, which is physically impossible for the device. What should you do first?
+  choices:
+    - text: Treat them as data errors, for example with a validity rule, and remove or set them to missing before training
+      correct: true
+    - text: Keep them; models should learn from all the data
+      why: Impossible values are errors, not rare events, and they distort scaling and training.
+    - text: Apply a log transform so they no longer stand out
+      why: A transform hides the error instead of fixing it.
+    - text: Duplicate them so the model sees more extreme examples
+  explanation: Check outliers against domain knowledge first. Impossible values are errors to remove or impute; real but extreme values may be capped (winsorized), transformed or kept.
+
+- id: fe-dedup-before-split
+  prompt: A labeled dataset contains many exact duplicate rows. When should you remove them?
+  choices:
+    - text: Before splitting into training, validation and test sets
+      correct: true
+    - text: After splitting, only from the training set
+      why: Copies of training rows would remain in the test set, so evaluation would overstate performance.
+    - text: Never; duplicates make the model more confident
+    - text: Only at inference time
+  explanation: Duplicates shared between training and test sets leak answers into evaluation. Deduplicate first, then split.
+
+- id: fe-fit-on-train
+  prompt: You standardize features with a mean and standard deviation. Which data should those statistics come from?
+  choices:
+    - text: The training set only, then apply them unchanged to validation, test and production data
+      correct: true
+    - text: The full dataset, so the statistics are as accurate as possible
+      why: Using validation and test data to fit the transform leaks information into evaluation.
+    - text: Each split separately, with its own statistics
+      why: Different scalings would make the same raw value mean different things in each split.
+    - text: Production data, recomputed for every request
+  explanation: Every learned transformation (imputers, scalers, encoders) is part of the model. Fit it on training data, save it, and reuse it everywhere else.
+
+- id: fe-standardize-knn
+  prompt: A k-nearest neighbors model uses annual income (tens of thousands) and number of children (0 to 5). Its predictions depend almost entirely on income. What should you do?
+  choices:
+    - text: Scale the features, for example by standardization, so that each contributes comparably to the distance
+      correct: true
+    - text: One-hot encode income
+    - text: Remove the number of children
+      why: The problem is the scale difference, not the feature.
+    - text: Switch the distance metric to accuracy
+  explanation: Distance-based and gradient-based algorithms are sensitive to feature scale. Tree-based models are not.
+
+- id: fe-one-hot
+  prompt: A "payment method" feature has five values with no natural order (card, transfer, wallet, cash, voucher). How should it be encoded for a linear model?
+  choices:
+    - text: One-hot encoding
+      correct: true
+    - text: Ordinal encoding as 1 to 5
+      why: The model would assume voucher (5) is "more" than card (1), an order that does not exist.
+    - text: Min-max scaling
+      why: Scaling applies to numbers, not categories.
+    - text: Drop the feature
+  explanation: One-hot encoding creates one binary column per category, which suits nominal features with few distinct values.
+
+- id: fe-ordinal
+  prompt: An "education level" feature takes the values none, secondary, bachelor, master and doctorate. Which encoding keeps the most information in the fewest columns?
+  choices:
+    - text: Ordinal encoding that maps the levels to 0 to 4 in their natural order
+      correct: true
+    - text: One-hot encoding
+      why: It works but throws away the order and uses five columns.
+    - text: Hashing
+    - text: TF-IDF
+  explanation: When categories have a meaningful order, an ordinal encoding preserves it in one column.
+
+- id: fe-high-cardinality
+  prompt: A tree-based model must use a postal code feature with 40,000 distinct values. Which encoding is the most practical?
+  choices:
+    - text: Target encoding computed on training folds, or feature hashing
+      correct: true
+    - text: One-hot encoding
+      why: 40,000 sparse columns make training slow and most columns almost never fire.
+    - text: Ordinal encoding by alphabetical order
+      why: Alphabetical order means nothing for the target.
+    - text: Drop the feature because it has too many values
+  explanation: Target (mean) encoding replaces each category with a statistic of the label, computed out of fold to avoid leakage. Hashing maps categories into a fixed number of buckets.
+
+- id: fe-log-transform
+  prompt: Purchase amounts range from 1 to 500,000 and most are under 100. A linear regression model fits the bulk of the data poorly. Which transformation is most likely to help?
+  choices:
+    - text: A log transform, such as log(1 + amount)
+      correct: true
+    - text: One-hot encoding of the amount
+    - text: Multiplying all amounts by 1,000
+      why: Scaling by a constant does not change the shape of the distribution.
+    - text: Removing every amount above the median
+  explanation: A log transform compresses a long right tail, making the distribution more symmetric and relationships more linear.
+
+- id: fe-binning
+  prompt: Churn rises sharply for customers under 25 and over 70 and is flat in between. You must use a linear model. Which feature engineering step captures this best?
+  choices:
+    - text: Bin age into ranges, such as quantiles or domain-based bands, and one-hot encode the bins
+      correct: true
+    - text: Standardize age
+      why: Standardization keeps the relationship linear, so the model still sees one slope.
+    - text: Drop age
+    - text: Apply a log transform to age
+  explanation: Binning lets a linear model learn a different effect for each range, capturing non-linear relationships.
+
+- id: fe-datetime
+  prompt: A taxi-demand model receives raw timestamps. Which TWO derived features are most likely to help it learn daily and weekly patterns?
+  type: multi
+  choices:
+    - text: Hour of day, encoded cyclically with sine and cosine
+      correct: true
+    - text: Day of week
+      correct: true
+    - text: The timestamp as the number of seconds since 1970
+      why: A single increasing number does not express repeating daily or weekly patterns.
+    - text: The timestamp as a string
+    - text: The time zone name of the server
+  explanation: Splitting a timestamp into calendar components exposes repeating patterns. Sine and cosine encoding makes 23:00 and 00:00 close to each other.
+
+- id: fe-tfidf
+  prompt: You turn short product reviews into features for a classic classifier. Common words such as "the" dominate simple word counts. Which representation down-weights words that appear in almost every document?
+  choices:
+    - text: TF-IDF
+      correct: true
+    - text: One-hot encoding of the whole review
+    - text: Character count
+    - text: Min-max scaling of word counts
+  explanation: TF-IDF multiplies a term's frequency in the document by its inverse document frequency, so terms frequent everywhere get low weights.
+
+- id: fe-pca
+  prompt: A dataset has 500 highly correlated numeric features and training is slow. Which technique reduces the number of features while keeping most of the variance?
+  choices:
+    - text: Principal component analysis (PCA)
+      correct: true
+    - text: One-hot encoding
+      why: One-hot encoding adds columns.
+    - text: Oversampling
+    - text: Target encoding
+  explanation: PCA projects the data onto a smaller set of uncorrelated components ordered by the variance they explain. SageMaker AI has a built-in PCA algorithm.
+
+- id: fe-trees-scaling
+  type: truefalse
+  prompt: Tree-based models such as XGBoost need standardized features to train well.
+  answer: false
+  explanation: Trees split on thresholds of one feature at a time, so the scale of a feature does not matter. Scaling matters for distance-based and gradient-based models such as KNN, k-means, SVMs, linear models and neural networks.
+
+- id: fe-data-wrangler
+  prompt: A data scientist wants to explore a dataset visually, apply some of hundreds of built-in transformations with a few custom PySpark steps, get a data quality and insights report, and then export the flow to run as a SageMaker AI Processing job. Which tool fits?
+  choices:
+    - text: SageMaker Data Wrangler, in SageMaker Canvas
+      correct: true
+    - text: Amazon QuickSight
+      why: QuickSight visualizes data for business reporting; it does not export ML preparation flows.
+    - text: Amazon Athena
+    - text: AWS Glue crawlers
+  explanation: Data Wrangler combines visual preparation, built-in and custom transforms, data quality reports and export to Processing jobs, SageMaker Pipelines, Feature Store or Python code.
+
+- id: fe-databrew
+  prompt: Business analysts who do not write code must clean and normalize data every week with a visual tool and reusable steps that run on a schedule. What should they use?
+  choices:
+    - text: AWS Glue DataBrew recipes run as scheduled jobs
+      correct: true
+    - text: Amazon EMR with Apache Spark
+      why: EMR requires writing and operating Spark code.
+    - text: SageMaker AI script mode
+    - text: AWS Lambda functions
+  explanation: DataBrew is a visual data preparation tool with over 250 built-in transformations. The steps form a recipe that jobs apply to new data.
+
+- id: fe-glue-vs-emr
+  prompt: A team needs a nightly Spark job that joins and cleans data in S3. It wants no clusters to size, patch or shut down. Which service fits best?
+  choices:
+    - text: An AWS Glue ETL job
+      correct: true
+    - text: Amazon EMR on EC2 with a long-running cluster
+      why: EMR on EC2 gives full control but leaves cluster sizing and lifecycle to you.
+    - text: A SageMaker AI real-time endpoint
+    - text: Amazon Kinesis Data Streams
+  explanation: Glue runs Spark serverlessly, billed per DPU-hour, with schedules, triggers and job bookmarks. EMR Serverless is the other serverless Spark option when you need EMR's runtime.
+
+- id: fe-training-serving-skew
+  prompt: A model performed well in testing but poorly in production. You find that the production service encodes categories with hand-written code that differs slightly from the training notebook. What is this problem called, and how do you prevent it?
+  choices:
+    - text: Training-serving skew; run the same fitted preprocessing at training and inference, for example in a SageMaker AI inference pipeline or through a feature store
+      correct: true
+    - text: Overfitting; add regularization
+      why: The model is fine. Its inputs differ between training and serving.
+    - text: Concept drift; retrain weekly
+      why: The world did not change; the code did.
+    - text: Class imbalance; oversample the minority class
+  explanation: Any difference between how features are computed for training and for serving degrades production quality. Share one implementation, or one store of computed features.
+
+- id: fe-processing-sklearn
+  domain: data
+  prompt: Which SageMaker AI capability runs a scikit-learn or Spark preprocessing script on managed instances as a step of a SageMaker Pipeline?
+  choices:
+    - text: A processing job with the SKLearnProcessor or PySparkProcessor
+      correct: true
+    - text: A batch transform job
+      why: Batch transform runs inference with a model.
+    - text: SageMaker Ground Truth
+    - text: SageMaker Model Monitor
+  explanation: Processing jobs run any data preparation or evaluation code in a container, and ProcessingStep runs them in Pipelines.
+
+- id: fe-glue-streaming
+  prompt: An existing Spark batch job computes features from S3. You now need the same logic to run continuously on events from Amazon MSK, with minimal infrastructure. What fits best?
+  choices:
+    - text: An AWS Glue streaming ETL job using Spark Structured Streaming
+      correct: true
+    - text: Amazon Athena
+    - text: A SageMaker AI batch transform job
+    - text: AWS Glue DataBrew
+  explanation: Glue streaming jobs read from Kinesis or Kafka in micro-batches with Spark, so most of the batch code can be reused.
+
+- id: fe-feature-group-keys
+  prompt: Which TWO features must every SageMaker Feature Store feature group define?
+  type: multi
+  choices:
+    - text: A record identifier feature
+      correct: true
+    - text: An event time feature
+      correct: true
+    - text: A label feature
+      why: Feature groups store features; labels are often stored elsewhere.
+    - text: A partition key for each Availability Zone
+    - text: A model ID
+  explanation: The record identifier says which entity a record describes; the event time says when the values were true. Together they make point-in-time queries possible.
+
+- id: fe-online-offline
+  prompt: A fraud model needs a customer's latest features in single-digit milliseconds at inference time, and data scientists need the full history of those features to build training sets. How does SageMaker Feature Store serve both?
+  choices:
+    - text: The online store returns the latest record per identifier with low latency; the offline store keeps the full history in S3 for training queries
+      correct: true
+    - text: The offline store serves inference; the online store keeps history
+      why: It is the other way round.
+    - text: Two separate feature stores must be built and kept in sync by hand
+      why: One feature group can have both stores; Feature Store replicates writes to the offline store.
+    - text: The online store is in Amazon Redshift
+  explanation: Enable both stores on a feature group. Ingested records update the online store and are appended to the offline store.
+
+- id: fe-point-in-time
+  prompt: When building a churn training set from historical labels, why must feature values be looked up "as of" each label's timestamp?
+  choices:
+    - text: Using values recorded after the label's time leaks future information, so the model looks better in training than it can be in production
+      correct: true
+    - text: Because the offline store can only return the oldest value
+    - text: To make the training set smaller
+    - text: Because Athena cannot query the latest values
+  explanation: A point-in-time join picks, for each label, the latest feature record whose event time is not later than the label's time. Feature Store supports this in the offline store.
+
+- id: fe-online-ttl
+  prompt: Records in a feature group's online store should expire automatically 30 days after their event time. Which feature provides this?
+  choices:
+    - text: A time to live (TTL) duration on the online store
+      correct: true
+    - text: An S3 Lifecycle rule on the online store
+      why: The online store is not in S3; lifecycle rules apply to the offline store's objects.
+    - text: Deleting the feature group every month
+    - text: A Glue crawler
+  explanation: Online store TTL removes records after the configured duration, keeping it small and current.
+
+- id: fe-offline-query
+  prompt: How do data scientists usually query a feature group's offline store to build a training dataset?
+  choices:
+    - text: With Amazon Athena (or Spark) on the tables that Feature Store registers in the AWS Glue Data Catalog
+      correct: true
+    - text: With GetRecord calls for every identifier
+      why: GetRecord reads the online store, one record at a time.
+    - text: By downloading the online store
+    - text: Only through the SageMaker AI console
+  explanation: The offline store writes Parquet (or Apache Iceberg tables) to S3 and catalogs them, so any engine that reads the catalog can query history.
+
+- id: fe-glue-findmatches
+  prompt: A customer table contains many near-duplicate records with spelling differences in names and addresses. Which AWS Glue feature can learn to identify them?
+  choices:
+    - text: The FindMatches ML transform
+      correct: true
+    - text: Job bookmarks
+      why: Bookmarks track which data a job has already processed.
+    - text: Crawlers
+    - text: Partition projection
+  explanation: FindMatches is trained on labeled pairs of matching and non-matching records and then finds fuzzy duplicates at scale.

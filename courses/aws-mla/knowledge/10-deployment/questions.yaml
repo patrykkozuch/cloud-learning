@@ -1,0 +1,327 @@
+- id: dp-async
+  prompt: A model analyzes uploaded videos of up to 500 MB; each takes about 20 minutes to process. Requests arrive a few times an hour, and users are notified when results are ready. Which SageMaker AI inference option fits?
+  choices:
+    - text: Asynchronous inference
+      correct: true
+    - text: Real-time inference
+      why: Real-time requests are limited to small payloads and about 60 seconds of processing.
+    - text: Serverless inference
+      why: Serverless has small payload limits, short timeouts and no GPUs.
+    - text: Batch transform
+      why: Batch suits scheduled scoring of whole datasets, not individual requests as they arrive.
+  explanation: Asynchronous endpoints queue requests with payloads up to 1 GB and processing up to an hour, notify through SNS, and can scale to zero between requests.
+
+- id: dp-batch-transform
+  prompt: Every night, a company scores 50 million customer records stored in S3 and loads the results into its warehouse. Nobody needs predictions during the day. Which option is most cost-effective?
+  choices:
+    - text: A SageMaker AI batch transform job
+      correct: true
+    - text: A real-time endpoint that runs all day
+      why: It would sit idle for most of the day.
+    - text: Serverless inference called 50 million times
+    - text: Asynchronous inference with one request per record
+  explanation: Batch transform starts instances, scores the whole dataset from S3, writes results to S3 and shuts down.
+
+- id: dp-serverless
+  prompt: An internal tool calls a small scikit-learn model a few hundred times a day, with long idle gaps. Occasional cold-start delays are acceptable, and the team wants to pay nothing when idle. Which option fits?
+  choices:
+    - text: Serverless inference
+      correct: true
+    - text: A real-time endpoint on an ml.g5 instance
+      why: A GPU instance running all day is costly for this traffic.
+    - text: Asynchronous inference with large payloads
+    - text: SageMaker HyperPod
+  explanation: Serverless inference scales with requests, bills per use and suits intermittent traffic that tolerates cold starts (provisioned concurrency can remove them at extra cost).
+
+- id: dp-real-time
+  prompt: A payment service needs fraud scores within 50 milliseconds for thousands of requests per second, all day. Which option fits?
+  choices:
+    - text: A real-time endpoint with auto scaling
+      correct: true
+    - text: Batch transform every minute
+    - text: Asynchronous inference
+      why: Asynchronous requests are queued, with latency in seconds to minutes.
+    - text: Serverless inference without provisioned concurrency
+      why: Cold starts would break the latency requirement.
+  explanation: Real-time endpoints keep instances warm for consistent low latency and scale on load.
+
+- id: dp-serverless-gpu
+  type: truefalse
+  prompt: SageMaker AI serverless inference can run models on GPU accelerators.
+  answer: false
+  explanation: Serverless inference is CPU-only, with up to 6 GB of memory; GPU models need real-time or asynchronous endpoints (or inference components).
+
+- id: dp-async-scale-zero
+  prompt: An asynchronous endpoint receives bursts of requests a few times a day. How can it avoid paying for instances between bursts?
+  choices:
+    - text: Configure auto scaling with a minimum capacity of 0, scaling on the queue backlog metric
+      correct: true
+    - text: Delete and recreate the endpoint manually
+    - text: Switch to a larger instance type
+    - text: Asynchronous endpoints always keep at least one instance
+      why: They can scale to zero when the queue is empty.
+  explanation: Scaling on ApproximateBacklogSizePerInstance lets the endpoint shrink to zero and grow again when requests queue up.
+
+- id: dp-batch-join
+  prompt: A batch transform job writes predictions, but the team can't match them back to customer IDs, which are in the first column of the input and must not be sent to the model. What should it configure?
+  choices:
+    - text: An input filter that drops the ID column before inference, and JoinSource set to Input so each output row includes the original record
+      correct: true
+    - text: A separate batch job for the IDs
+    - text: Sort the predictions by score
+    - text: Use real-time inference instead
+  explanation: Batch transform's data processing options (InputFilter, JoinSource, OutputFilter) associate predictions with their input records.
+
+- id: dp-mme
+  prompt: A SaaS company has a separate XGBoost model for each of 3,000 customers. Most models are called only a few times a day. Which hosting option minimizes cost?
+  choices:
+    - text: A multi-model endpoint that loads models from S3 on demand into a shared container
+      correct: true
+    - text: 3,000 real-time endpoints
+      why: Each endpoint needs its own instances.
+    - text: A multi-container endpoint
+      why: Multi-container endpoints hold up to 15 containers, not thousands of models.
+    - text: An inference pipeline
+  explanation: Multi-model endpoints share instances across many models of the same framework; a rarely used model may see a cold-start delay when it is loaded.
+
+- id: dp-inference-pipeline
+  prompt: Each request must be preprocessed with a scikit-learn transformer, scored by XGBoost and post-processed into a business decision, in one call to one endpoint. Which SageMaker AI feature fits?
+  choices:
+    - text: An inference pipeline (a serial chain of containers on one endpoint)
+      correct: true
+    - text: A multi-model endpoint
+    - text: Three separate endpoints called by the client
+      why: That works but adds network hops and client complexity.
+    - text: Batch transform
+  explanation: An inference pipeline runs 2 to 15 containers in sequence for each request, keeping preprocessing at inference identical to training.
+
+- id: dp-multi-container
+  prompt: A team has four small models built with different frameworks (PyTorch, TensorFlow, scikit-learn, XGBoost). Each gets little traffic and is called independently. How can they share one endpoint?
+  choices:
+    - text: A multi-container endpoint with direct invocation of each container
+      correct: true
+    - text: A multi-model endpoint
+      why: Multi-model endpoints require models that run in the same container (framework).
+    - text: An inference pipeline
+      why: A pipeline runs the containers in sequence for every request.
+    - text: Four serverless endpoints in one VPC
+  explanation: Multi-container endpoints host up to 15 different containers; a request header selects the target container.
+
+- id: dp-inference-components
+  prompt: A team wants to host three open-weight LLMs on the same multi-GPU instances, assign each a number of accelerators and memory, scale each independently and scale an idle model to zero. Which SageMaker AI feature fits?
+  choices:
+    - text: Inference components on a real-time endpoint
+      correct: true
+    - text: Production variants
+      why: Variants split traffic between model versions; they don't pack several models on shared instances with per-model resources.
+    - text: A multi-model endpoint on CPU instances
+    - text: Batch transform
+  explanation: Inference components allocate CPU, accelerators and memory per model on shared endpoint instances, with per-model auto scaling, including scaling to zero.
+
+- id: dp-inference-recommender
+  prompt: A team doesn't know which instance type gives the best cost per inference for its model at 200 requests per second within 100 ms. What should it use?
+  choices:
+    - text: SageMaker AI Inference Recommender, which load-tests the model on candidate instance types
+      correct: true
+    - text: AWS Compute Optimizer only
+      why: Compute Optimizer analyzes running EC2 workloads; Inference Recommender benchmarks model endpoints.
+    - text: Guess and adjust after launch
+    - text: Automatic model tuning
+  explanation: Inference Recommender runs default or custom load tests and reports latency, throughput and cost for each configuration.
+
+- id: dp-byoc-contract
+  prompt: A team builds its own inference container image for SageMaker AI. Which interface must the container implement?
+  choices:
+    - text: An HTTP server on port 8080 answering GET /ping (health) and POST /invocations (predictions)
+      correct: true
+    - text: A gRPC server on port 443
+    - text: An AWS Lambda handler
+    - text: An SQS consumer
+  explanation: SageMaker AI sends health checks to /ping and requests to /invocations; the model artifact is unpacked to /opt/ml/model. The image is stored in Amazon ECR.
+
+- id: dp-production-variants
+  prompt: A team wants 10% of live traffic to go to a new model version on the same endpoint and compare business metrics. What should it configure?
+  choices:
+    - text: Two production variants with weights 0.9 and 0.1
+      correct: true
+    - text: A shadow variant
+      why: Shadow responses never reach users, so business metrics can't change.
+    - text: A second endpoint behind Route 53 with no weights
+    - text: A multi-model endpoint
+  explanation: Production variants split traffic by weight; clients can also target a specific variant with the TargetVariant parameter.
+
+- id: dp-inferentia
+  prompt: A company serves a transformer model at high volume on GPU instances and wants lower cost per inference on AWS-designed accelerators. Which option fits?
+  choices:
+    - text: Inf2 instances (AWS Inferentia2) with the model compiled through the AWS Neuron SDK
+      correct: true
+    - text: Trn2 instances for inference
+      why: Trainium is optimized for training, Inferentia for inference.
+    - text: T3 burstable instances
+    - text: Serverless inference with GPUs
+  explanation: Inferentia offers high throughput at low cost per inference for supported models; Graviton CPUs are another cost option for CPU-friendly models.
+
+- id: dp-cross-region
+  prompt: An application in us-east-1 calling a foundation model on Amazon Bedrock is throttled during traffic peaks. Data may be processed anywhere in the United States. What is the simplest fix?
+  choices:
+    - text: Call the model through a US cross-Region inference profile, which routes requests to other US Regions when needed
+      correct: true
+    - text: Retry failed requests immediately in a tight loop
+      why: Immediate retries add load; use exponential backoff in any case.
+    - text: Switch to batch inference
+    - text: Deploy the model on a SageMaker AI endpoint
+      why: Possible for open-weight models, but far more effort.
+  explanation: Geographic inference profiles spread load across Regions in that geography; global profiles route more widely when data residency allows.
+
+- id: dp-provisioned-throughput
+  prompt: A customized model on Amazon Bedrock must handle a steady, high volume of requests with guaranteed throughput, and it isn't eligible for on-demand deployment. What should the team buy?
+  choices:
+    - text: Provisioned Throughput (model units), optionally with a 1- or 6-month commitment
+      correct: true
+    - text: Batch inference
+    - text: The Flex service tier
+      why: Flex trades speed for price; it doesn't guarantee throughput.
+    - text: A larger maxTokens setting
+  explanation: Provisioned Throughput reserves model units billed per hour and is how many customized models are served.
+
+- id: dp-bedrock-batch
+  prompt: A company wants to summarize 2 million archived documents with a Bedrock model as cheaply as possible; results are needed within a few days. Which option fits?
+  choices:
+    - text: Bedrock batch inference with JSONL input and output in S3
+      correct: true
+    - text: 2 million synchronous Converse calls from a laptop
+    - text: Provisioned Throughput for one year
+    - text: The Priority service tier
+      why: Priority costs more for faster responses, the opposite of the requirement.
+  explanation: Batch inference processes large JSONL files asynchronously at a lower price than on-demand for supported models.
+
+- id: dp-flex-tier
+  prompt: A nightly enrichment job calls a Bedrock model through the Converse API. It can tolerate slower responses but should cost less. Which setting fits without changing to batch files?
+  choices:
+    - text: The Flex service tier on the requests
+      correct: true
+    - text: The Priority service tier
+    - text: A cross-Region inference profile only
+      why: That adds capacity, not a lower price.
+    - text: Provisioned Throughput
+  explanation: "Service tiers trade latency for price per request: Flex is cheaper and lower priority, Priority is faster at a premium, Standard is the default."
+
+- id: dp-lmi
+  prompt: A team hosts an open-weight 70B-parameter LLM on SageMaker AI and needs high throughput with continuous batching and tensor parallelism across GPUs. Which container should it use?
+  choices:
+    - text: A large model inference (LMI) container with an optimized engine such as vLLM or TensorRT-LLM
+      correct: true
+    - text: The scikit-learn framework container
+    - text: The XGBoost built-in algorithm container
+    - text: A Lambda container image
+  explanation: LMI containers bundle serving engines that shard the model across GPUs, batch requests continuously and stream tokens.
+
+- id: dp-gpu-memory
+  prompt: A 13-billion-parameter model is served in 16-bit precision. About how much GPU memory do the weights alone need, and what else consumes memory during inference?
+  choices:
+    - text: About 26 GB for the weights, plus the KV cache, which grows with batch size and context length
+      correct: true
+    - text: About 13 GB in total
+      why: Each 16-bit parameter takes 2 bytes.
+    - text: About 52 GB, and nothing else
+    - text: Memory depends only on the number of requests per day
+  explanation: Weights need parameters × bytes per parameter; the key-value cache for concurrent sequences needs headroom on top, which drives instance choice.
+
+- id: dp-quantization
+  prompt: A team wants to fit an LLM on a smaller, cheaper GPU instance and accepts a small loss in quality. What technique reduces memory most directly?
+  choices:
+    - text: Quantization of the weights to 8-bit or 4-bit precision
+      correct: true
+    - text: Increasing maxTokens
+    - text: Adding more production variants
+    - text: Using a larger batch size
+      why: Larger batches need more memory.
+  explanation: Lower-precision weights cut memory and often increase throughput; evaluate the quality impact before deploying.
+
+- id: dp-streaming
+  prompt: A chat interface built on a SageMaker AI LLM endpoint should show tokens as soon as they are generated. Which API supports this?
+  choices:
+    - text: InvokeEndpointWithResponseStream
+      correct: true
+    - text: InvokeEndpointAsync
+      why: Asynchronous inference returns results later through S3.
+    - text: CreateTransformJob
+    - text: InvokeEndpoint with a larger timeout
+  explanation: Response streaming returns partial results as the container produces them; Bedrock's equivalent is ConverseStream.
+
+- id: dp-agentcore-runtime
+  prompt: A team built an agent with an open-source framework. It needs isolated user sessions, tasks that can run for hours, and no servers to manage. Where should it deploy the agent?
+  choices:
+    - text: Amazon Bedrock AgentCore Runtime
+      correct: true
+    - text: AWS Lambda
+      why: Lambda functions stop after 15 minutes.
+    - text: A SageMaker AI batch transform job
+    - text: Amazon Bedrock Agents Classic
+      why: Agents Classic runs its own agent definition, not your framework's code, and is closed to new customers.
+  explanation: AgentCore Runtime hosts agents from any framework and model, isolating each session in its own microVM, which can run for up to eight hours (longer on dedicated instance capacity).
+
+- id: dp-agentcore-gateway
+  prompt: An agent must use a company's existing REST APIs and Lambda functions as tools, discovered and called through the Model Context Protocol (MCP), with authentication handled centrally. Which AgentCore service fits?
+  choices:
+    - text: AgentCore Gateway
+      correct: true
+    - text: AgentCore Memory
+    - text: AgentCore Code Interpreter
+    - text: Amazon API Gateway alone
+      why: API Gateway exposes APIs, but doesn't turn them into MCP tools for agents.
+  explanation: Gateway converts APIs, Lambda functions and existing MCP servers into MCP-compatible tools behind one secure endpoint with IAM or OAuth authorization.
+
+- id: dp-agentcore-memory
+  prompt: A travel assistant should remember each user's seat and meal preferences across separate conversations weeks apart. Which capability fits?
+  choices:
+    - text: Long-term memory in AgentCore Memory, which extracts and stores facts and preferences across sessions
+      correct: true
+    - text: A larger context window
+      why: The context window only spans one conversation.
+    - text: Prompt caching
+    - text: CloudWatch Logs
+  explanation: AgentCore Memory provides short-term memory within a session and long-term memory (preferences, facts, summaries) across sessions.
+
+- id: dp-agentcore-identity
+  prompt: An agent must read a user's calendar in a third-party SaaS application on that user's behalf, using OAuth, without storing tokens in the agent's code. Which AgentCore service handles this?
+  choices:
+    - text: AgentCore Identity
+      correct: true
+    - text: AgentCore Observability
+    - text: AWS Secrets Manager with a shared admin token
+      why: A shared token wouldn't act as the individual user.
+    - text: IAM access keys in environment variables
+  explanation: AgentCore Identity manages inbound authentication and outbound OAuth flows, storing tokens in a secure vault so agents act on behalf of users.
+
+- id: dp-agents-classic
+  prompt: A new AWS account wants to build its first agent on AWS in December 2026. A tutorial uses Amazon Bedrock Agents. What should the team know?
+  choices:
+    - text: Bedrock Agents, now called Bedrock Agents Classic, stopped accepting new customers on 30 July 2026; AWS points new agent builders to AgentCore
+      correct: true
+    - text: Bedrock Agents is the only way to build agents on AWS
+    - text: Agents must be built on SageMaker HyperPod
+    - text: Bedrock Agents was renamed AgentCore with no other change
+      why: They are different services; Agents Classic is a managed agent definition, AgentCore runs agents built with any framework.
+  explanation: Existing Agents Classic users keep access; new projects use AgentCore (with a framework, or its managed harness).
+
+- id: dp-agent-definition
+  prompt: What distinguishes an AI agent from a single prompt-response call to a foundation model?
+  choices:
+    - text: The model decides in a loop which actions or tools to call, observes the results and continues until the goal is reached
+      correct: true
+    - text: Agents always use larger models
+    - text: Agents never call external systems
+    - text: Agents don't use prompts
+  explanation: An agent combines a model, instructions, tools, memory and an orchestration loop; that autonomy is why agents need guardrails, limits and observability.
+
+- id: dp-code-interpreter
+  prompt: An analytics agent must run Python code it writes to analyze uploaded CSV files, without the code being able to reach the company's network. Which AgentCore tool fits?
+  choices:
+    - text: AgentCore Code Interpreter, a sandboxed code execution environment
+      correct: true
+    - text: Running the code in the agent's own process
+      why: Generated code would run with the agent's permissions and network access.
+    - text: AgentCore Browser
+    - text: AWS CodeBuild
+  explanation: Code Interpreter isolates generated code in a managed sandbox; AgentCore Browser similarly isolates web browsing.

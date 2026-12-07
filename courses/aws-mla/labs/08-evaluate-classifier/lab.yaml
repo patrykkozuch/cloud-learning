@@ -1,0 +1,40 @@
+title: Evaluate a classifier and choose its threshold
+summary: Evaluate a fraud model the way the business experiences it - build the confusion matrix and metrics, compute ROC AUC, pick the threshold with the lowest expected cost on validation data, report on the untouched test set, and publish the metrics to CloudWatch.
+difficulty: intermediate
+mode: faded
+minutes: 40
+domain: develop
+modules: [evaluation]
+tags: [python, evaluation, metrics, cloudwatch, s3]
+objectives:
+  - Build a confusion matrix and compute precision, recall, specificity and F1
+  - Compute ROC AUC as a ranking metric, with ties
+  - Choose a decision threshold from the costs of errors, on validation data only
+  - See why accuracy misleads with rare positives
+  - Store an evaluation report and publish model metrics with a version dimension
+open: [evaluate.py]
+actions:
+  - label: Evaluate
+    command: python evaluate.py
+  - label: Show report
+    command: aws s3 cp s3://ml-model-evaluation/fraud/v3/evaluation.json -
+  - label: List metrics
+    command: aws cloudwatch list-metrics --namespace MLModels/FraudDetector
+checks:
+  - name: confusion_matrix() counts the four outcomes
+    run: python "$LAB_DIR/checks/check.py" confusion
+  - name: classification_metrics() computes precision, recall and F1
+    run: python "$LAB_DIR/checks/check.py" metrics
+  - name: roc_auc() ranks pairs correctly
+    run: python "$LAB_DIR/checks/check.py" auc
+  - name: choose_threshold() minimizes the expected cost
+    run: python "$LAB_DIR/checks/check.py" threshold
+  - name: The test report and CloudWatch metrics are published
+    run: python "$LAB_DIR/checks/check.py" report
+    hint: Click **Evaluate** after finishing the TODOs, then run the checks again.
+hints:
+  - "`predicted = score >= threshold`; then four cases by `predicted` and `label`."
+  - "`ratio(cm[\"tp\"], cm[\"tp\"] + cm[\"fp\"])` is precision; F1 uses the precision and recall you just computed."
+  - "For AUC, `below = _count_below(negatives, p)` and `ties = _count_below(negatives, p, inclusive=True) - below`; add `below + 0.5 * ties`."
+  - "Loop `for threshold in sorted(set(scores), reverse=True)` and replace the best only when the cost is strictly lower: the first of two equal costs is the higher threshold."
+  - "`MetricData=[{\"MetricName\": name, \"Dimensions\": [{\"Name\": \"ModelVersion\", \"Value\": MODEL_VERSION}], \"Value\": value, \"Unit\": \"None\"} for name, value in metrics.items()]`."

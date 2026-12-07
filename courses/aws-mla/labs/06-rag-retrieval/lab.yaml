@@ -1,0 +1,40 @@
+title: RAG retrieval with S3 Vectors
+summary: Build and measure the retrieval half of RAG - chunk policy documents with overlap, store their embeddings and metadata in an Amazon S3 Vectors index, filter by metadata, and score retrieval with hit rate@k and MRR on a labeled question set.
+difficulty: intermediate
+mode: faded
+minutes: 45
+domain: data
+modules: [genai-data, genai-customization, provisioning]
+tags: [python, generative-ai, rag, s3-vectors, embeddings]
+objectives:
+  - Split documents into fixed-size chunks with overlap
+  - Create a vector index whose dimension and metric match the embeddings, with non-filterable metadata for the text
+  - Store vectors with the metadata retrieval needs, in batches
+  - Restrict retrieval with a metadata filter
+  - Measure retrieval with hit rate@k and mean reciprocal rank, and compare chunking settings
+open: [rag.py, eval_questions.json, docs/laptop-replacement.md]
+actions:
+  - label: Build and evaluate
+    command: python rag.py
+  - label: Show the index
+    command: aws s3vectors get-index --vector-bucket-name policy-kb --index-name policies
+  - label: List vectors
+    command: aws s3vectors list-vectors --vector-bucket-name policy-kb --index-name policies --max-results 5 --return-metadata
+checks:
+  - name: chunk() makes overlapping fixed-size chunks
+    run: python "$LAB_DIR/checks/check.py" chunk
+  - name: Every chunk is indexed with its metadata
+    run: python "$LAB_DIR/checks/check.py" index
+    hint: Click **Build and evaluate** after TODOs 1 and 2.
+  - name: retrieve() filters by category
+    run: python "$LAB_DIR/checks/check.py" filter
+  - name: retrieval_metrics() computes hit rate and MRR
+    run: python "$LAB_DIR/checks/check.py" metrics
+  - name: Retrieval finds the answers
+    run: python "$LAB_DIR/checks/check.py" quality
+hints:
+  - "A loop over chunk starts: `for start in range(0, len(words), size - overlap):`, appending `words[start:start + size]` and breaking once `start + size >= len(words)`."
+  - "Index settings such as non-filterable keys are fixed at creation; create_index() deletes and recreates the index on every run, so a changed setting takes effect on the next run."
+  - "The metadata for each vector: `{\"doc\": c[\"doc\"], \"category\": c[\"category\"], \"text\": c[\"text\"]}`."
+  - "Add the filter only when a category was given: `if category: request[\"filter\"] = {\"category\": {\"$eq\": category}}`."
+  - "For MRR, `for rank, relevant in enumerate(ranking, start=1)`, add `1 / rank` for the first True and break."

@@ -1,0 +1,74 @@
+title: Detect drift and trigger retraining
+summary: Monitor the churn endpoint without Model Monitor - compare three days of captured traffic with the training baseline using PSI, report data quality violations in Model Monitor's format, publish CloudWatch metrics with an M-of-N alarm, and route drift events with an EventBridge numeric filter so that only valid, drifted data queues retraining.
+difficulty: intermediate
+mode: faded
+minutes: 50
+domain: operate
+modules: [monitoring, mlops]
+tags: [terraform, python, cloudwatch, eventbridge, sqs, s3, drift]
+objectives:
+  - Read SageMaker AI data capture records and compare a day of traffic with a training baseline
+  - Compute PSI with the baseline's bins, including open-ended and empty bins
+  - Report completeness and data type violations separately from drift, in Model Monitor's format
+  - Publish per-feature CloudWatch metrics and alarm on persistent drift with M of N datapoints
+  - Route drift events with EventBridge numeric matching so that broken data never starts retraining
+open: [monitor.py, main.tf, baseline.json]
+actions:
+  - label: Init
+    command: terraform init
+  - label: Apply
+    command: terraform apply -auto-approve
+  - label: Simulate traffic
+    command: python simulate_traffic.py
+  - label: Show a captured record
+    command: >-
+      key=$(aws s3api list-objects-v2 --bucket churn-monitoring --prefix datacapture/ --query 'Contents[0].Key' --output text)
+      && echo "s3://churn-monitoring/$key" && aws s3 cp "s3://churn-monitoring/$key" - | head -1 | python -m json.tool
+  - label: Run job for 2026-12-01
+    command: python monitor.py 2026-12-01
+  - label: Run job for 2026-12-02
+    command: python monitor.py 2026-12-02
+  - label: Run job for 2026-12-03
+    command: python monitor.py 2026-12-03
+  - label: Show the 2026-12-03 violations
+    command: aws s3 cp s3://churn-monitoring/reports/churn-endpoint/2026/12/03/constraint_violations.json -
+  - label: Read retraining queue
+    command: >-
+      aws sqs receive-message --queue-url "$(terraform output -raw retraining_queue_url)"
+      --max-number-of-messages 10 --wait-time-seconds 2 --query 'Messages[].Body' --output text
+  - label: Show alarms
+    command: >-
+      aws cloudwatch describe-alarms --alarm-names churn-feature-drift churn-data-quality --query
+      'MetricAlarms[].{Alarm: AlarmName, Metric: MetricName, Periods: EvaluationPeriods, Datapoints: DatapointsToAlarm, State: StateValue}'
+      --output table
+  - label: Destroy
+    command: terraform destroy -auto-approve
+    confirm: true
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: bin_shares() uses the baseline's bins, with open-ended first and last bins
+    run: python "$LAB_DIR/checks/check.py" bins
+  - name: psi() matches the lesson and handles empty bins
+    run: python "$LAB_DIR/checks/check.py" psi
+  - name: quality_violations() finds incomplete and wrongly typed features
+    run: python "$LAB_DIR/checks/check.py" quality
+  - name: publish() sends the metrics and one drift event
+    run: python "$LAB_DIR/checks/check.py" publish
+  - name: The drift alarm needs 2 of the last 3 days above 0.2
+    run: python "$LAB_DIR/checks/check.py" alarm
+    hint: Did you click **Apply** after TODO 5?
+  - name: Only drift with clean data queues a retraining request
+    run: python "$LAB_DIR/checks/check.py" rule
+    hint: Did you click **Apply** after TODO 6?
+  - name: Three days end to end
+    run: python "$LAB_DIR/checks/check.py" pipeline
+    hint: Click **Simulate traffic** once; this check runs the job for each day itself.
+    timeout: 600
+hints:
+  - "For each value, `counts[bisect.bisect_right(edges, value)] += 1`; then `[c / len(values) if values else 0.0 for c in counts]`."
+  - "In the loop over `zip(expected, actual, strict=True)`, write `e, a = max(e, eps), max(a, eps)` before `total += (a - e) * math.log(a / e)`."
+  - "Wrong types: `numeric = spec[\"type\"] == \"numeric\"` and `wrong = sum(1 for v in present if not (is_number(v) if numeric else isinstance(v, str)))`. Compare `wrong / len(present)` with `limit` only when `present` isn't empty."
+  - "One FeaturePSI entry per feature: `{\"MetricName\": \"FeaturePSI\", \"Dimensions\": [*endpoint, {\"Name\": \"Feature\", \"Value\": name}], \"Value\": value, \"Unit\": \"None\"}` for `name, value in report[\"psi\"].items()`."
+  - "In the rule's `detail`, add `max_psi = [{ numeric = [\">\", 0.2] }]` and `data_quality_violations = [0]`. Conditions on different fields must all match."

@@ -1,0 +1,76 @@
+title: Guard a support assistant with Bedrock Guardrails
+summary: Configure a guardrail that blocks prompt attacks, masks personal data and checks that answers are grounded, publish a version, require it in IAM, send it correctly with Converse, and tell blocked answers from masked ones in a log that is safe to keep.
+difficulty: intermediate
+mode: faded
+minutes: 50
+domain: operate
+modules: [security]
+tags: [terraform, python, bedrock, guardrails, iam, security]
+objectives:
+  - Configure prompt attack, sensitive information and contextual grounding policies in a guardrail
+  - Publish an immutable guardrail version and keep it in step with the configuration
+  - Require a guardrail version in IAM with the bedrock:GuardrailIdentifier condition key and an explicit deny
+  - Mark the grounding source, the query and the guarded content in a Converse request
+  - Tell answered, masked and blocked responses apart from stopReason and the guardrail trace
+  - Keep the original sensitive values in a trace out of logs
+open: [main.tf, assistant.py]
+actions:
+  - label: Init
+    command: terraform init
+  - label: Apply
+    command: terraform apply -auto-approve
+  - label: Show the guardrail
+    command: >-
+      aws bedrock get-guardrail --guardrail-identifier "$(terraform output -raw guardrail_id)"
+      --query '{Version: version, Prompt: contentPolicy.filters[?type==`PROMPT_ATTACK`],
+      PII: sensitiveInformationPolicy, Grounding: contextualGroundingPolicy.filters}'
+  - label: List versions
+    command: >-
+      aws bedrock list-guardrails --guardrail-identifier "$(terraform output -raw guardrail_id)"
+      --query 'guardrails[].[version, description, updatedAt]' --output table
+  - label: Ask the assistant
+    command: python assistant.py
+  - label: Review sample responses
+    command: python review.py
+  - label: Test the role without a guardrail
+    command: >-
+      aws iam simulate-principal-policy
+      --policy-source-arn "arn:aws:iam::$(aws sts get-caller-identity --query Account --output text):role/support-assistant"
+      --action-names bedrock:InvokeModel
+      --resource-arns "arn:aws:bedrock:us-east-1:$(aws sts get-caller-identity --query Account --output text):inference-profile/us.amazon.nova-lite-v1:0"
+      --query 'EvaluationResults[].[EvalActionName,EvalDecision]' --output table
+  - label: Destroy
+    command: terraform destroy -auto-approve
+    confirm: true
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The guardrail blocks prompt attacks in user input
+    run: python "$LAB_DIR/checks/check.py" filters
+    hint: Did you click **Apply** after TODO 1?
+  - name: Contact details and account numbers are masked, card numbers blocked
+    run: python "$LAB_DIR/checks/check.py" pii
+    hint: Did you click **Apply** after TODO 2?
+  - name: Answers must be grounded in the handbook and relevant to the question
+    run: python "$LAB_DIR/checks/check.py" grounding
+    hint: Did you click **Apply** after TODO 3?
+  - name: A published version carries the full configuration
+    run: python "$LAB_DIR/checks/check.py" version
+  - name: The assistant's role can call the model only with that version
+    run: python "$LAB_DIR/checks/check.py" iam
+  - name: build_request() sends the guardrail and marks what it checks
+    run: python "$LAB_DIR/checks/check.py" request
+  - name: summarize() tells answered, masked and blocked responses apart, without leaking
+    run: python "$LAB_DIR/checks/check.py" summarize
+  - name: The assistant asks its questions through the published version
+    run: python "$LAB_DIR/checks/check.py" run
+    hint: This check runs assistant.py itself; click **Apply** first.
+    timeout: 300
+hints:
+  - "The prompt attack filter is one more `filters_config` block in `content_policy_config`, with `type = \"PROMPT_ATTACK\"`, `input_strength = \"HIGH\"` and `output_strength = \"NONE\"`."
+  - "In `sensitive_information_policy_config`, each built-in type is a `pii_entities_config { type = \"EMAIL\" action = \"ANONYMIZE\" }` block (card numbers: `CREDIT_DEBIT_CARD_NUMBER`, `BLOCK`), and the account number is a `regexes_config` block with `name = \"account-number\"`, `pattern = \"AC-[0-9]{8}\"` and `action = \"ANONYMIZE\"`."
+  - "`contextual_grounding_policy_config` holds two `filters_config` blocks, with `type = \"GROUNDING\"` and `type = \"RELEVANCE\"` and a `threshold` each."
+  - "The condition value is `\"${aws_bedrock_guardrail.support.guardrail_arn}:${aws_bedrock_guardrail_version.release.version}\"`. Allow with `test = \"StringEquals\"`, deny with `test = \"StringNotEquals\"`, both on `variable = \"bedrock:GuardrailIdentifier\"`."
+  - "The question block is `{\"guardContent\": {\"text\": {\"text\": question, \"qualifiers\": [\"query\", \"guard_content\"]}}}`, and each passage gets `[\"grounding_source\"]`."
+  - "In summarize(), collect `(policy, entry)` pairs with `entries(assessment)` for each assessment in `trace[\"inputAssessment\"].values()` and in every list in `trace[\"outputAssessments\"].values()`, skipping entries whose `action` is `\"NONE\"`."

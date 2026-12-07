@@ -1,0 +1,36 @@
+title: A secure, cataloged data lake
+summary: Build the S3 and Glue foundation for ML training data with Terraform - encrypted, versioned and private storage, lifecycle tiers, a partitioned Parquet table and a data quality ruleset.
+difficulty: beginner
+mode: faded
+minutes: 30
+domain: data
+modules: [ingest-store, quality-bias]
+tags: [terraform, s3, kms, glue, data-quality]
+objectives:
+  - Protect a training data bucket with versioning, SSE-KMS with Bucket Keys and a public access block
+  - Cut storage cost with lifecycle transitions and noncurrent version expiration
+  - Register a partitioned Parquet table and a partition in the Glue Data Catalog
+  - Express data quality requirements as Glue Data Quality rules in DQDL
+open: [main.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The bucket is versioned, encrypted with your KMS key and private
+    run: python "$LAB_DIR/checks/check.py" bucket
+    hint: Did you run **Apply** after TODOs 1 to 3?
+  - name: Lifecycle rules tier raw data and expire old versions
+    run: python "$LAB_DIR/checks/check.py" lifecycle
+  - name: transactions is a partitioned Parquet table
+    run: python "$LAB_DIR/checks/check.py" table
+  - name: The 2026-12-01 partition is registered
+    run: python "$LAB_DIR/checks/check.py" partition
+  - name: A data quality ruleset guards the table
+    run: python "$LAB_DIR/checks/check.py" quality
+hints:
+  - "Encryption: `sse_algorithm = \"aws:kms\"`, `kms_master_key_id = aws_kms_key.data.arn`, and `bucket_key_enabled = true` inside the `rule` block (next to `apply_server_side_encryption_by_default`)."
+  - "The public access block has four booleans: `block_public_acls`, `block_public_policy`, `ignore_public_acls` and `restrict_public_buckets`."
+  - "A rule for every object uses an empty `filter {}`; the expiration block is `noncurrent_version_expiration { noncurrent_days = 30 }`."
+  - "A partition key is a `partition_keys { name = \"dt\"  type = \"string\" }` block on the table, with each argument on its own line."
+  - "In the storage descriptor: `input_format = local.parquet_input`, `output_format = local.parquet_output` and `ser_de_info { serialization_library = local.parquet_serde }`."
+  - "The partition resource needs `database_name`, `table_name`, `partition_values = [\"2026-12-01\"]` and a `storage_descriptor` with the day's folder."

@@ -23,10 +23,11 @@ dependencies = [
 
 [project.optional-dependencies]
 # Tools the lab runner needs: AWS SDK for checks and learner scripts, type stubs
-# for boto3 IntelliSense, and the Python language server.
+# for boto3 IntelliSense (including the ML services the AWS MLA course uses), and
+# the Python language server.
 runner = [
     "boto3>=1.35",
-    "boto3-stubs[essential,iam,sts,sns,ssm,secretsmanager,kms,logs,cloudwatch,ecr,route53,elbv2,autoscaling,events,stepfunctions,apigateway]>=1.35",
+    "boto3-stubs[essential,iam,sts,sns,ssm,secretsmanager,kms,logs,cloudwatch,ecr,route53,elbv2,autoscaling,events,stepfunctions,apigateway,sagemaker,sagemaker-runtime,application-autoscaling,kinesis,firehose,glue,bedrock,bedrock-runtime,s3vectors,budgets]>=1.35",
     "basedpyright>=1.20",
 ]
 

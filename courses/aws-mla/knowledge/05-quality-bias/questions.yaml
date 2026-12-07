@@ -1,0 +1,284 @@
+- id: dq-glue-dq-etl
+  prompt: A nightly AWS Glue ETL job must stop before writing to the curated zone if more than 1% of `customer_id` values are missing or any `age` is outside 0 to 120. What is the most direct way to implement this?
+  choices:
+    - text: Add an AWS Glue Data Quality evaluation to the job with DQDL rules such as `Completeness "customer_id" > 0.99` and `ColumnValues "age" between 0 and 120`, and fail the job when rules fail
+      correct: true
+    - text: Run an Athena query after the data is written and delete bad files manually
+      why: Bad data would already be in the curated zone, and the check would depend on someone acting.
+    - text: Create a Glue crawler on the curated zone
+      why: Crawlers infer schemas; they do not validate values.
+    - text: Enable S3 Versioning on the curated bucket
+  explanation: Glue Data Quality evaluates DQDL rulesets on data in transit inside ETL jobs (or at rest on catalog tables) and can fail the job, publish metrics and route failing rows.
+
+- id: dq-recommend-rules
+  prompt: A team has a new 500-column table and doesn't know which quality rules to write. Which AWS Glue Data Quality capability gives it a starting set?
+  choices:
+    - text: Rule recommendations, which profile the data and suggest a DQDL ruleset
+      correct: true
+    - text: Job bookmarks
+    - text: The FindMatches transform
+    - text: Partition indexes
+  explanation: Recommendations analyze the data and propose rules (completeness, uniqueness, value ranges, allowed values), which you review and adjust.
+
+- id: dq-dimensions
+  type: multi
+  prompt: Which TWO are standard dimensions of data quality that validation rules check?
+  choices:
+    - text: Completeness, such as the share of non-null values
+      correct: true
+    - text: Freshness (timeliness), such as the age of the newest record
+      correct: true
+    - text: The number of AWS accounts that can read the data
+    - text: The storage class of the S3 objects
+    - text: The model's accuracy
+      why: Model accuracy is evaluated later; data quality checks come before training.
+  explanation: Common dimensions are completeness, validity (types, ranges, formats), uniqueness, consistency, accuracy and timeliness.
+
+- id: dq-databrew-profile
+  prompt: Analysts want column statistics, value distributions, missing-value counts and correlations for a dataset, plus a set of quality rules evaluated each time, without writing code. Which feature provides this?
+  choices:
+    - text: AWS Glue DataBrew profile jobs with a data quality ruleset
+      correct: true
+    - text: Amazon CloudWatch Logs Insights
+    - text: SageMaker AI Debugger
+      why: Debugger inspects training jobs, not datasets.
+    - text: AWS Config rules
+  explanation: DataBrew profile jobs compute statistics for every column and can validate data quality rules, with results in the console and in S3.
+
+- id: dq-ground-truth-private
+  prompt: Medical images must be labeled by the hospital's own radiologists, and the data must not leave the organization's control. Which Ground Truth workforce should you use?
+  choices:
+    - text: A private workforce of the hospital's radiologists
+      correct: true
+    - text: Amazon Mechanical Turk
+      why: The public crowd must never see confidential or regulated data, and lacks medical expertise.
+    - text: Automated data labeling only
+      why: Active learning still needs human labels to start, and medical labels require experts.
+    - text: A random vendor from AWS Marketplace without checking compliance
+  explanation: Ground Truth supports three workforces. Private workforces are your own people, authenticated through Amazon Cognito or your identity provider.
+
+- id: dq-automated-labeling
+  prompt: A Ground Truth image classification job has 200,000 images. How can it reduce labeling cost with active learning?
+  choices:
+    - text: Enable automated data labeling, which trains a model on human labels, labels the images it is confident about, and sends only uncertain ones to people
+      correct: true
+    - text: Send each image to only one worker and skip consolidation
+      why: That lowers cost but also label quality, and does not use active learning.
+    - text: Use Amazon Rekognition to label everything automatically without humans
+      why: Generic labels rarely match a custom label set, and quality would be unknown.
+    - text: Label a random 1% and train on that only
+  explanation: Automated data labeling can cut labeling cost substantially on large datasets of supported task types.
+
+- id: dq-annotation-consolidation
+  prompt: Why does Ground Truth send each item to several workers and consolidate their answers?
+  choices:
+    - text: To improve label accuracy, because individual workers make mistakes and consolidation (for example a weighted majority) produces a more reliable label
+      correct: true
+    - text: To make the job finish faster
+    - text: Because each worker can only see part of an image
+    - text: To train the model on several labels per item
+  explanation: More workers per item cost more but give higher-quality labels; the right number depends on how hard and how important the task is.
+
+- id: dq-a2i
+  prompt: A Textract-based invoice pipeline must send extractions with low confidence to human reviewers before they enter the ERP system. Which service provides this human review loop?
+  choices:
+    - text: Amazon Augmented AI (Amazon A2I)
+      correct: true
+    - text: SageMaker Ground Truth labeling jobs
+      why: Ground Truth labels training datasets in batches; A2I reviews individual predictions in production workflows.
+    - text: Amazon Mechanical Turk directly, without a workflow
+    - text: Amazon Comprehend
+  explanation: A2I has built-in integrations with Textract and Rekognition, and custom workflows for any model, with conditions such as confidence thresholds that trigger human review.
+
+- id: dq-vendor-workforce
+  prompt: A company already uses SageMaker Ground Truth. It needs 500,000 street images labeled with bounding boxes, has no staff to spare, and its security team requires labelers from a company that has been reviewed for data handling. Which workforce fits?
+  choices:
+    - text: A vendor workforce from a labeling company listed in AWS Marketplace
+      correct: true
+    - text: A private workforce of its own employees
+      why: That requires staff the company doesn't have.
+    - text: The public Mechanical Turk crowd
+      why: Anonymous crowd workers don't meet the requirement for a reviewed labeling company.
+    - text: Amazon A2I
+      why: A2I reviews individual production predictions; it doesn't label training datasets.
+  explanation: Ground Truth supports three workforces. Vendor workforces are managed external teams that you choose in AWS Marketplace, for scale without managing the labelers yourself.
+
+- id: dq-class-imbalance-ci
+  prompt: A loan dataset has 9,000 applicants in facet a and 1,000 in facet d (the sensitive group). What is the class imbalance (CI) metric?
+  choices:
+    - text: "0.8"
+      correct: true
+    - text: "0.1"
+    - text: "9"
+    - text: −0.8
+      why: CI is (n_a − n_d) / (n_a + n_d); facet a is the larger group here, so the result is positive.
+  explanation: CI = (9,000 − 1,000) / (9,000 + 1,000) = 0.8. Values near ±1 mean one facet is badly under-represented.
+
+- id: dq-dpl
+  prompt: In a training set, 60% of applicants in facet a have the positive label (approved) but only 30% in facet d. What is the difference in proportions of labels (DPL)?
+  choices:
+    - text: "0.3"
+      correct: true
+    - text: "0.9"
+    - text: "2.0"
+    - text: "0.5"
+  explanation: DPL = q_a − q_d = 0.6 − 0.3 = 0.3. A model trained on these labels may learn to approve facet d less often.
+
+- id: dq-clarify-pretraining
+  prompt: Which SageMaker AI capability computes pre-training bias metrics such as CI and DPL on a dataset before you train?
+  choices:
+    - text: SageMaker Clarify
+      correct: true
+    - text: SageMaker Debugger
+    - text: SageMaker Model Monitor data quality monitoring
+      why: Model Monitor watches production data; Clarify computes bias reports (and Model Monitor uses Clarify for bias drift).
+    - text: Amazon Macie
+  explanation: Clarify runs as a processing job (or a ClarifyCheck step in Pipelines) and reports pre-training and post-training bias metrics for the facets you specify. Clarify stopped accepting new customers in July 2026; new accounts compute the same published formulas with pandas or scikit-learn.
+
+- id: dq-bias-sources
+  prompt: A face-matching model performs worse for people with darker skin tones. The training images came mostly from one region's ID photos. Which type of bias is the most likely root cause?
+  choices:
+    - text: Sampling (selection) bias, because the training data under-represents some groups
+      correct: true
+    - text: Overfitting to the validation set
+    - text: Too many epochs
+    - text: Concept drift
+      why: Drift is change over time in production; this problem was built into the training data.
+  explanation: When groups are under-represented in training data, the model learns less about them. Measure representation across facets before training and collect or rebalance data.
+
+- id: dq-image-bias
+  prompt: A team wants to check that an image dataset for a skin-condition classifier represents all skin tones and age groups adequately. What is the most reliable approach?
+  choices:
+    - text: Record the relevant attributes as metadata during collection (with consent), then compute representation and label-proportion metrics per facet and fill gaps with targeted collection or augmentation
+      correct: true
+    - text: Assume the distribution is fine because the dataset is large
+      why: Size does not guarantee balance; large datasets often amplify majority groups.
+    - text: Train the model first and look at overall accuracy
+      why: Overall accuracy can hide poor performance on small groups.
+    - text: Remove all images of under-represented groups to make the dataset uniform
+  explanation: Bias metrics such as CI and DPL apply to image and text data too, once each item carries facet metadata. Measuring before training is cheaper than fixing a deployed model.
+
+- id: dq-proxy-features
+  prompt: A team removes the "gender" column from a hiring dataset, but a bias report still shows a large disparity. Which explanation is most likely?
+  choices:
+    - text: Other features act as proxies for gender, such as certain hobbies, first names or previous job titles
+      correct: true
+    - text: The model can read deleted columns from the S3 version history
+    - text: Bias metrics are random
+    - text: Removing a column always increases bias
+  explanation: Dropping a sensitive attribute rarely removes bias, because correlated features carry the same information. Keep the attribute for measurement, and mitigate in the data or the model.
+
+- id: dq-smote
+  prompt: A fraud training set has 0.5% positive examples. Which technique creates new synthetic minority examples by interpolating between existing ones?
+  choices:
+    - text: SMOTE (Synthetic Minority Over-sampling Technique)
+      correct: true
+    - text: Random undersampling
+      why: Undersampling removes majority examples; it creates nothing.
+    - text: Min-max scaling
+    - text: One-hot encoding
+  explanation: SMOTE picks a minority example and one of its nearest minority neighbors and creates a new point between them. Apply it to training data only.
+
+- id: dq-scale-pos-weight
+  prompt: You train the SageMaker AI built-in XGBoost algorithm on a dataset with 99 negatives for every positive. Which hyperparameter compensates for the imbalance without resampling the data?
+  choices:
+    - text: "`scale_pos_weight`, set to about the ratio of negatives to positives (99)"
+      correct: true
+    - text: "`max_depth`"
+    - text: "`eta`"
+      why: That is the learning rate.
+    - text: "`num_round`"
+  explanation: Class weighting makes errors on the rare class cost more during training, a common alternative to resampling.
+
+- id: dq-resample-test
+  prompt: You oversample the minority class to balance training data. What should you do with the test set?
+  choices:
+    - text: Leave it with the original, real class distribution
+      correct: true
+    - text: Oversample it in the same way
+      why: Evaluation must reflect production data; a balanced test set misstates precision and the real-world error mix.
+    - text: Remove all minority examples from it
+    - text: Merge it into the training data
+  explanation: Resample only the training data. Validation and test sets must keep the real distribution.
+
+- id: dq-imbalance-metric
+  prompt: For a model that detects a defect present in 1% of products, which evaluation metric is the most informative?
+  choices:
+    - text: Precision, recall and the area under the precision-recall curve
+      correct: true
+    - text: Accuracy
+      why: Predicting "no defect" for everything scores 99%.
+    - text: Mean squared error of the class labels
+    - text: The number of training epochs
+  explanation: With rare positives, focus on how many defects are caught (recall) and how many alarms are real (precision).
+
+- id: dq-text-imbalance
+  prompt: A text classifier has only 150 examples of a "legal threat" class among 60,000 support messages. Which approach increases the minority class while keeping examples realistic?
+  choices:
+    - text: Augment the minority class with paraphrases or back-translations, review a sample, and combine with class weights during training
+      correct: true
+    - text: Delete 59,000 majority messages
+      why: Extreme undersampling throws away most of the information.
+    - text: Copy each minority message 400 times
+      why: Exact copies add no variety and encourage memorization.
+    - text: Merge the minority class into the largest class
+  explanation: Augmentation adds variety for text and images; class weights or threshold tuning address the remaining imbalance.
+
+- id: dq-stratified
+  prompt: You split a dataset with 3% positives into training, validation and test sets. Which split technique keeps about 3% positives in each split?
+  choices:
+    - text: Stratified sampling on the label
+      correct: true
+    - text: Random sampling without stratification
+      why: Small splits can end up with too few positives by chance.
+    - text: Splitting alphabetically by customer name
+    - text: Putting all positives in the test set
+  explanation: Stratification preserves class proportions in every split, which keeps evaluation stable for rare classes.
+
+- id: dq-time-split
+  prompt: A demand forecasting model is trained on three years of daily sales. How should you split the data for evaluation?
+  choices:
+    - text: By time, training on earlier periods and evaluating on later ones
+      correct: true
+    - text: Shuffle all days randomly, then split 80/20
+      why: Random splits let the model learn from days after the ones it is tested on, which overstates accuracy.
+    - text: Stratified by day of week
+    - text: Use the same data for training and testing
+  explanation: Temporal data must be evaluated on the future relative to training. Use rolling or expanding windows for more robust estimates.
+
+- id: dq-group-split
+  prompt: A dataset contains several records per patient. Why should all records of a patient go into the same split?
+  choices:
+    - text: Otherwise the model can recognise the patient in the test set from training records, which inflates evaluation
+      correct: true
+    - text: Because patients cannot appear in more than one S3 object
+    - text: To make the splits the same size
+    - text: Because Clarify requires it
+  explanation: Group-aware splitting (by patient, customer or device) tests whether the model generalizes to new entities, which is what happens in production.
+
+- id: dq-kfold
+  prompt: A labeled dataset has only 800 rows. How can you get a more reliable estimate of model performance than a single 80/20 split?
+  choices:
+    - text: K-fold cross-validation
+      correct: true
+    - text: Train on all 800 rows and evaluate on the same rows
+      why: That measures memorization, not generalization.
+    - text: Use a 99/1 split
+    - text: Duplicate the dataset
+  explanation: K-fold trains k models, each evaluated on a different held-out fold, and averages the results, using all data for both training and evaluation.
+
+- id: dq-shuffle
+  type: truefalse
+  prompt: You should shuffle rows before randomly splitting non-temporal data, because files are often ordered (for example by date or by label).
+  answer: true
+  explanation: Ordered data split without shuffling can put whole categories or periods in one split. For temporal data, split by time instead of shuffling.
+
+- id: dq-data-freshness
+  prompt: A daily churn pipeline must not train on a customer table if the newest record is older than 24 hours. Which DQDL rule type expresses this?
+  choices:
+    - text: DataFreshness
+      correct: true
+    - text: IsUnique
+    - text: ColumnLength
+    - text: RowCount
+  explanation: "`DataFreshness \"updated_at\" <= 24 hours` fails when the data is stale, which protects the pipeline from training on an outdated extract."

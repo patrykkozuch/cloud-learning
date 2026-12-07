@@ -1,0 +1,9 @@
+title: Choosing a modeling approach
+description: Frame business problems as ML tasks, decide between managed AI services, SageMaker AI built-in algorithms, your own code and foundation models, pick a foundation model on Amazon Bedrock, and choose between prompting, RAG, fine-tuning and other customization strategies.
+domain: develop
+objectives:
+  - Translate a business problem into an ML task type (classification, regression, clustering, forecasting, recommendation, generation) and know when ML is not the answer
+  - Choose a managed AI service such as Amazon Textract, Rekognition, Comprehend, Transcribe or Translate when it already solves the task
+  - Match SageMaker AI built-in algorithms to problems, data types and their key hyperparameters
+  - Select a foundation model on Amazon Bedrock or SageMaker JumpStart by modality, quality, context window, latency, cost and control
+  - Choose between prompt engineering, RAG patterns, fine-tuning, reinforcement fine-tuning, distillation and custom model import

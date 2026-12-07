@@ -1,0 +1,301 @@
+- id: gd-embedding-what
+  prompt: What is an embedding in the context of generative AI applications?
+  choices:
+    - text: A fixed-length numeric vector that represents the meaning of a text, image or other input, so that similar inputs have nearby vectors
+      correct: true
+    - text: A compressed copy of the original document
+      why: An embedding cannot be decompressed back into the document.
+    - text: The list of tokens a model reads
+      why: Tokens are the model's input units; embeddings are dense vectors computed from them.
+    - text: A hash used to deduplicate documents
+      why: Hashes change completely with any edit; embeddings of similar texts stay close.
+  explanation: Embeddings let you search by meaning. A query and a passage about the same topic produce vectors with a small distance, even when they share no words.
+
+- id: gd-tokens-cost
+  prompt: Why do engineers count tokens rather than words or characters when working with foundation models?
+  choices:
+    - text: Models read and generate tokens, so context limits, latency and on-demand pricing are all measured in tokens
+      correct: true
+    - text: Tokens are always exactly one word
+      why: A token is often a sub-word piece; in English one word averages a little over one token.
+    - text: Tokens are only relevant for image models
+    - text: Bedrock bills per request regardless of length
+      why: On-demand text models are billed per input and output token.
+  explanation: Tokenizers split text into sub-word units. Long prompts consume context window, add latency and cost money, which is why chunk sizes and prompt templates are planned in tokens.
+
+- id: gd-same-embedding-model
+  prompt: A RAG application indexed its documents with one embedding model. A developer changes the query code to embed questions with a different, newer embedding model. What happens?
+  choices:
+    - text: Retrieval quality collapses, because query and document vectors come from different vector spaces; re-embed the documents with the new model
+      correct: true
+    - text: Retrieval improves, because the newer model is better
+      why: Vectors from different models are not comparable, even when their dimensions match.
+    - text: Nothing changes as long as both models output 1,024 dimensions
+    - text: The vector store converts the vectors automatically
+  explanation: Queries and documents must be embedded with the same model (and the same settings, such as dimensions and normalization). Changing the model means re-indexing.
+
+- id: gd-titan-dimensions
+  prompt: A team uses Amazon Titan Text Embeddings V2 and wants to cut vector storage cost and search latency, accepting a small loss in retrieval accuracy. What can it change?
+  choices:
+    - text: Request smaller embeddings, for example 256 or 512 dimensions instead of 1,024
+      correct: true
+    - text: Increase the chunk overlap
+      why: More overlap creates more, not fewer, vectors to store.
+    - text: Switch from cosine to Euclidean distance
+      why: The metric does not change vector size.
+    - text: Store the documents' full text instead of vectors
+  explanation: Titan Text Embeddings V2 supports 256, 512 and 1,024 dimensions. Smaller vectors take less memory and search faster, at a modest cost in accuracy.
+
+- id: gd-multimodal-embeddings
+  prompt: Users must be able to search a product catalog with a photo and find visually and semantically similar products described by images and text. Which kind of embedding model is needed?
+  choices:
+    - text: A multimodal embedding model that maps images and text into the same vector space, such as Amazon Titan Multimodal Embeddings or Amazon Nova Multimodal Embeddings
+      correct: true
+    - text: A text-only embedding model applied to the image file names
+      why: File names say little about what the image shows.
+    - text: Amazon Textract
+      why: Textract extracts text from documents, not visual similarity.
+    - text: A tokenizer
+  explanation: Multimodal embeddings put an image and text describing it close together, which enables image-to-image, text-to-image and image-to-text search.
+
+- id: gd-domain-augmentation
+  prompt: A classifier for rare maintenance-log categories has only 40 examples of one class. Which technique creates realistic additional text examples for that class?
+  choices:
+    - text: Domain-specific augmentation, such as paraphrasing with an LLM, back-translation and synonym replacement using the domain's vocabulary, followed by human or automated review
+      correct: true
+    - text: Copying the same 40 examples 10 times
+      why: Duplicates add no new information and encourage overfitting.
+    - text: Removing stop words
+    - text: Lowercasing the text
+  explanation: "Augmentation adds variety while keeping the label correct. Domain vocabulary matters: a general synonym list can change the meaning of technical terms."
+
+- id: gd-opensearch-hybrid
+  prompt: A RAG application must combine semantic vector search with exact keyword matching on part numbers, at a scale of tens of millions of vectors with low latency. Which vector store fits best?
+  choices:
+    - text: Amazon OpenSearch Service or OpenSearch Serverless, using a k-NN index with hybrid search
+      correct: true
+    - text: Amazon S3 with a CSV of vectors
+    - text: Amazon DynamoDB scans that compute cosine similarity
+      why: Scanning and scoring every item does not scale.
+    - text: Amazon Athena
+  explanation: OpenSearch combines lexical (BM25) and vector search in one query, with approximate k-NN indexes (HNSW or IVF) for low latency at scale.
+
+- id: gd-pgvector
+  prompt: An application already stores products in Amazon Aurora PostgreSQL and wants vector search over product descriptions, filtered by SQL conditions on price and stock, with transactional consistency. What should it use?
+  choices:
+    - text: The pgvector extension in Aurora PostgreSQL
+      correct: true
+    - text: A separate OpenSearch cluster synchronized nightly
+      why: It works, but adds a second system and stale data, which the requirement for consistency rules out.
+    - text: Amazon Kendra
+    - text: Amazon Redshift
+  explanation: pgvector stores embeddings in a column next to the relational data and supports HNSW and IVFFlat indexes, so one SQL query can filter and rank by similarity.
+
+- id: gd-s3-vectors
+  prompt: A company must store billions of document embeddings for a RAG application that is queried a few times per minute. Sub-second latency is acceptable, and the lowest storage cost is the priority. Which option fits best?
+  choices:
+    - text: Amazon S3 Vectors
+      correct: true
+    - text: An in-memory vector index on a large provisioned OpenSearch cluster
+      why: Keeping billions of vectors in memory is expensive for a workload with so few queries.
+    - text: Amazon ElastiCache with vector search
+      why: In-memory stores give the lowest latency at the highest cost per vector.
+    - text: Amazon EBS volumes
+  explanation: S3 Vectors provides purpose-built vector buckets and indexes with durable, low-cost storage and sub-second queries. It integrates with Bedrock Knowledge Bases and OpenSearch.
+
+- id: gd-ann-hnsw
+  prompt: Which statement about HNSW indexes for approximate nearest neighbor search is correct?
+  choices:
+    - text: They give fast, high-recall searches at the cost of more memory, and parameters such as ef_search trade latency for recall
+      correct: true
+    - text: They return exact nearest neighbors by comparing the query with every vector
+      why: That is exact (flat) search.
+    - text: They need no memory because they are stored in S3
+    - text: They only work with Euclidean distance
+  explanation: HNSW builds a layered graph of neighbors. Higher M and ef values improve recall but increase memory, build time and query latency.
+
+- id: gd-distance-metric
+  type: truefalse
+  prompt: For embeddings normalized to unit length, ranking by cosine similarity and ranking by dot product give the same order.
+  answer: true
+  explanation: For unit vectors, the dot product equals the cosine of the angle between them. Use the metric the embedding model recommends.
+
+- id: gd-memorydb
+  prompt: A real-time recommendation API needs vector search with single-digit-millisecond latency and very high recall, and the dataset fits in memory. Which option is designed for this?
+  choices:
+    - text: Vector search in Amazon MemoryDB (or Amazon ElastiCache)
+      correct: true
+    - text: Amazon S3 Vectors
+      why: S3 Vectors optimizes cost, with latencies in the hundreds of milliseconds.
+    - text: Amazon Athena
+    - text: AWS Glue Data Catalog
+  explanation: In-memory stores give the lowest latency and highest throughput, at a higher cost per stored vector.
+
+- id: gd-chunking-why
+  prompt: Why are documents split into chunks before they are embedded for RAG?
+  choices:
+    - text: So that each vector represents one focused passage, retrieval returns only relevant text, and the retrieved context fits the model's context window
+      correct: true
+    - text: Because embedding models only accept one sentence
+    - text: To make documents easier to read for humans
+    - text: Because vector stores cannot store more than 100 vectors per document
+  explanation: One vector for a 50-page document blurs many topics together. Chunks of a few hundred tokens make similarity search precise and prompts small.
+
+- id: gd-hierarchical-chunking
+  prompt: Retrieval finds precise matches with small chunks, but the model then lacks the surrounding context to answer well. Which Bedrock Knowledge Bases chunking strategy addresses this?
+  choices:
+    - text: Hierarchical chunking, which searches small child chunks and returns their larger parent chunks
+      correct: true
+    - text: No chunking
+      why: Whole documents make retrieval imprecise and prompts large.
+    - text: Fixed-size chunking with 0% overlap
+      why: Removing overlap makes the problem worse.
+    - text: Larger embedding dimensions
+  explanation: Hierarchical chunking separates what is matched (small, precise children) from what is returned to the model (larger parents with context).
+
+- id: gd-semantic-chunking
+  prompt: Which Bedrock Knowledge Bases chunking strategy splits text where the meaning changes, using a breakpoint percentile threshold and a buffer of surrounding sentences, and adds foundation model cost?
+  choices:
+    - text: Semantic chunking
+      correct: true
+    - text: Fixed-size chunking
+    - text: Default chunking
+    - text: No chunking
+  explanation: Semantic chunking compares the embeddings of neighboring sentence groups and breaks where they are least similar. It respects topic boundaries but costs more to ingest.
+
+- id: gd-metadata-filtering
+  prompt: A support assistant must answer only from documents for the product and software version the user has. Documents for all products share one knowledge base. What should you add?
+  choices:
+    - text: Metadata (product and version) for each document, and metadata filters on retrieval
+      correct: true
+    - text: A separate foundation model for each product
+    - text: A higher temperature
+      why: Temperature changes randomness in generation, not which documents are retrieved.
+    - text: Larger chunks
+  explanation: In Bedrock Knowledge Bases, a `<file>.metadata.json` file next to each S3 document defines attributes; retrieval filters (equals, in, greater than, and/or) restrict the search.
+
+- id: gd-parsing-tables
+  prompt: Many source PDFs contain tables and charts that plain text extraction garbles. Which Bedrock Knowledge Bases option improves how this content is parsed?
+  choices:
+    - text: Use the Amazon Bedrock Data Automation parser or a foundation model as the parser
+      correct: true
+    - text: Use a higher number of retrieval results
+    - text: Increase chunk overlap
+    - text: Store the PDFs in S3 Glacier
+  explanation: Advanced parsers understand layout, tables and figures and convert them to text (often Markdown) before chunking, which keeps tables meaningful.
+
+- id: gd-kb-sync
+  prompt: New and updated documents are added to the S3 data source of a Bedrock knowledge base every day. How does the knowledge base pick them up?
+  choices:
+    - text: An ingestion job (sync) processes the data source; it only re-processes documents that were added, changed or deleted since the last sync
+      correct: true
+    - text: The knowledge base reads S3 at query time, so changes appear instantly
+      why: Documents must be parsed, chunked and embedded before they can be retrieved.
+    - text: You must delete and recreate the knowledge base
+    - text: Bedrock fine-tunes the model on the new documents
+  explanation: Start ingestion jobs on a schedule or from events (for example with EventBridge) to keep the index fresh. The MLOps module covers refresh pipelines.
+
+- id: gd-finetune-format
+  prompt: Which data does supervised fine-tuning of a foundation model in Amazon Bedrock require?
+  choices:
+    - text: Labeled examples in JSON Lines, such as prompt and completion pairs or conversations in the format the model family expects
+      correct: true
+    - text: Unlabeled raw text only
+      why: That is the input for continued pre-training.
+    - text: Only a list of prompts and a reward function
+      why: That describes reinforcement fine-tuning.
+    - text: Images of the model's architecture
+  explanation: Fine-tuning learns from examples of the desired output for each input. A separate validation file can be provided to track overfitting.
+
+- id: gd-continued-pretraining
+  prompt: A legal firm wants a foundation model that understands its specialized vocabulary from 200,000 unlabeled contracts. Which kind of customization learns from unlabeled text?
+  choices:
+    - text: Continued pre-training
+      correct: true
+    - text: Supervised fine-tuning
+      why: Fine-tuning needs labeled input and output pairs.
+    - text: Distillation
+      why: Distillation transfers a large model's behavior to a smaller one.
+    - text: Prompt caching
+  explanation: Continued pre-training keeps training the model on raw domain text, adapting it to the domain's language. On AWS it runs on SageMaker AI (for example Amazon Nova recipes); mixing in general text limits catastrophic forgetting.
+
+- id: gd-distillation-data
+  prompt: What does Bedrock model distillation need from you?
+  choices:
+    - text: Prompts that represent your use case (or invocation logs); a larger teacher model generates the responses used to train a smaller student model
+      correct: true
+    - text: Thousands of human-written responses for every prompt
+      why: The teacher model writes the responses; that is the point of distillation.
+    - text: The teacher model's weights
+    - text: Unlabeled documents only
+  explanation: Distillation produces a smaller, faster, cheaper model that approaches the teacher's quality on your use case. Bedrock can also use your production invocation logs as the source of prompts.
+
+- id: gd-pii-redaction
+  prompt: Support transcripts used to fine-tune a model contain names, emails and phone numbers. The model must never learn these values. Which approach is best before training?
+  choices:
+    - text: Detect PII with Amazon Comprehend (or rules) and redact or replace it with type placeholders such as [EMAIL] in the training data
+      correct: true
+    - text: Encrypt the training files with AWS KMS
+      why: Encryption protects the files at rest; the job decrypts them and the model still learns the values.
+    - text: Add a guardrail after deployment only
+      why: Guardrails help at inference, but the personal data would already be inside the model.
+    - text: Use a smaller model
+  explanation: Data that a model never sees cannot leak. Redact or anonymize before training, and use guardrails as a second layer at inference.
+
+- id: gd-masking-vs-anonymization
+  prompt: Which statement correctly distinguishes pseudonymization (tokenization) from anonymization?
+  choices:
+    - text: Pseudonymization replaces identifiers with tokens that can be mapped back with a separately protected key; anonymization makes re-identification impossible
+      correct: true
+    - text: They are the same thing
+    - text: Anonymization is reversible; pseudonymization is not
+      why: It is the other way round.
+    - text: Both mean encrypting the whole file with KMS
+  explanation: Pseudonymized data is still personal data under laws such as the GDPR, because it can be linked back. Anonymized data cannot.
+
+- id: gd-macie
+  prompt: Before building training datasets, a company must find which of its 3,000 S3 buckets contain personal data such as passport numbers and bank details. Which service automates this discovery?
+  choices:
+    - text: Amazon Macie
+      correct: true
+    - text: Amazon Inspector
+      why: Inspector scans workloads for software vulnerabilities.
+    - text: AWS Config
+      why: Config records resource configurations, not the data inside objects.
+    - text: Amazon Comprehend
+      why: Comprehend detects PII in text you send to it; it does not scan buckets for you.
+  explanation: Macie uses managed and custom data identifiers to discover and report sensitive data across S3.
+
+- id: gd-pair-validation
+  type: multi
+  prompt: Which TWO checks belong in automated validation of a prompt-response dataset before fine-tuning?
+  choices:
+    - text: Every record parses as JSON and follows the required schema, with non-empty prompt and response fields within the model's token limits
+      correct: true
+    - text: Content safety screening that removes toxic or harmful examples, and duplicate removal
+      correct: true
+    - text: Every response is longer than 2,000 words
+    - text: The dataset contains the test set, so the model sees the answers
+      why: That is leakage; evaluation data must stay out of training data.
+    - text: Every prompt is identical
+  explanation: Validate structure, length, duplicates, safety and leakage automatically, then spot-check quality with human review or an LLM judge.
+
+- id: gd-comprehend-toxicity
+  prompt: Which AWS service can screen a large text dataset for toxic content such as hate speech, insults and threats before it is used for fine-tuning?
+  choices:
+    - text: Amazon Comprehend toxicity detection
+      correct: true
+    - text: Amazon Polly
+    - text: Amazon Translate
+    - text: AWS Glue crawlers
+  explanation: Comprehend's toxicity detection scores text in several categories. Bedrock Guardrails content filters can also screen text through the ApplyGuardrail API.
+
+- id: gd-databrew-pii
+  prompt: Analysts need to hash customer IDs and mask credit card numbers in a dataset before sharing it with the ML team, without writing code. Which tool provides these transformations?
+  choices:
+    - text: AWS Glue DataBrew PII transformations
+      correct: true
+    - text: Amazon Kinesis Data Streams
+    - text: Amazon Athena
+    - text: SageMaker Model Monitor
+  explanation: DataBrew includes transformations to redact, mask, hash, substitute and encrypt sensitive columns, alongside PII detection.

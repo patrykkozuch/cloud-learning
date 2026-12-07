@@ -1,0 +1,57 @@
+- id: ap-c-output-task
+  front: How do you identify the ML task from a problem statement?
+  back: "From the output and the labels: a number is regression, one category is multiclass, several are multi-label, an ordered list is ranking, future values are forecasting; no labels means clustering, anomaly detection or dimensionality reduction."
+- id: ap-c-cv-tasks
+  front: How do image classification, object detection and semantic segmentation differ?
+  back: Classification labels the whole image, object detection returns a box and class per object, semantic segmentation assigns a class to every pixel.
+- id: ap-c-model-families
+  front: Which model family usually wins on tabular data, and which on images, audio and text?
+  back: Gradient-boosted trees (XGBoost, LightGBM, CatBoost) on tabular data; deep neural networks (and foundation models) on unstructured data.
+- id: ap-c-ai-service-first
+  front: When is a managed AI service the best modeling approach?
+  back: When it already performs the task (OCR, transcription, translation, image labels, sentiment), possibly after its own customization, and you want results without ML expertise.
+- id: ap-c-bda
+  front: What does Amazon Bedrock Data Automation do?
+  back: Extracts structured output from documents, images, audio and video in one managed service; blueprints define custom fields.
+- id: ap-c-forecast-replacement
+  front: Amazon Forecast no longer accepts new customers. What do new users use?
+  back: Time-series forecasting in SageMaker Canvas (no code), or DeepAR and other models on SageMaker AI.
+- id: ap-c-kendra-replacement
+  front: Amazon Kendra stopped accepting new customers in July 2026. What does AWS point to instead?
+  back: Amazon Bedrock knowledge bases, including the fully managed Bedrock Managed Knowledge Base with built-in connectors.
+- id: ap-c-unsupervised-builtins
+  front: Name the unsupervised SageMaker AI built-in algorithms.
+  back: K-Means (clustering), PCA (dimensionality reduction), Random Cut Forest (anomalies), IP Insights (unusual IP usage), LDA and Neural Topic Model (topics).
+- id: ap-c-deepar
+  front: What makes DeepAR different from classic forecasting methods?
+  back: It trains one recurrent network across many related time series, outputs probabilistic (quantile) forecasts, and can forecast items with little history. Input is JSON Lines with start and target.
+- id: ap-c-blazingtext
+  front: What are BlazingText's two uses?
+  back: Word2Vec word embeddings (cbow, skipgram, batch_skipgram) and fast supervised text classification (lines prefixed with __label__).
+- id: ap-c-factorization-machines
+  front: When do you use Factorization Machines?
+  back: For classification or regression on very sparse, high-dimensional data such as user-item click prediction; training data must be RecordIO-protobuf with float32.
+- id: ap-c-linear-learner
+  front: What does Linear Learner's predictor_type control?
+  back: Whether it trains a binary classifier, a multiclass classifier (set num_classes) or a regressor.
+- id: ap-c-automl
+  front: When should you use SageMaker Autopilot or Canvas?
+  back: When you want SageMaker AI to try algorithms and hyperparameters automatically (AutoML), with code (Autopilot APIs) or without (Canvas), and get an explainable best model.
+- id: ap-c-model-selection-method
+  front: What is a reliable method for choosing a foundation model?
+  back: Evaluate candidates on your own representative prompts; find the quality ceiling with a capable model, then keep the smallest, cheapest model that meets the bar on quality, latency and cost.
+- id: ap-c-pricing-levers
+  front: Which options lower foundation model inference cost on Bedrock?
+  back: Smaller models, batch inference, the Flex service tier, prompt caching, shorter prompts, and distillation or fine-tuning that replaces long few-shot prompts.
+- id: ap-c-custom-model-import
+  front: What does Bedrock Custom Model Import need?
+  back: A supported open-weight architecture (such as Llama, Mistral, Qwen or GPT-OSS) in Hugging Face safetensors format with its config and tokenizer files in S3. The model then runs on demand through InvokeModel.
+- id: ap-c-rft
+  front: When is reinforcement fine-tuning a better fit than supervised fine-tuning?
+  back: When you can score answers automatically (tests, rules or an LLM judge) but lack hand-written ideal responses; the model learns from the reward.
+- id: ap-c-distillation-choice
+  front: When is distillation the right customization?
+  back: When a large model's quality on your task is good enough but too slow or expensive; a smaller student is trained on the teacher's responses to your prompts.
+- id: ap-c-rag-patterns
+  front: Name four RAG patterns beyond simple vector search.
+  back: Hybrid search, reranking, query decomposition and metadata filtering; for special data, structured retrieval (text to SQL), GraphRAG and agentic retrieval.

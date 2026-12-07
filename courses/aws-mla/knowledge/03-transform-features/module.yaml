@@ -1,0 +1,8 @@
+title: Transforming data and engineering features
+description: Clean data, engineer and encode features, choose the right AWS tool for the transformation (Data Wrangler, Glue, DataBrew, EMR, Processing jobs, Lambda), and manage features with SageMaker Feature Store.
+domain: data
+objectives:
+  - Detect and treat missing values, outliers and duplicates without leaking information into evaluation
+  - Scale, transform, bin, split and encode features for the algorithm you plan to use
+  - Choose between SageMaker Data Wrangler, AWS Glue, Glue DataBrew, Amazon EMR, SageMaker Processing and Lambda for a transformation
+  - Create feature groups, ingest features, and build point-in-time-correct training sets with SageMaker Feature Store

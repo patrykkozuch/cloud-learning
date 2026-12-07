@@ -1,0 +1,23 @@
+[
+  {
+    "id": "reset-router",
+    "question": "How do I reset my AX3000 to factory settings?",
+    "passages": [
+      "Factory reset: with the router powered on, press and hold the RESET button on the back for 10 seconds, until the status light blinks amber, then release it. The router restarts with the default Wi-Fi name and password printed on the label underneath. A reset erases your settings, so export a backup first under Settings > Maintenance > Backup."
+    ]
+  },
+  {
+    "id": "app-offline",
+    "question": "My account AC-20481234 shows the router as offline in the app. What should I check?",
+    "passages": [
+      "If the ACME app shows your router as offline, check the status light first. Solid white means the router is online, so sign out of the app and sign in again. Blinking red means there's no internet connection: restart the modem, wait two minutes, then restart the router. Solid red for more than five minutes means a hardware fault; contact support."
+    ]
+  },
+  {
+    "id": "lightning",
+    "question": "Does the warranty cover lightning damage?",
+    "passages": [
+      "The AX3000 has a two-year limited warranty from the date of purchase. It covers defects in materials and workmanship. It doesn't cover damage from accidents, liquids, unauthorized repairs or power surges. Keep your receipt: support asks for it when you open a claim."
+    ]
+  }
+]

@@ -1,0 +1,69 @@
+title: Track and cap generative AI usage and cost
+summary: Put the support assistant on a tagged application inference profile, cache its long system prompt, retry throttling with backoff and jitter, price every call from its token usage, attribute a day of invocation logs to tenants, and guard the spend with a CloudWatch alarm and a tag-filtered budget.
+difficulty: intermediate
+mode: faded
+minutes: 45
+domain: operate
+modules: [deployment, monitoring, cost-performance]
+tags: [terraform, python, bedrock, cloudwatch, budgets, cost]
+objectives:
+  - Create a tagged application inference profile from a cross-Region inference profile
+  - Build Converse requests with a cache point, an output cap and request metadata
+  - Retry throttling and transient errors with capped exponential backoff and full jitter, and nothing else
+  - Price a call from its usage, including cache reads and writes
+  - Attribute model cost to tenants from invocation logs, and find usage that escapes attribution
+  - Guard spend with a cost alarm and a monthly budget filtered by a cost allocation tag
+open: [main.tf, assistant.py, tenant_report.py]
+actions:
+  - label: Init
+    command: terraform init
+  - label: Apply
+    command: terraform apply -auto-approve
+  - label: Show the profile
+    command: >-
+      aws bedrock get-inference-profile --inference-profile-identifier "$(terraform output -raw profile_arn)"
+      --query '{Name: inferenceProfileName, Type: type, Models: models[].modelArn}'
+      && aws bedrock list-tags-for-resource --resource-arn "$(terraform output -raw profile_arn)"
+  - label: Answer tickets
+    command: python assistant.py
+  - label: Tenant report
+    command: python tenant_report.py
+  - label: Show the budget
+    command: >-
+      account=$(aws sts get-caller-identity --query Account --output text)
+      && aws budgets describe-budget --account-id "$account" --budget-name genai-support-assistant
+      --query 'Budget.{Limit: BudgetLimit, Period: TimeUnit, Filters: CostFilters}'
+      && aws budgets describe-notifications-for-budget --account-id "$account" --budget-name genai-support-assistant
+  - label: List usage metrics
+    command: aws cloudwatch list-metrics --namespace GenAI/Usage --query 'Metrics[].MetricName' --output text
+  - label: Destroy
+    command: terraform destroy -auto-approve
+    confirm: true
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The application inference profile routes across US Regions and carries the app's tags
+    run: python "$LAB_DIR/checks/check.py" profile
+    hint: Did you click **Apply** after TODO 1?
+  - name: The budget counts only the assistant's spend and warns early
+    run: python "$LAB_DIR/checks/check.py" budget
+    hint: Did you click **Apply** after TODO 2?
+  - name: build_request() uses the profile, a cache point, an output cap and request metadata
+    run: python "$LAB_DIR/checks/check.py" request
+  - name: converse_with_retries() backs off with jitter and retries only transient errors
+    run: python "$LAB_DIR/checks/check.py" retries
+  - name: request_cost() prices cached and uncached tokens
+    run: python "$LAB_DIR/checks/check.py" cost
+  - name: tenant_costs() attributes calls, tokens and cost to tenants
+    run: python "$LAB_DIR/checks/check.py" tenants
+  - name: The tickets are answered and the usage is in CloudWatch
+    run: python "$LAB_DIR/checks/check.py" run
+    hint: This check runs assistant.py itself; click **Apply** first.
+    timeout: 600
+hints:
+  - "In the profile, `copy_from = data.aws_bedrock_inference_profile.nova_lite_us.inference_profile_arn`, then a `tags = { team = \"support\", app = local.application }` argument."
+  - "A budget filter: `cost_filter { name = \"TagKeyValue\" values = [\"user:app$support-assistant\"] }`. Each warning is its own `notification` block; change the existing one to 80 and add one with `notification_type = \"FORECASTED\"` and `threshold = 100`."
+  - "`\"system\": [{\"text\": handbook}, {\"cachePoint\": {\"type\": \"default\"}}]`, and the user message holds only `question`."
+  - "`for attempt in range(max_attempts):` with `try: return client.converse(**request), attempt`, and in `except ClientError as error:` a `raise` when `error.response[\"Error\"][\"Code\"] not in RETRYABLE or attempt == max_attempts - 1`, else `time.sleep(random.uniform(0, min(max_delay, base_delay * 2 ** attempt)))`."
+  - "In tenant_costs, `tenant = record.get(\"requestMetadata\", {}).get(\"tenant\", \"untagged\")`, and `row = result.setdefault(tenant, {\"calls\": 0, \"input_tokens\": 0, \"output_tokens\": 0, \"cost\": 0.0})`."

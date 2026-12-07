@@ -1,0 +1,40 @@
+title: A script-mode training job, ready for Spot
+summary: Write a training script that follows the SageMaker AI script-mode contract - channels and model directory from SM_* variables, hyperparameters as arguments, parseable metrics, early stopping and checkpoints - and the CreateTrainingJob request that runs it on managed Spot capacity.
+difficulty: advanced
+mode: faded
+minutes: 50
+domain: develop
+modules: [foundations, training]
+tags: [python, sagemaker, training, spot, early-stopping]
+objectives:
+  - Read input channels and the model directory from the SM_* environment variables
+  - Print metrics that metric definitions turn into CloudWatch metrics
+  - Stop training early and keep the best epoch's weights
+  - Save checkpoints and resume from them after a Spot interruption
+  - Write a valid CreateTrainingJob request with managed Spot training, checkpoints and metric definitions
+open: [train.py, training_job.json]
+actions:
+  - label: Train locally
+    command: SM_CHANNEL_TRAIN=data/train SM_CHANNEL_VALIDATION=data/validation SM_MODEL_DIR=model python train.py --epochs 100 --patience 5 --checkpoint-dir checkpoints
+  - label: Simulate a Spot interruption
+    command: export SM_CHANNEL_TRAIN=data/train SM_CHANNEL_VALIDATION=data/validation SM_MODEL_DIR=model; rm -rf checkpoints model && python train.py --epochs 5 --checkpoint-dir checkpoints && echo "--- Spot capacity reclaimed after 5 epochs; SageMaker restarts the job ---" && python train.py --epochs 100 --checkpoint-dir checkpoints | sed -n 1,4p
+  - label: Reset
+    command: rm -rf checkpoints model
+    confirm: true
+checks:
+  - name: train.py follows the script-mode contract
+    run: python "$LAB_DIR/checks/check.py" contract
+  - name: Every epoch prints parseable metrics
+    run: python "$LAB_DIR/checks/check.py" metrics
+  - name: Training stops early and keeps the best epoch
+    run: python "$LAB_DIR/checks/check.py" early-stopping
+  - name: Training resumes from checkpoints
+    run: python "$LAB_DIR/checks/check.py" checkpoints
+  - name: training_job.json is a valid Spot training request
+    run: python "$LAB_DIR/checks/check.py" job
+hints:
+  - "`parser.add_argument(\"--train\", default=os.environ.get(\"SM_CHANNEL_TRAIN\", \"data/train\"))`, and the same for the validation channel and SM_MODEL_DIR."
+  - "Print with `flush=True`, so lines reach the logs as soon as they're written: `print(f\"epoch={epoch} train:loss={train_loss:.4f} validation:loss={val_loss:.4f} validation:auc={val_auc:.4f}\", flush=True)`."
+  - "Early stopping: after updating `since_best`, `if state[\"since_best\"] >= args.patience: break`."
+  - "Resuming: `state = load_checkpoint(args.checkpoint_dir) or {...fresh state...}`, then `weights, bias = state[\"weights\"], state[\"bias\"]` and loop from `state[\"epoch\"]`."
+  - "Request: `\"epochs\": \"100\"` (a string), a second channel named `validation`, metric regexes such as `validation:auc=([0-9\\\\.]+)`, `\"EnableManagedSpotTraining\": true`, `MaxWaitTimeInSeconds` of at least `MaxRuntimeInSeconds`, and a `CheckpointConfig` with an S3 URI."

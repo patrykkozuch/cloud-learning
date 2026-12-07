@@ -6,6 +6,10 @@ pipelines and a capstone, covering the Terraform Associate 004 objectives) and a
 course for **AWS Certified Solutions Architect – Associate**. Courses are plain folders, so
 adding one for another exam or tool means adding files, not code.
 
+It also includes a full course for **AWS Certified Machine Learning Engineer – Associate**
+(MLA-C02): 16 modules from data preparation to deploying, monitoring and securing ML and
+generative AI workloads, with a domain-weighted practice exam and 15 labs.
+
 - **Knowledge module**: Markdown lessons with warm-up questions, inline questions, flashcards,
   self-explanation prompts and a free-recall step. Every question and card then goes into
   spaced review (FSRS), and timed practice exams are weighted by exam domain.

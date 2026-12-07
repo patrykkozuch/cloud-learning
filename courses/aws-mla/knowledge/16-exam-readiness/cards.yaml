@@ -1,0 +1,48 @@
+- id: ex-c-domain-weights
+  front: What are the MLA-C02 domains and weights?
+  back: 1 Data Preparation for ML and AI 28%; 2 ML Model and Foundation Model Development 24%; 3 Deployment and Orchestration of ML and AI Workflows 24%; 4 Operating, Monitoring, and Securing ML and AI Solutions 24%.
+- id: ex-c-c02-added
+  front: What did MLA-C02 add compared with C01?
+  back: Generative AI across all domains - vector stores, embeddings and RAG data preparation; Bedrock model selection, fine-tuning, prompt engineering, NLP metrics and LLM-as-a-judge; foundation model deployment, Custom Model Import, agents, knowledge bases and Prompt Management; agent and FM monitoring, token costs, CI/CD scanning, Bedrock API keys and Guardrails.
+- id: ex-c-c02-removed
+  front: What did MLA-C02 remove from C01?
+  back: Loading training data from EFS or FSx, pruning and compression to shrink models, SageMaker Neo edge optimization, bring-your-own-container details, infrastructure monitoring with EventBridge, and capacity troubleshooting such as provisioned concurrency and service quotas.
+- id: ex-c-multi-response
+  front: How are multiple-response questions scored?
+  back: You must choose exactly the requested number of answers, and you earn the point only if all of them are correct. There is no partial credit and no penalty for guessing.
+- id: ex-c-maintenance-services
+  front: How should you treat services in maintenance on the exam?
+  back: Learn what they do, because the exam guide still covers their capabilities (Clarify, Model Monitor, Ground Truth, Bedrock Agents, CodeGuru). Choose them when they are the only option that fits; prefer the current alternative when it is offered and matches the requirement.
+- id: ex-c-overhead-phrase
+  front: What does "least operational overhead" usually point to?
+  back: Fully managed or serverless services and built-in features (Firehose conversion, Glue Data Quality, serverless or asynchronous inference, Bedrock knowledge bases, deployment guardrails) instead of custom code or self-managed servers.
+- id: ex-c-cost-phrase
+  front: What does "most cost-effective" usually point to?
+  back: The smallest option that still meets every requirement - serverless or asynchronous inference for idle periods, batch for offline work, Spot training with checkpoints, smaller or distilled models, prompt caching, S3 lifecycle tiers and commitments only for the steady baseline.
+- id: ex-c-streams-firehose-flink
+  front: Kinesis Data Streams, Data Firehose or Managed Service for Apache Flink?
+  back: Data Streams - durable, replayable stream with multiple custom consumers. Firehose - managed delivery to S3, Redshift or OpenSearch with buffering and format conversion. Flink - stateful processing such as windowed aggregates and joins on streams.
+- id: ex-c-glue-emr-databrew
+  front: Glue, EMR, DataBrew or Canvas for data preparation?
+  back: Glue - serverless Spark ETL with the Data Catalog and Data Quality. EMR - managed clusters when you need control or other frameworks. DataBrew and Canvas (Data Wrangler) - visual, no-code preparation and profiling.
+- id: ex-c-orchestration-choice
+  front: SageMaker Pipelines, Step Functions, MWAA or EventBridge?
+  back: Pipelines - ML steps with lineage, caching and the Model Registry. Step Functions - workflows across many services with retries, waits and human approvals. MWAA - teams that already use Airflow DAGs. EventBridge - schedules and event triggers that start any of them.
+- id: ex-c-watch-audit-check
+  front: CloudWatch, CloudTrail, Config or Trusted Advisor?
+  back: CloudWatch - metrics, logs and alarms about how things run. CloudTrail - who called which API and when. Config - what resources look like and whether they comply with rules. Trusted Advisor - account-wide best-practice checks for cost, security, resilience and quotas.
+- id: ex-c-macie-inspector-guardrails
+  front: Macie, Inspector or Bedrock Guardrails?
+  back: Macie finds sensitive data in S3. Inspector finds vulnerabilities in container images, Lambda functions and code. Guardrails filter generative AI inputs and outputs for harmful content, PII, prompt attacks and ungrounded answers.
+- id: ex-c-renamed-services
+  front: Which renamed services might appear under older names?
+  back: SageMaker is now SageMaker AI; Kinesis Data Firehose is Amazon Data Firehose; Kinesis Data Analytics is Managed Service for Apache Flink; QuickSight is part of AWS Quick; Data Wrangler and Autopilot live in SageMaker Canvas; Bedrock Agents is Agents Classic.
+- id: ex-c-rag-blueprint
+  front: Outline a production RAG assistant on AWS.
+  back: Clean and mask documents (Macie), parse and chunk for the content, ingest into a Bedrock knowledge base with metadata and event-driven updates; choose the model by knowledge base evaluations; version prompts; retrieve with reranking and filters; apply a guardrail version; release through an evaluation gate; monitor tokens, guardrail interventions and feedback; tag application inference profiles for cost.
+- id: ex-c-question-routine
+  front: What routine helps with long scenario questions?
+  back: Read the question sentence first, mark the hard requirements (latency, size, cost, security, effort), eliminate answers that break any of them, then those that add work, and pick the managed feature built for the purpose. Flag and move on after about three minutes.
+- id: ex-c-final-prep
+  front: How should the last two weeks before the exam be spent?
+  back: Daily spaced-repetition reviews, a practice exam followed by studying every miss and the weakest domain, redoing the hardest labs without the solution, and a second practice exam to confirm a steady score of 80% or more.
