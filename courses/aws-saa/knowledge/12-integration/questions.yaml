@@ -1,0 +1,436 @@
+- id: sqs-spike-buffer
+  prompt: >-
+    During flash sales, a web tier writes orders straight to a database, which becomes overloaded;
+    orders are lost when writes time out. Orders may be processed a few minutes late. What should a
+    solutions architect do?
+  choices:
+    - text: Have the web tier send orders to an SQS queue, and process the queue with consumers that write to the database at a sustainable rate
+      correct: true
+    - text: Add read replicas to the database
+      why: The problem is write load; replicas only help reads.
+    - text: Increase the web tier's Auto Scaling maximum
+      why: More web servers send even more writes to the database.
+    - text: Retry failed writes in the web tier for up to a minute
+      why: Retries add load during the spike and keep users waiting.
+  explanation: A queue absorbs the spike durably, and consumers drain it as fast as the database allows.
+
+- id: sqs-visibility
+  prompt: >-
+    A consumer receives a message from an SQS standard queue and crashes before deleting it. What
+    happens to the message?
+  choices:
+    - text: It becomes visible again after the visibility timeout and another consumer receives it
+      correct: true
+    - text: It is deleted, because it was received
+      why: Only an explicit DeleteMessage removes a message.
+    - text: It moves to the dead-letter queue at once
+      why: It moves only after exceeding maxReceiveCount.
+    - text: It stays hidden until the retention period ends
+      why: It is hidden only for the visibility timeout.
+  explanation: Messages stay in the queue until deleted; the visibility timeout only hides them while they are being processed.
+
+- id: sqs-fifo-order
+  prompt: >-
+    A banking system processes deposits and withdrawals through SQS. Transactions for the same
+    account must be processed in the order they were sent, exactly once, while different accounts
+    are processed in parallel. What should be used?
+  choices:
+    - text: A FIFO queue with the account ID as the message group ID
+      correct: true
+    - text: A standard queue with one consumer
+      why: Standard queues may deliver out of order and more than once.
+    - text: A FIFO queue with the same message group ID for all messages
+      why: Correct order, but all accounts would be processed one message at a time.
+    - text: A standard queue with a delay of 1 second between messages
+      why: Delays do not guarantee order or remove duplicates.
+  explanation: FIFO orders messages within each message group and processes groups in parallel.
+
+- id: sqs-fifo-throughput
+  domain: performant
+  prompt: >-
+    A FIFO queue receives order updates and SendMessage calls start to be throttled at about 300
+    calls per second. Ordering is needed per order, not globally. What should be done?
+  choices:
+    - text: Enable high-throughput mode, use the order ID as the message group ID, and batch messages
+      correct: true
+    - text: Switch to a standard queue
+      why: Loses ordering and exactly-once processing, which the updates need.
+    - text: Add a delay to every message
+      why: Delays do not raise throughput limits.
+    - text: Create a second FIFO queue for overflow
+      why: Splits related updates across queues and breaks ordering.
+  explanation: High-throughput FIFO scales with the number of message groups, and batching sends up to 10 messages per call.
+
+- id: sqs-long-polling
+  domain: cost
+  prompt: >-
+    Consumers poll an SQS queue in a tight loop, and most ReceiveMessage calls return no messages.
+    How can the team reduce request costs without slowing processing?
+  choices:
+    - text: Enable long polling by setting the receive wait time to 20 seconds
+      correct: true
+    - text: Increase the visibility timeout
+      why: Affects messages being processed, not empty receives.
+    - text: Use a delay queue
+      why: Delays messages instead of reducing empty receives.
+    - text: Sleep 5 minutes between receives
+      why: Fewer requests, but messages wait much longer.
+  explanation: Long polling waits up to 20 seconds for messages before returning, eliminating most empty responses.
+
+- id: sqs-dlq
+  prompt: >-
+    One malformed message makes the consumer fail every time. It keeps returning to the queue, and
+    the consumer wastes capacity on it for days. What is the BEST fix?
+  choices:
+    - text: Configure a dead-letter queue with a maxReceiveCount of, for example, 5, and alarm on its depth
+      correct: true
+    - text: Reduce the queue's retention period to one hour
+      why: Would also delete valid messages that wait during an outage.
+    - text: Set the visibility timeout to 12 hours
+      why: Delays the retries but keeps the message cycling.
+    - text: Switch to a FIFO queue
+      why: A poison message in a FIFO group blocks the whole group.
+  explanation: After maxReceiveCount failures SQS moves the message aside, where it can be inspected and redriven.
+
+- id: sqs-large-payload
+  domain: performant
+  prompt: >-
+    A system needs to pass 50 MB satellite images between components through SQS. What should
+    the producers do?
+  choices:
+    - text: Store each image in S3 and send a message that contains the object's key (the SQS Extended Client Library automates this)
+      correct: true
+    - text: Split each image into 1 MiB messages
+      why: Complex reassembly, and standard queues do not preserve order.
+    - text: Compress the images until they fit in one message
+      why: Images are already compressed; 50 MB will not shrink to 1 MiB.
+    - text: Send the images through SNS instead
+      why: SNS has the same 1 MiB limit.
+  explanation: Queues carry references; S3 stores the large payloads.
+
+- id: sqs-delay
+  domain: performant
+  prompt: >-
+    After a customer signs up, a welcome survey should be sent 10 minutes later by a worker that
+    reads from SQS. What is the simplest way to postpone processing?
+  choices:
+    - text: Send the message with a 10-minute delay (message timer or delay queue)
+      correct: true
+    - text: Have the worker sleep 10 minutes after receiving each message
+      why: Ties up workers and needs a visibility timeout longer than 10 minutes.
+    - text: Set the visibility timeout to 10 minutes
+      why: Applies only after a message is received.
+    - text: Use a FIFO queue
+      why: FIFO controls order, not timing.
+  explanation: SQS can delay delivery of new messages by up to 15 minutes.
+
+- id: sqs-retention
+  prompt: >-
+    A reporting consumer may be offline for up to a week during planned maintenance. Messages sent
+    meanwhile must not be lost. What should be set on its SQS queue?
+  choices:
+    - text: A message retention period longer than a week, such as the maximum of 14 days
+      correct: true
+    - text: A visibility timeout of 7 days
+      why: The maximum is 12 hours, and it applies only to received messages.
+    - text: A delivery delay of 7 days
+      why: The maximum delay is 15 minutes.
+    - text: A dead-letter queue
+      why: DLQs receive failed messages, not unread ones.
+  explanation: Retention is 4 days by default and can be raised to 14 days.
+
+- id: sns-fanout
+  prompt: >-
+    An order event must be processed by billing, shipping and analytics. Each service scales and
+    fails independently and must eventually process every event, even after an outage. What is the
+    BEST design?
+  choices:
+    - text: Publish to an SNS topic with one SQS queue per service subscribed to it
+      correct: true
+    - text: One SQS queue read by all three services
+      why: Each message would be consumed by only one service.
+    - text: Publish to an SNS topic with an HTTP subscription for each service
+      why: Deliveries fail while a service is down, beyond the retry policy.
+    - text: Have the order service call the three services in sequence
+      why: Tight coupling; one slow service delays the others.
+  explanation: Fan-out gives each service its own durable copy of every message.
+
+- id: sns-fifo
+  prompt: >-
+    Price updates must reach three downstream systems in the order they were made for each product,
+    without duplicates. Which design fits?
+  choices:
+    - text: An SNS FIFO topic with SQS FIFO queues subscribed, using the product ID as the message group ID
+      correct: true
+    - text: An SNS standard topic with SQS FIFO queues
+      why: SQS FIFO queues can only subscribe to FIFO topics, and standard topics do not preserve order.
+    - text: An EventBridge rule with three targets
+      why: EventBridge does not guarantee ordering.
+    - text: An SNS standard topic with a delay on each queue
+      why: Delays do not create ordering.
+  explanation: FIFO topics and queues preserve order per message group and deduplicate messages end to end.
+
+- id: sns-sqs-policy
+  prompt: >-
+    An SQS queue is subscribed to an SNS topic, and the subscription shows as confirmed, but no
+    messages ever arrive in the queue. What is the MOST likely cause?
+  choices:
+    - text: The queue policy does not allow the SNS topic to send messages to the queue
+      correct: true
+    - text: Long polling is disabled on the queue
+      why: Polling affects consumers, not delivery into the queue.
+    - text: The queue's visibility timeout is too short
+      why: Only matters after messages arrive.
+    - text: Raw message delivery is enabled
+      why: Changes the message format, not whether it is delivered.
+  explanation: SNS needs sqs:SendMessage permission on the queue, granted by a queue policy scoped to the topic.
+
+- id: eb-saas-events
+  prompt: >-
+    A support team wants a Lambda function to run whenever a high-priority ticket is created in their
+    SaaS help desk, which is an EventBridge partner. What should be configured?
+  choices:
+    - text: The partner event source and its partner event bus, with a rule that matches high-priority tickets and targets the function
+      correct: true
+    - text: A Lambda function that polls the help desk API every minute
+      why: Polling costs money and adds delay.
+    - text: An SNS topic that the help desk publishes to
+      why: The SaaS provider integrates through EventBridge, not your SNS topics.
+    - text: An SQS queue in front of the help desk
+      why: The help desk cannot be pointed at your queue.
+  explanation: SaaS partners deliver events to a partner event bus, where rules route them like any other event.
+
+- id: eb-scheduler
+  domain: cost
+  prompt: >-
+    A company keeps a t3.medium EC2 instance running all month only to run three cron jobs that each
+    take a minute and call AWS APIs. How can it cut cost and operations work?
+  choices:
+    - text: Replace the cron jobs with EventBridge Scheduler schedules that invoke Lambda functions or call the APIs directly
+      correct: true
+    - text: Buy a Reserved Instance for the cron server
+      why: Still pays for an idle server most of the time.
+    - text: Move the cron server to a larger instance and add more jobs
+      why: Increases cost.
+    - text: Run the jobs from an SQS delay queue
+      why: Delays are limited to 15 minutes and are not schedules.
+  explanation: Scheduler runs cron and rate schedules, with time zones, without servers to manage or pay for.
+
+- id: eb-cross-account
+  prompt: >-
+    A company with 40 AWS accounts wants all GuardDuty findings processed by one Lambda function in
+    a central security account. What is the simplest design?
+  choices:
+    - text: In each account, an EventBridge rule that sends GuardDuty findings to an event bus in the security account, where a rule targets the function
+      correct: true
+    - text: A Lambda function in the security account that assumes a role in every account every minute
+      why: Polling 40 accounts is slow and complex.
+    - text: An SNS topic per account subscribed by email
+      why: Email does not invoke Lambda.
+    - text: An S3 bucket per account replicated to the security account
+      why: Findings are events, not objects.
+  explanation: EventBridge can route events across accounts to a central bus. GuardDuty's delegated administrator also aggregates findings for the organization.
+
+- id: eb-archive-replay
+  prompt: >-
+    A new fraud service must process the last 30 days of OrderPlaced events, which flowed through a
+    custom EventBridge bus, before it starts processing new ones. How can the events be provided?
+  choices:
+    - text: Use an EventBridge archive on the bus and replay the last 30 days to the new rule
+      correct: true
+    - text: Ask the order service to re-send 30 days of events
+      why: Couples the publisher to every new consumer.
+    - text: Read the events from CloudTrail
+      why: CloudTrail records API calls, not custom event payloads.
+    - text: Enable a dead-letter queue on the bus
+      why: DLQs hold failed deliveries, not history.
+  explanation: Archives keep events for a retention period you choose, and replay sends them to the bus again.
+
+- id: eb-pipes
+  domain: performant
+  prompt: >-
+    A team wants to start a Step Functions workflow for each new item in a DynamoDB table, but only
+    for items with type ORDER, without writing or running glue code. What should they use?
+  choices:
+    - text: An EventBridge pipe from the table's stream, with a filter on type and the state machine as the target
+      correct: true
+    - text: A Lambda function on the stream that filters and starts the workflow
+      why: Works, but it is the glue code the team wants to avoid.
+    - text: A scheduled Step Functions execution that scans the table
+      why: Scans are expensive and add delay.
+    - text: An SQS queue subscribed to the table
+      why: Tables cannot send to queues directly.
+  explanation: Pipes connect a source such as a DynamoDB stream to a target, with built-in filtering and optional enrichment.
+
+- id: mq-migrate
+  domain: performant
+  prompt: >-
+    An on-premises application uses Apache ActiveMQ with JMS and the OpenWire protocol. The company
+    wants a managed broker on AWS without rewriting the messaging code. Which service fits?
+  choices:
+    - text: Amazon MQ for ActiveMQ
+      correct: true
+    - text: Amazon SQS
+      why: Requires changing the code to the SQS API.
+    - text: Amazon SNS
+      why: A pub/sub service with its own API, not JMS.
+    - text: Amazon Kinesis Data Streams
+      why: A streaming service with a different model and API.
+  explanation: Amazon MQ runs ActiveMQ and RabbitMQ, keeping standard protocols such as JMS, AMQP, MQTT and STOMP.
+
+- id: sns-stores-messages
+  type: truefalse
+  exam: false
+  prompt: SNS keeps a message until each subscriber retrieves it.
+  answer: false
+  explanation: SNS pushes messages to subscribers and does not store them for later retrieval. Subscribe an SQS queue to keep messages durably.
+
+- id: sfn-standard-vs-express
+  domain: cost
+  prompt: >-
+    An IoT platform must run a short workflow (validate, transform, store) for 100,000 events per
+    second; each run lasts under a second and duplicates are handled downstream. Which workflow
+    type is MOST cost-effective?
+  choices:
+    - text: Step Functions Express workflows
+      correct: true
+    - text: Step Functions Standard workflows
+      why: Billed per state transition; at this volume they cost far more, and they are not built for such rates.
+    - text: One Standard workflow that loops over all events
+      why: Executions have transition and history limits, and it would be a bottleneck.
+    - text: Amazon MQ
+      why: A message broker, not a workflow engine.
+  explanation: Express workflows are built for high-volume, short-lived processing and are billed by executions and duration.
+
+- id: sfn-retry-catch
+  prompt: >-
+    A Step Functions workflow calls a payment API that occasionally fails for a few seconds. If it
+    keeps failing, the reserved inventory must be released. How should the workflow handle this?
+  choices:
+    - text: A Retry on the payment task with exponential backoff, and a Catch that routes to a compensation step that releases the inventory
+      correct: true
+    - text: A Lambda function that wraps the call in a retry loop
+      why: Re-implements what Retry provides, and Lambda time is billed while it waits.
+    - text: A Wait state of 10 minutes before every payment call
+      why: Slows every order and does not handle failure.
+    - text: An Express workflow
+      why: The workflow type does not handle errors.
+  explanation: Retry handles transient errors; Catch runs a compensation path when retries are exhausted.
+
+- id: sfn-sync-job
+  domain: performant
+  prompt: >-
+    A data pipeline must start an AWS Glue job and continue only after the job finishes, without
+    polling code. Which Step Functions feature should be used?
+  choices:
+    - text: The Glue StartJobRun integration with the .sync (run a job) pattern
+      correct: true
+    - text: A Lambda function that polls the job status every minute
+      why: Polling code is what the team wants to avoid.
+    - text: A Wait state of one hour
+      why: Jobs may take more or less time.
+    - text: The waitForTaskToken pattern
+      why: Needs something to send the token back; .sync handles Glue jobs natively.
+  explanation: The .sync pattern starts the job and waits for it to complete before moving on.
+
+- id: sfn-parallel
+  domain: performant
+  prompt: >-
+    A loan workflow must run a credit check, an identity check and a fraud check — which are
+    independent — and continue when all three finish. How should it be modeled to finish fastest?
+  choices:
+    - text: A Parallel state with three branches
+      correct: true
+    - text: Three Task states in sequence
+      why: Total time is the sum of all three checks.
+    - text: A Choice state
+      why: Chooses one branch, not all three.
+    - text: Three separate state machines started by EventBridge
+      why: Nothing would wait for all three results.
+  explanation: Parallel runs branches concurrently and waits for all of them before continuing.
+
+- id: sfn-express-exactly-once
+  type: truefalse
+  exam: false
+  prompt: Asynchronous Express workflows guarantee exactly-once execution.
+  answer: false
+  explanation: Asynchronous Express workflows are at-least-once (synchronous ones are at-most-once); Standard workflows are exactly-once.
+
+- id: apigw-usage-plans
+  domain: performant
+  prompt: >-
+    A company sells API access to partners in Basic and Premium tiers with different request rates
+    and monthly quotas. How should it enforce the tiers in API Gateway?
+  choices:
+    - text: REST API usage plans with API keys issued to each partner
+      correct: true
+    - text: A Lambda authorizer that counts requests in DynamoDB
+      why: Custom code for what usage plans provide.
+    - text: Account-level throttling
+      why: Applies to all clients together.
+    - text: An HTTP API with JWT authorizers
+      why: HTTP APIs do not support usage plans.
+  explanation: Usage plans attach throttling limits and quotas to API keys.
+
+- id: apigw-throttling
+  prompt: >-
+    A public API in front of a small database is hit by sudden request bursts that overload the
+    backend. How can API Gateway protect the backend?
+  choices:
+    - text: Set stage or method throttling limits so excess requests receive HTTP 429 responses
+      correct: true
+    - text: Enable an edge-optimized endpoint
+      why: Moves the endpoint closer to users; it does not limit requests.
+    - text: Increase the integration timeout
+      why: Makes slow requests wait longer instead of limiting load.
+    - text: Use a WebSocket API
+      why: Changes the API type, not the load.
+  explanation: Throttling caps the steady rate and burst that reach the backend; clients retry later.
+
+- id: apigw-caching
+  domain: performant
+  prompt: >-
+    A REST API returns product details that change a few times a day, and the same products are
+    requested thousands of times per minute. How can backend load be reduced with a configuration change?
+  choices:
+    - text: Enable API Gateway caching on the stage with a suitable TTL
+      correct: true
+    - text: Switch to an HTTP API
+      why: HTTP APIs do not offer caching.
+    - text: Increase the Lambda function's memory
+      why: Faster functions still run for every request.
+    - text: Add a usage plan
+      why: Limits clients, but does not avoid repeated backend calls.
+  explanation: The stage cache answers repeated requests without calling the backend until the TTL expires.
+
+- id: apigw-private
+  domain: secure
+  prompt: >-
+    An internal REST API must be reachable only from the company's VPCs, never from the internet.
+    What should be configured?
+  choices:
+    - text: A private REST API, an interface VPC endpoint for execute-api, and a resource policy that allows only that endpoint
+      correct: true
+    - text: A regional REST API with a security group
+      why: API Gateway endpoints do not have security groups.
+    - text: An edge-optimized API with AWS WAF
+      why: Still a public endpoint.
+    - text: An HTTP API with a JWT authorizer
+      why: Authenticates callers but stays reachable from the internet.
+  explanation: Private APIs are reachable only through interface VPC endpoints, and the resource policy limits which ones.
+
+- id: apigw-http-cost
+  domain: cost
+  prompt: >-
+    A simple REST API proxies every request to Lambda functions and uses none of the REST-only
+    features. How can the team reduce API costs and latency?
+  choices:
+    - text: Move to an HTTP API
+      correct: true
+    - text: Enable API caching
+      why: Adds a cache charge; the requests are not repeated.
+    - text: Use an edge-optimized endpoint
+      why: Changes routing, not price.
+    - text: Add a usage plan
+      why: Limits clients; does not lower cost per request.
+  explanation: HTTP APIs cost less per request and add less latency than REST APIs.

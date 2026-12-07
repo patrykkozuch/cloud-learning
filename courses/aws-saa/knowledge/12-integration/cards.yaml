@@ -1,0 +1,33 @@
+- id: c-sqs-visibility
+  front: What does the SQS visibility timeout do?
+  back: Hides a received message from other consumers while it is processed (default 30 seconds, up to 12 hours). If it is not deleted in time, it reappears and is processed again — so set it above the processing time.
+- id: c-sqs-limits
+  front: SQS numbers to know?
+  back: Messages up to 1 MiB; retention 1 minute to 14 days (default 4 days); visibility timeout up to 12 hours; delay up to 15 minutes; long polling wait up to 20 seconds.
+- id: c-sqs-dlq
+  front: How does an SQS dead-letter queue work?
+  back: After a message has been received maxReceiveCount times without being deleted, SQS moves it to the DLQ. Alarm on DLQ depth, fix the cause, then redrive the messages to the source queue.
+- id: c-sqs-backlog-scaling
+  front: How do you auto scale SQS consumers on EC2?
+  back: Publish backlog per instance (visible messages ÷ running instances) and use target tracking with a target of acceptable latency × messages one instance handles per unit of time.
+- id: c-sns-fanout
+  front: What is the SNS + SQS fan-out pattern?
+  back: Publish once to an SNS topic with one SQS queue per consumer subscribed. Each consumer gets every message in its own durable queue and scales and fails independently. Queue policies must allow the topic to send.
+- id: c-eventbridge-buses
+  front: Which EventBridge buses exist?
+  back: The default bus (AWS service events), custom buses (your applications' events) and partner buses (SaaS events). Rules match events with patterns and route them to targets, including buses in other accounts and Regions.
+- id: c-eventbridge-scheduler-pipes
+  front: EventBridge Scheduler and Pipes?
+  back: Scheduler runs one-time or recurring (cron or rate) schedules with time zones that invoke targets or AWS APIs directly. Pipes connect one source to one target with filtering, enrichment and transformation — no glue code.
+- id: c-amazon-mq
+  front: When do you choose Amazon MQ?
+  back: When an existing application uses a standard broker protocol — JMS, AMQP, MQTT, STOMP, OpenWire — with ActiveMQ or RabbitMQ, and must move to AWS without rewriting its messaging code.
+- id: c-sfn-patterns
+  front: Three Step Functions integration patterns?
+  back: Request-response (call and move on), run a job (.sync — wait until a Glue, ECS or Batch job finishes), and wait for callback (.waitForTaskToken — pause until a task token is returned, for example by a human approval).
+- id: c-sfn-types
+  front: Standard or Express workflow?
+  back: Standard — up to one year, exactly-once, billed per state transition, full history; for business processes. Express — up to five minutes, at-least-once or at-most-once, billed per execution and duration; for high-volume event processing.
+- id: c-apigw-protection
+  front: How does API Gateway protect a backend?
+  back: Authorizers (IAM, Cognito user pools, Lambda, JWT), throttling (account, stage, method, usage plan — HTTP 429 when exceeded), caching for repeated requests (REST), resource policies and private endpoints, and AWS WAF.

@@ -1,0 +1,36 @@
+title: Decouple order processing with SNS and SQS
+summary: Replace direct calls between services with an SNS topic that fans out to SQS queues — with queue policies, a subscription filter, dead-letter queues, long polling and a safe visibility timeout.
+difficulty: beginner
+mode: guided
+minutes: 35
+domain: resilient
+modules: [integration]
+tags: [terraform, sns, sqs, fan-out, dead-letter-queue]
+objectives:
+  - Fan out events from one SNS topic to several SQS queues
+  - Let only one topic send to a queue with a queue policy
+  - Route only relevant events to a consumer with a subscription filter policy
+  - Isolate failing messages in dead-letter queues and tune visibility timeout and long polling
+open: [messaging.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: Both queues are subscribed to the order events topic
+    run: python "$LAB_DIR/checks/check.py" fanout
+  - name: Only the order events topic can send to the queues
+    run: python "$LAB_DIR/checks/check.py" queue-policy
+    hint: The principal is the SNS service (`sns.amazonaws.com`); the condition pins the topic with `aws:SourceArn`.
+  - name: Shipping receives only order_placed events
+    run: python "$LAB_DIR/checks/check.py" filter
+  - name: Failing messages move to dead-letter queues
+    run: python "$LAB_DIR/checks/check.py" dlq
+    hint: '`redrive_policy` takes a JSON string: wrap the map in `jsonencode()`.'
+  - name: Consumers use long polling and a safe visibility timeout
+    run: python "$LAB_DIR/checks/check.py" consumers
+  - name: Test events reach the right queues
+    run: python "$LAB_DIR/checks/check.py" delivery
+    hint: The check publishes an order_placed and an order_cancelled event, reads both queues and deletes the test messages.
+hints:
+  - Resources created with `for_each = local.consumers` are addressed as `aws_sqs_queue.work["billing"]` and `aws_sqs_queue.work["shipping"]`.
+  - A queue's `id` is its URL and its `arn` is its ARN — queue policies take the URL, subscriptions the ARN.
