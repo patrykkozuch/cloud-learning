@@ -1,0 +1,24 @@
+- id: c-kds-limits
+  front: What are the limits of a provisioned Kinesis shard?
+  back: Writes up to 1 MB/s or 1,000 records/s. Reads 2 MB/s shared by standard consumers (5 read calls per second), or 2 MB/s per consumer with enhanced fan-out. Records stay ordered within the shard; retention 24 hours up to 365 days.
+- id: c-kds-capacity
+  front: Kinesis on-demand or provisioned capacity?
+  back: On-demand — no shards to plan, scales to double the recent peak instantly, pay per GB; for new, spiky or unknown traffic. Provisioned — choose shards, pay per shard-hour; cheaper for steady, predictable traffic. On-demand Advantage lowers per-GB prices for a usage commitment and can warm capacity before a known spike.
+- id: c-firehose
+  front: What can Amazon Data Firehose do with records before delivery?
+  back: Buffer them (1–128 MiB or 0–900 seconds), compress them, convert JSON to Parquet or ORC with a Glue schema, partition them dynamically by keys in the data, transform them with Lambda, and send failures to an S3 error prefix. It keeps nothing for replay.
+- id: c-glue-parts
+  front: What are the main parts of AWS Glue?
+  back: Data Catalog (databases, tables, partitions used by Athena, Redshift Spectrum, EMR, Lake Formation), crawlers (infer schemas), ETL jobs (serverless Spark or Python, job bookmarks, Flex), DataBrew (visual data preparation), Data Quality (rules on data).
+- id: c-lake-zones
+  front: Why keep a raw zone in a data lake?
+  back: The raw zone holds data exactly as it arrived and is never changed, so curated data can be rebuilt after a bug or a new requirement. Lifecycle rules move it to colder storage classes as it ages.
+- id: c-redshift-deploy
+  front: Redshift provisioned or Serverless?
+  back: Provisioned (RA3 or RG nodes) — steady, heavy workloads, cheapest with reserved nodes; concurrency scaling handles peaks. Serverless — intermittent or unpredictable workloads, capacity in RPUs from 4 up, paid per second while queries run.
+- id: c-opensearch
+  front: When is OpenSearch Service the answer?
+  back: Full-text search with relevance and typo tolerance, log and observability analytics with dashboards, and vector search for generative AI. UltraWarm and cold tiers keep older logs searchable for less; Serverless removes node management.
+- id: c-ai-retired
+  front: Which AI services no longer accept new customers, and what replaces them?
+  back: Amazon Forecast (since July 2024) — SageMaker Canvas. Amazon Fraud Detector (since November 2025) — SageMaker AI. Amazon Kendra and Amazon Q Business (since July 2026) — Bedrock Knowledge Bases or the Quick suite.

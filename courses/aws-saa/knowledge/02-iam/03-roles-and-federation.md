@@ -130,7 +130,7 @@ portal with the accounts and roles they may use, and short-lived CLI credentials
 |---|---|
 | **AWS Managed Microsoft AD** | A real, highly available AD in AWS (two domain controllers in different AZs). Can have a **trust** with your on-premises AD. Needed for AD-aware workloads in AWS (SQL Server, FSx for Windows, RDS for SQL Server Windows authentication) |
 | **AD Connector** | A proxy that forwards sign-in requests to your **on-premises** AD; stores no directory data in AWS |
-| **Simple AD** | A small, standalone Samba-based directory with basic AD features; no trusts |
+| **Simple AD** | A small, standalone Samba-based directory with basic AD features; no trusts. Closed to new customers since July 2026 |
 
 :::exam Exam tip
 *"Employees should sign in to the AWS console with their existing corporate Active Directory

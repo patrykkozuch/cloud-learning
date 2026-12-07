@@ -1,0 +1,35 @@
+title: Stream clicks into the data lake
+summary: Make a Kinesis data stream scale on demand and keep a week of records, then deliver its events with Amazon Data Firehose to S3 as compressed, date-partitioned files within seconds.
+difficulty: intermediate
+mode: faded
+minutes: 30
+domain: performant
+modules: [analytics]
+tags: [terraform, kinesis, firehose, s3, streaming]
+objectives:
+  - Choose on-demand or provisioned capacity and a retention period for a Kinesis data stream
+  - Deliver a stream to S3 with Amazon Data Firehose, without writing consumer code
+  - Partition, compress and buffer delivered files for cost and query performance
+  - Grant Firehose least-privilege access to its source and destination
+open: [streaming.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The stream scales on demand, keeps a week of records and is encrypted
+    run: python "$LAB_DIR/checks/check.py" stream
+    hint: Remove `shard_count` when you switch `stream_mode` to `ON_DEMAND`.
+  - name: Firehose reads from the stream
+    run: python "$LAB_DIR/checks/check.py" source
+  - name: Files are compressed and partitioned by date
+    run: python "$LAB_DIR/checks/check.py" destination
+    hint: A prefix with `!{timestamp:...}` expressions also requires an `error_output_prefix`.
+  - name: Events reach S3 within 15 seconds
+    run: python "$LAB_DIR/checks/check.py" latency
+  - name: The Firehose role has least privilege
+    run: python "$LAB_DIR/checks/check.py" role
+  - name: A click travels from the stream to the lake
+    run: python "$LAB_DIR/checks/check.py" end-to-end
+hints:
+  - One role can serve both blocks — `kinesis_source_configuration` and `extended_s3_configuration` each take a `role_arn`.
+  - Firehose writes when the buffer interval passes or the buffer size fills, whichever comes first.
