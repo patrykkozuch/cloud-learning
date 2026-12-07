@@ -1,0 +1,39 @@
+title: Design a DynamoDB table for its access patterns
+summary: Redesign an orders table around how the service reads it — a local and a global secondary index, on-demand capacity, TTL, point-in-time recovery and a change stream.
+difficulty: intermediate
+mode: faded
+minutes: 35
+domain: performant
+modules: [nosql]
+tags: [terraform, dynamodb, gsi, lsi, ttl, streams]
+objectives:
+  - Choose partition and sort keys, local and global secondary indexes from a list of access patterns
+  - Pick on-demand capacity for spiky, unpredictable traffic
+  - Expire items with TTL and protect the table with point-in-time recovery
+  - Publish item changes to consumers with DynamoDB Streams
+open: [table.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The table uses on-demand capacity and keeps its primary key
+    run: python "$LAB_DIR/checks/check.py" capacity
+  - name: A local secondary index lists a customer's orders by date
+    run: python "$LAB_DIR/checks/check.py" by-date
+    hint: Every key attribute of the table or an index needs an `attribute` block — and only key attributes do.
+  - name: A global secondary index lists orders by status, oldest first
+    run: python "$LAB_DIR/checks/check.py" by-status
+    hint: 'Give the index two `key_schema` blocks: `status` with `key_type = "HASH"` and `created_at` with `key_type = "RANGE"`.'
+  - name: Draft orders expire through TTL
+    run: python "$LAB_DIR/checks/check.py" ttl
+  - name: Point-in-time recovery is on
+    run: python "$LAB_DIR/checks/check.py" pitr
+  - name: Changes are streamed with old and new images
+    run: python "$LAB_DIR/checks/check.py" stream
+  - name: Queries return orders in the expected order
+    run: python "$LAB_DIR/checks/check.py" patterns
+    hint: The check writes three test orders, queries both indexes and deletes the orders again.
+hints:
+  - Attribute types are `S` (string), `N` (number) and `B` (binary). ISO 8601 timestamps such as `2026-12-01T08:05:00Z` sort correctly as strings.
+  - '`projection_type = "INCLUDE"` with `non_key_attributes = ["total"]` keeps the status index small: it stores the keys and the total, not whole orders.'
+  - TTL reads a number attribute holding a Unix epoch time in seconds. Items whose time has passed are deleted in the background, usually within a few days, at no cost.
