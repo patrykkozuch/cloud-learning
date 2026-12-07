@@ -1,0 +1,35 @@
+title: Fail over between Regions with Route 53
+summary: Health-check a primary site, fail over to a standby Region with short TTLs, answer at the zone apex with an alias, and run a 90/10 canary release with weighted records.
+difficulty: intermediate
+mode: faded
+minutes: 30
+domain: resilient
+modules: [edge]
+tags: [terraform, route53, failover, health-checks, weighted-routing]
+objectives:
+  - Monitor an endpoint with a Route 53 health check
+  - Configure active-passive failover routing between two Regions
+  - Use an alias record at the zone apex
+  - Shift a share of traffic to a new version with weighted routing
+open: [dns.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The public hosted zone exists
+    run: python "$LAB_DIR/checks/check.py" zone
+  - name: A health check watches the primary site
+    run: python "$LAB_DIR/checks/check.py" health-check
+  - name: www fails over from the primary to the standby site
+    run: python "$LAB_DIR/checks/check.py" failover
+    hint: Records that share a name need a unique `set_identifier` and a routing policy block, here `failover_routing_policy`.
+  - name: Failover records use a short TTL
+    run: python "$LAB_DIR/checks/check.py" ttl
+  - name: The zone apex is an alias for www
+    run: python "$LAB_DIR/checks/check.py" apex
+    hint: An `alias` block replaces `ttl` and `records`; its `zone_id` is the zone that holds the target record.
+  - name: The API runs a 90/10 canary
+    run: python "$LAB_DIR/checks/check.py" canary
+hints:
+  - '`for_each` over a map such as `{ blue = { ip = local.blue_ip, weight = 90 }, green = ... }` creates both weighted records from one block.'
+  - Delete the old simple `www` and `api` records — a name can't mix simple routing with failover or weighted records.

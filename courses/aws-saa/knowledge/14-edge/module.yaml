@@ -1,0 +1,7 @@
+title: Edge networking and DNS
+description: Route users with Route 53, deliver and protect content with CloudFront, speed up any TCP or UDP application with Global Accelerator, and defend internet-facing workloads with AWS WAF and AWS Shield.
+domain: performant
+objectives:
+  - Route users to healthy, nearby endpoints with Route 53 routing policies and health checks
+  - Cache and secure content at edge locations with CloudFront
+  - Choose between CloudFront, Global Accelerator and Route 53 for global applications, and protect them with AWS WAF and AWS Shield

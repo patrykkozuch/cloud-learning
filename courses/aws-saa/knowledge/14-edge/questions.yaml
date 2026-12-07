@@ -1,0 +1,708 @@
+- id: r53-alias-apex
+  type: truefalse
+  exam: false
+  prompt: A CNAME record can be created at the zone apex (example.com) as long as it points to an AWS resource.
+  answer: false
+  explanation: >-
+    The DNS standard doesn't allow a CNAME at the apex, whatever it points to. Route 53 alias
+    records solve this for AWS resources such as load balancers and CloudFront distributions.
+
+- id: r53-latency
+  prompt: >-
+    A company runs identical stacks of its web application in us-east-1, eu-west-1 and
+    ap-southeast-2. Users should be sent to the stack that gives them the fastest response. Which
+    Route 53 routing policy should be used?
+  choices:
+    - text: Latency routing
+      correct: true
+    - text: Geolocation routing
+      why: Routes by the user's location, which isn't always the lowest-latency Region.
+    - text: Weighted routing with equal weights
+      why: Spreads users evenly, regardless of where they are.
+    - text: Simple routing with all three load balancers' addresses
+      why: Returns all values in random order, so many users get a distant Region.
+  explanation: Latency routing answers with the Region that has the lowest measured network latency for the user.
+
+- id: r53-geolocation-compliance
+  domain: secure
+  prompt: >-
+    A streaming service may only show some titles in the countries where it holds the rights. It
+    runs a separate stack for European viewers in eu-central-1 and a global stack in us-east-1.
+    Viewers in Europe must always be sent to the European stack, and all others to the global
+    stack. Which routing configuration meets the requirement?
+  choices:
+    - text: Geolocation records — one for Europe pointing to eu-central-1 and a default record pointing to us-east-1
+      correct: true
+    - text: Latency records for both Regions
+      why: A European viewer could be routed to us-east-1 if it happens to answer faster.
+    - text: Geoproximity records with a large bias for eu-central-1
+      why: Bias shifts boundaries by distance; it can't guarantee that every European viewer stays in Europe.
+    - text: Geolocation records for Europe and North America only
+      why: Viewers elsewhere get no answer unless there is a default record.
+  explanation: >-
+    Geolocation routing answers by the viewer's continent or country, and the default record
+    catches every location without its own record.
+
+- id: r53-weighted-canary
+  domain: resilient
+  prompt: >-
+    A team deploys a new version of its API behind a second Application Load Balancer. They want
+    to send 5% of users to it, watch error rates, and be able to send everyone back to the old
+    version within minutes. What should they do?
+  choices:
+    - text: Create weighted alias records for both load balancers with weights 95 and 5, and set the new record's weight to 0 to roll back
+      correct: true
+    - text: Create failover records with the new load balancer as primary
+      why: Failover sends all traffic to the primary while it is healthy, not a share of it.
+    - text: Create latency records for both load balancers
+      why: Both are in the same Region, so latency doesn't split traffic in a controlled way.
+    - text: Use multivalue answer routing with both load balancers
+      why: Clients pick randomly between answers; the share isn't controllable.
+  explanation: >-
+    Weighted records split DNS answers in proportion to their weights; setting a weight to 0 stops
+    sending users to that record.
+
+- id: r53-failover-active-passive
+  domain: resilient
+  prompt: >-
+    A company has a production stack in eu-west-1 and a scaled-down copy in eu-north-1. The copy
+    should receive traffic only when production fails, without anyone changing DNS by hand. What
+    should a solutions architect configure in Route 53?
+  choices:
+    - text: Failover routing with a primary record for eu-west-1 that has a health check, and a secondary record for eu-north-1
+      correct: true
+    - text: Weighted routing with weights 100 and 0
+      why: Without health checks, the record with weight 0 never receives traffic, so nothing fails over.
+    - text: Latency routing with health checks for both Regions
+      why: This is active-active; some users would be sent to the scaled-down copy all the time.
+    - text: An Amazon CloudWatch alarm that emails the operations team to update the record
+      why: A manual step is slower and is exactly what the company wants to avoid.
+  explanation: >-
+    Failover routing returns the secondary only while the primary's health check is unhealthy:
+    active-passive disaster recovery without human action.
+
+- id: r53-ttl-failover
+  domain: resilient
+  prompt: >-
+    After a Route 53 failover to the standby Region, many users keep reaching the failed primary
+    site for almost an hour. The health check marked the primary unhealthy within a minute. What
+    is the MOST likely cause?
+  choices:
+    - text: The failover records have a TTL of 3,600 seconds, so resolvers keep the old answer for up to an hour
+      correct: true
+    - text: The health check interval is 30 seconds instead of 10 seconds
+      why: That changes detection by seconds, not by an hour.
+    - text: The secondary record has no health check
+      why: A secondary without a health check is still returned when the primary is unhealthy.
+    - text: Route 53 needs an hour to propagate changes to its name servers
+      why: Route 53 changes and failover answers propagate within about a minute.
+  explanation: >-
+    Resolvers cache answers for the record's TTL. Records that fail over should have a TTL of 60
+    seconds or less.
+
+- id: r53-multivalue
+  domain: resilient
+  prompt: >-
+    A small service runs on four EC2 instances with public IP addresses and no load balancer.
+    The team wants DNS to return only the instances that are healthy, so that clients can pick one
+    of them. Which Route 53 configuration meets this requirement at the LOWEST cost?
+  choices:
+    - text: Multivalue answer records, one per instance, each with a health check
+      correct: true
+    - text: A simple record with all four IP addresses
+      why: Simple records can't have health checks, so failed instances keep being returned.
+    - text: An Application Load Balancer with an alias record
+      why: Works and adds real load balancing, but costs more than the requirement needs.
+    - text: Latency records, one per instance
+      why: All instances are in one Region, so latency records don't spread clients between them.
+  explanation: >-
+    Multivalue answer returns up to eight healthy records at random. It isn't a load balancer, but
+    it suits simple cases like this one.
+
+- id: r53-private-zone-split
+  domain: secure
+  prompt: >-
+    The name api.example.com must resolve to a public Application Load Balancer for customers on
+    the internet, but to an internal load balancer for applications running in the company's
+    VPCs, so that internal traffic never leaves the VPC. How can this be done?
+  choices:
+    - text: Create a private hosted zone for example.com with an api record for the internal load balancer, and associate it with the VPCs
+      correct: true
+    - text: Use geolocation routing with a record for the VPCs' Region
+      why: Geolocation works by the location of the resolver, not by whether the query comes from a VPC.
+    - text: Add a second api record to the public zone with weighted routing
+      why: Internet users and VPC workloads would both get random answers.
+    - text: Edit /etc/hosts on every instance
+      why: Hard to keep up to date and doesn't scale to containers and Lambda functions.
+  explanation: >-
+    With split-horizon DNS, queries from associated VPCs are answered from the private zone and
+    everyone else from the public zone.
+
+- id: r53-alias-cost
+  domain: cost
+  prompt: >-
+    A popular site receives billions of DNS queries a month for names that point to its
+    Application Load Balancers and CloudFront distributions. Which change reduces the Route 53
+    bill?
+  choices:
+    - text: Use alias records for these names instead of CNAME records
+      correct: true
+    - text: Lower the TTL of the records to 10 seconds
+      why: Shorter TTLs mean more queries, and a higher bill.
+    - text: Move the zone to a private hosted zone
+      why: Private zones answer only inside associated VPCs; internet users couldn't resolve the site.
+    - text: Add health checks to every record
+      why: Health checks cost extra and don't reduce query charges.
+  explanation: >-
+    Route 53 doesn't charge for alias queries to AWS resources such as load balancers and
+    CloudFront distributions.
+
+- id: r53-dr-control-plane
+  domain: resilient
+  prompt: >-
+    A company's disaster recovery runbook says that during a Regional outage an engineer will
+    update DNS records to point to the recovery Region. Which change makes the failover MOST
+    reliable?
+  choices:
+    - text: Pre-create failover records with health checks, or Application Recovery Controller routing controls, so the switch relies on the always-available data plane instead of record changes
+      correct: true
+    - text: Keep a script ready that updates the records through the Route 53 API
+      why: Still depends on the control plane, which may be impaired during a large event.
+    - text: Raise the TTL of the records to one day so they are cached
+      why: Users would keep the failed answer for a day.
+    - text: Copy the hosted zone into the recovery Region
+      why: Hosted zones are global; there is nothing to copy.
+  explanation: >-
+    Health checks and ARC routing controls change answers through the data plane, which is built
+    to keep working during impairments; editing records needs the control plane.
+
+- id: r53-ip-based
+  prompt: >-
+    A video platform has deployed caching servers inside the networks of two large internet
+    providers. Customers of each provider should be sent to the servers inside their provider's
+    network; everyone else to the platform's CloudFront distribution. The providers publish their
+    IP ranges. Which routing policy fits?
+  choices:
+    - text: IP-based routing with a CIDR collection for each provider and a default record for everyone else
+      correct: true
+    - text: Geolocation routing by country
+      why: Customers of both providers, and of others, are in the same countries.
+    - text: Latency routing
+      why: Latency is measured to AWS Regions, not to servers inside provider networks.
+    - text: Multivalue answer routing
+      why: Returns random healthy records, regardless of the client's network.
+  explanation: IP-based routing matches the client's (or resolver's) source IP address against CIDR blocks you define.
+
+- id: r53-calculated-health
+  domain: resilient
+  prompt: >-
+    A Region's stack has three independent web tiers. The Region should be considered healthy as
+    long as at least two of the three tiers pass their health checks. How should the Route 53
+    record for the Region be monitored?
+  choices:
+    - text: A calculated health check that is healthy when at least two of its three child health checks are healthy
+      correct: true
+    - text: Three health checks attached to the same record
+      why: A record takes one health check.
+    - text: A string-matching health check on one of the tiers
+      why: Ignores the other two tiers.
+    - text: A CloudWatch alarm on the load balancer's request count
+      why: Request count says nothing about whether two tiers are healthy.
+  explanation: Calculated health checks combine the status of other checks with a threshold.
+
+- id: cf-static-global
+  prompt: >-
+    A company hosts a marketing website — HTML, CSS, images and videos — in an S3 bucket in
+    us-east-1. Visitors in Asia and Europe report slow page loads. Which solution improves load
+    times MOST with the least effort?
+  choices:
+    - text: Serve the site through a CloudFront distribution with the bucket as its origin
+      correct: true
+    - text: Replicate the bucket to ap-northeast-1 and eu-west-1 with Cross-Region Replication
+      why: Needs routing between buckets and still leaves most users far away.
+    - text: Move the site to EC2 instances in an Auto Scaling group
+      why: More servers in one Region don't reduce the distance to users.
+    - text: Enable S3 Transfer Acceleration on the bucket
+      why: Speeds up uploads and downloads through the S3 API, not cached website delivery.
+  explanation: CloudFront caches the files at edge locations near visitors.
+
+- id: cf-custom-domain-cert
+  domain: secure
+  prompt: >-
+    A distribution's origin is an Application Load Balancer in eu-west-1. The team wants to serve
+    the site at https://shop.example.com with a free certificate from AWS Certificate Manager.
+    Where must the certificate be requested or imported?
+  choices:
+    - text: In ACM in us-east-1
+      correct: true
+    - text: In ACM in eu-west-1
+      why: That certificate can go on the load balancer, but CloudFront only uses certificates from us-east-1.
+    - text: In ACM in every Region with edge locations
+      why: CloudFront distributes the us-east-1 certificate to its edge locations for you.
+    - text: In IAM, because CloudFront doesn't support ACM
+      why: CloudFront supports ACM; IAM server certificates are a legacy option.
+  explanation: CloudFront is a global service managed from us-east-1, so its viewer certificates live in ACM there.
+
+- id: cf-alb-private-origin
+  domain: secure
+  prompt: >-
+    A web application runs behind an Application Load Balancer, with CloudFront in front. The
+    security team requires that the load balancer has no public IP addresses and can't be reached
+    from the internet at all. What should the solutions architect do?
+  choices:
+    - text: Move the load balancer to private subnets as an internal load balancer and add it to CloudFront as a VPC origin
+      correct: true
+    - text: Keep the load balancer public and restrict its security group to the CloudFront origin-facing prefix list
+      why: Better, but the load balancer is still internet-facing with public IP addresses.
+    - text: Put a NAT gateway in front of the load balancer
+      why: NAT gateways carry outbound connections; they can't receive CloudFront's requests.
+    - text: Use an origin access control for the load balancer
+      why: OAC signs requests to S3, Lambda function URLs and media origins, not load balancers.
+  explanation: VPC origins let CloudFront reach ALBs, NLBs and EC2 instances in private subnets.
+
+- id: cf-public-alb-header
+  domain: secure
+  type: multi
+  prompt: >-
+    A public Application Load Balancer is the origin of a CloudFront distribution. Users bypass
+    CloudFront, and its AWS WAF rules, by calling the load balancer's DNS name directly. Which TWO
+    steps ensure the load balancer only serves requests from this distribution? (Choose TWO.)
+  choices:
+    - text: Allow inbound traffic in the load balancer's security group only from the CloudFront origin-facing managed prefix list
+      correct: true
+    - text: Configure CloudFront to add a secret custom header to origin requests, and make the load balancer's listener reject requests without it
+      correct: true
+    - text: Add a network ACL that denies all traffic not coming from AWS
+      why: Network ACLs can't reference the CloudFront prefix list, and would need hundreds of changing address ranges.
+    - text: Turn on CloudFront geographic restrictions
+      why: Geo restrictions apply to viewers of CloudFront, not to requests sent directly to the load balancer.
+    - text: Enable Shield Standard on the load balancer
+      why: Shield protects against DDoS; it doesn't decide which clients may connect.
+  explanation: >-
+    The prefix list limits connections to CloudFront's servers; the secret header proves the request
+    came through your distribution rather than someone else's.
+
+- id: cf-origin-failover
+  domain: resilient
+  prompt: >-
+    Product images are served by CloudFront from an S3 bucket in us-east-1 and replicated to a
+    bucket in us-west-2. If the first bucket returns server errors, CloudFront should serve images
+    from the second bucket automatically. What should be configured?
+  choices:
+    - text: An origin group with the us-east-1 bucket as primary and the us-west-2 bucket as secondary, failing over on 5xx status codes
+      correct: true
+    - text: Route 53 failover records for the two buckets
+      why: CloudFront talks to its origins directly; DNS records for the buckets aren't used.
+    - text: Two cache behaviors with the same path pattern
+      why: Only the first matching behavior is used.
+    - text: Origin Shield in us-west-2
+      why: An extra cache layer, not a failover target.
+  explanation: Origin groups retry GET, HEAD and OPTIONS requests on the secondary origin when the primary fails.
+
+- id: cf-cache-hit-ratio
+  prompt: >-
+    A news site behind CloudFront has a cache hit ratio below 20%. Its cache policy forwards all
+    query strings and all cookies, although pages only change with the `lang` query string. What
+    should be done to improve performance?
+  choices:
+    - text: Change the cache policy to include only the lang query string, and no cookies, in the cache key
+      correct: true
+    - text: Lower the default TTL
+      why: Shorter TTLs reduce the hit ratio further.
+    - text: Add more origins behind an origin group
+      why: Origin groups are for failover; they don't change caching.
+    - text: Invalidate /* every hour
+      why: Invalidations empty the caches and lower the hit ratio.
+  explanation: >-
+    Each distinct cache key value creates a separate cache entry. Keeping only what really changes
+    the response lets many viewers share cached copies.
+
+- id: cf-invalidation-cost
+  domain: cost
+  prompt: >-
+    A team deploys a single-page application to S3 behind CloudFront twenty times a day and
+    invalidates each changed file by name after every deployment. Invalidation charges keep
+    growing. Which approach removes them while making sure users get new files?
+  choices:
+    - text: Put a content hash in the file names of the JavaScript and CSS files, and invalidate only index.html
+      correct: true
+    - text: Set all TTLs to 0
+      why: Every request would go to the origin, losing the benefit of caching.
+    - text: Delete and recreate the distribution after each deployment
+      why: Takes many minutes, changes the domain name and gives empty caches.
+    - text: Invalidate /* instead of each file
+      why: Cheaper (one path) but empties the whole cache after every deployment.
+  explanation: >-
+    New file names are new cache keys, so they need no invalidation and can be cached for a long
+    time. Only the small entry page has to be refreshed.
+
+- id: cf-price-class
+  domain: cost
+  prompt: >-
+    A company's online shop sells mainly to customers in the United States, Canada and Europe,
+    but people all over the world browse it. Its CloudFront distribution uses all edge locations,
+    and the company wants a lower CloudFront bill. Visitors elsewhere must still be able to reach
+    the site, even if it loads a little more slowly for them. What should be done?
+  choices:
+    - text: Change the distribution's price class to Price Class 100
+      correct: true
+    - text: Enable Origin Shield
+      why: Reduces requests to the origin, at an extra charge; it doesn't lower edge delivery prices.
+    - text: Add a geographic restriction that allows only the United States, Canada and European countries
+      why: Turns away the visitors from other regions, which the company doesn't want.
+    - text: Replace CloudFront with S3 Transfer Acceleration
+      why: Transfer Acceleration speeds up S3 transfers; it doesn't cache content.
+  explanation: >-
+    Price Class 100 uses only the lowest-priced edge locations, in North America, Europe, Israel and
+    Türkiye. Visitors elsewhere are served from those, at their lower prices.
+
+- id: cf-reduce-dto
+  domain: cost
+  prompt: >-
+    A software company serves large installer downloads directly from an S3 bucket. Most
+    downloads are of the same few files, and the data transfer out bill is high. Which change is
+    MOST likely to reduce cost?
+  choices:
+    - text: Serve the downloads through CloudFront with the bucket as origin
+      correct: true
+    - text: Enable S3 Transfer Acceleration
+      why: Adds a per-GB fee on top of data transfer.
+    - text: Move the files to S3 Standard-IA
+      why: Lowers storage cost but adds retrieval fees, and data transfer out stays the same.
+    - text: Enable Requester Pays on the bucket
+      why: Requires downloaders to have AWS accounts and sign requests, which public customers don't.
+  explanation: >-
+    Transfer from S3 to CloudFront is free, CloudFront's data transfer prices are usually lower
+    than S3's, and cached copies serve repeat downloads.
+
+- id: cf-geo-restriction
+  domain: secure
+  prompt: >-
+    A media company's license allows its videos to be shown only in Canada and the United States.
+    The videos are delivered with CloudFront. What is the simplest way to enforce the license?
+  choices:
+    - text: Configure a CloudFront geographic restriction with an allow list of CA and US
+      correct: true
+    - text: Use Route 53 geolocation routing to return no answer outside North America
+      why: Viewers could use a resolver in another country, or a cached answer, and reach the distribution anyway.
+    - text: Add a bucket policy with the aws:SourceIp condition for North American IP ranges
+      why: Requests come from CloudFront, not viewers, and maintaining country IP lists is impractical.
+    - text: Enable signed URLs for all videos
+      why: Controls who may watch, not where they are.
+  explanation: CloudFront geo restriction checks each viewer's country and answers 403 to the others.
+
+- id: cf-functions-redirect
+  prompt: >-
+    A site with millions of requests per second needs to redirect old URLs to new ones and add
+    security headers to every response. The logic is a few lines of code with a lookup table and
+    must add as little latency and cost as possible. What should be used?
+  choices:
+    - text: CloudFront Functions with CloudFront KeyValueStore for the lookup table
+      correct: true
+    - text: Lambda@Edge functions on origin request
+      why: Works, but costs more and adds more latency than needed for this simple logic.
+    - text: An AWS Lambda function behind API Gateway called by the origin
+      why: Every request would travel to the Region, adding latency.
+    - text: Rules on the origin's web server
+      why: Every redirect would need a round trip to the origin.
+  explanation: >-
+    CloudFront Functions run in under a millisecond at every edge location and scale to millions of
+    requests per second; KeyValueStore holds data they can read.
+
+- id: cf-lambda-edge
+  prompt: >-
+    Before CloudFront fetches a page from its origin, the company wants to look up the viewer's
+    subscription tier in a DynamoDB table and choose an origin based on it. The lookup takes
+    about 20 milliseconds. What should be used?
+  choices:
+    - text: A Lambda@Edge function on the origin request event
+      correct: true
+    - text: A CloudFront Function on the viewer request event
+      why: CloudFront Functions can't call DynamoDB and must finish in under a millisecond.
+    - text: An origin request policy
+      why: Policies forward values to the origin; they don't run code.
+    - text: A cache behavior per subscription tier
+      why: Behaviors match path patterns, not data from a database.
+  explanation: Lambda@Edge supports network calls through the AWS SDK, longer run times and origin events.
+
+- id: cf-field-level-encryption
+  domain: secure
+  prompt: >-
+    A checkout form sends card numbers through CloudFront to a web tier, which passes them to a
+    payment service. Only the payment service may ever see the card numbers in clear text, even
+    if the web tier is compromised. What should be used?
+  choices:
+    - text: CloudFront field-level encryption for the card number field, with the private key held only by the payment service
+      correct: true
+    - text: Viewer protocol policy set to HTTPS only
+      why: Protects the data in transit to CloudFront, but the web tier still sees it decrypted.
+    - text: An origin access control
+      why: OAC signs CloudFront's requests to S3 and similar origins; it doesn't encrypt fields.
+    - text: AWS WAF with a SQL injection rule
+      why: Filters attacks; doesn't hide data from the web tier.
+  explanation: >-
+    Field-level encryption encrypts chosen form fields at the edge with your public key, and they
+    stay encrypted until the holder of the private key decrypts them.
+
+- id: cf-origin-shield
+  prompt: >-
+    A global video platform uses CloudFront in front of a just-in-time packaging origin. During
+    popular live events the origin is overloaded, because regional edge caches all over the world
+    request the same segments at the same time. What reduces the origin load MOST?
+  choices:
+    - text: Enable Origin Shield in the Region closest to the origin
+      correct: true
+    - text: Use Price Class All
+      why: More edge locations would send even more requests to the origin.
+    - text: Lower the TTL of the segments
+      why: Increases requests to the origin.
+    - text: Add an origin group
+      why: Adds failover, not caching.
+  explanation: >-
+    Origin Shield is a central caching layer that all regional edge caches go through, so each
+    object is requested from the origin once.
+
+- id: cf-sse-kms-oac
+  domain: secure
+  prompt: >-
+    A distribution uses an origin access identity (OAI) to read a private bucket. After the
+    company encrypts new objects with SSE-KMS using a customer managed key, CloudFront returns
+    errors for them. What should the solutions architect do?
+  choices:
+    - text: Switch the origin to an origin access control and allow the CloudFront service principal to use the key for decryption in the key policy
+      correct: true
+    - text: Make the new objects public
+      why: Exposes the data and bypasses CloudFront's controls.
+    - text: Switch the objects to SSE-C
+      why: CloudFront can't provide customer-provided keys to S3.
+    - text: Add the OAI to the key's grants
+      why: OAI doesn't support SSE-KMS at all.
+  explanation: OAC supports SSE-KMS; the key policy must let cloudfront.amazonaws.com decrypt for the distribution.
+
+- id: cf-flat-rate
+  domain: cost
+  exam: false
+  prompt: >-
+    A small company wants one predictable monthly price for its website's CDN, web application
+    firewall, DDoS protection and DNS, with no risk of a surprise bill after a traffic spike.
+    Which option fits best?
+  choices:
+    - text: A CloudFront flat-rate pricing plan
+      correct: true
+    - text: CloudFront pay-as-you-go pricing with a budget alert
+      why: Alerts inform you of a high bill; they don't prevent it.
+    - text: AWS Shield Advanced
+      why: Includes cost protection for DDoS scaling, but costs $3,000 a month and doesn't cover delivery.
+    - text: A Compute Savings Plan
+      why: Savings Plans cover compute, not CloudFront.
+  explanation: >-
+    Flat-rate plans (Free, Pro, Business, Premium) bundle CloudFront, AWS WAF, DDoS protection,
+    Route 53 DNS and more for a monthly price with no overage charges.
+
+- id: ga-static-ips
+  domain: resilient
+  prompt: >-
+    A payment provider's customers allow outbound connections only to a short list of IP
+    addresses. The provider's HTTPS API runs behind Application Load Balancers in two Regions and
+    must keep working if one Region fails, without customers changing their allow lists. What
+    should be used?
+  choices:
+    - text: AWS Global Accelerator with an endpoint group in each Region
+      correct: true
+    - text: Route 53 failover records pointing to the two load balancers
+      why: Load balancer IP addresses change, so they can't be put on allow lists.
+    - text: Elastic IP addresses attached to the Application Load Balancers
+      why: ALBs don't support Elastic IP addresses.
+    - text: A CloudFront distribution with both load balancers in an origin group
+      why: CloudFront's IP addresses are numerous and change over time.
+  explanation: >-
+    Global Accelerator's two static anycast IP addresses stay the same while it moves traffic
+    between healthy Regions.
+
+- id: ga-vs-cloudfront-tcp
+  prompt: >-
+    Millions of IoT devices worldwide keep MQTT connections over TCP to brokers running on EC2
+    instances behind Network Load Balancers in three Regions. Connection setup is slow and drops
+    are frequent for devices far from a Region. What improves performance MOST?
+  choices:
+    - text: Put AWS Global Accelerator in front of the Network Load Balancers
+      correct: true
+    - text: Put CloudFront in front of the Network Load Balancers
+      why: CloudFront handles HTTP-based protocols, not MQTT over raw TCP.
+    - text: Use Route 53 geolocation routing
+      why: Picks a Region but leaves traffic on the public internet.
+    - text: Increase the brokers' instance sizes
+      why: The problem is the network path, not broker capacity.
+  explanation: >-
+    Global Accelerator brings TCP connections onto the AWS network at the nearest edge location
+    and routes them to the closest healthy Region.
+
+- id: ga-traffic-dial
+  domain: resilient
+  prompt: >-
+    An application uses Global Accelerator with endpoint groups in us-east-1 and us-west-2.
+    Before maintenance in us-east-1, the team wants to move its users to us-west-2 gradually,
+    without changing DNS or IP addresses. What should they adjust?
+  choices:
+    - text: Lower the traffic dial of the us-east-1 endpoint group step by step to 0%
+      correct: true
+    - text: Set the weight of every us-east-1 endpoint to 255
+      why: Weights split traffic within a group, and 255 is the maximum.
+    - text: Remove the accelerator's static IP addresses
+      why: Clients would lose their entry point.
+    - text: Enable client affinity
+      why: Keeps clients on the same endpoint; it doesn't move them.
+  explanation: Traffic dials set the percentage of a Region's traffic that its endpoint group accepts; the rest goes to other Regions.
+
+- id: ga-failover-dns-cache
+  domain: resilient
+  prompt: >-
+    A multi-Region application uses Route 53 failover with a TTL of 60 seconds. Tests show that
+    many clients keep connecting to the failed Region for several minutes, because some resolvers
+    and devices cache answers longer. What should be used to fail over within seconds?
+  choices:
+    - text: AWS Global Accelerator with endpoint groups in both Regions
+      correct: true
+    - text: A TTL of 0 seconds
+      why: Not honored by all resolvers, and greatly increases query volume.
+    - text: Weighted routing with health checks
+      why: Still depends on DNS caching.
+    - text: A second hosted zone with the same records
+      why: Doesn't change how long clients cache answers.
+  explanation: >-
+    Clients keep the same static IP addresses, and Global Accelerator moves new connections to the
+    healthy Region within seconds, with no DNS change.
+
+- id: ga-custom-routing
+  prompt: >-
+    A real-time multiplayer game assigns each match to a specific port on a specific EC2 instance,
+    chosen by its matchmaking service. Players should reach that exact server over the AWS global
+    network. What should be used?
+  choices:
+    - text: A custom routing accelerator in AWS Global Accelerator
+      correct: true
+    - text: A standard accelerator with client affinity
+      why: Client affinity keeps a client on one endpoint, but the accelerator chooses it, not your matchmaking service.
+    - text: A Network Load Balancer with a target group per match
+      why: Doesn't scale to thousands of matches, and traffic still uses the public internet.
+    - text: CloudFront with an origin per game server
+      why: CloudFront doesn't carry game traffic, and distributions have origin limits.
+  explanation: Custom routing accelerators map accelerator ports deterministically to EC2 instance IP addresses and ports.
+
+- id: ga-vs-route53-cost
+  domain: cost
+  prompt: >-
+    An internal reporting application runs in two Regions. Users accept a failover time of a few
+    minutes, and the application needs no static IP addresses or performance improvements. What
+    is the MOST cost-effective way to send users to the healthy Region?
+  choices:
+    - text: Route 53 failover records with health checks
+      correct: true
+    - text: AWS Global Accelerator
+      why: Fast failover, but charges an hourly fee and a data transfer premium that the requirements don't justify.
+    - text: CloudFront with an origin group
+      why: Adds CDN costs; a reporting application gains little from edge caching.
+    - text: AWS Shield Advanced
+      why: DDoS protection, not traffic routing.
+  explanation: Route 53 health checks and failover records cost little and meet a recovery time of minutes.
+
+- id: shield-advanced-cost
+  domain: secure
+  prompt: >-
+    An online retailer had a large DDoS attack last year that forced its Auto Scaling groups to
+    scale out, raising its AWS bill. It wants 24/7 access to AWS DDoS experts during attacks and
+    to be credited for scaling charges caused by attacks. What should it use?
+  choices:
+    - text: AWS Shield Advanced
+      correct: true
+    - text: AWS Shield Standard
+      why: Free and automatic, but offers no response team or cost protection.
+    - text: AWS WAF with rate-based rules
+      why: Helps with HTTP floods, but provides neither experts nor cost protection.
+    - text: Amazon GuardDuty
+      why: Detects threats; it doesn't mitigate DDoS attacks.
+  explanation: >-
+    Shield Advanced adds the Shield Response Team, layer 7 mitigation and cost protection for
+    CloudFront, Route 53, Global Accelerator, load balancers and Elastic IP addresses.
+
+- id: waf-sqli
+  domain: secure
+  prompt: >-
+    A security review finds that an application behind an Application Load Balancer is vulnerable
+    to SQL injection. Fixing the code will take weeks. What should be done now to protect the
+    application with the least effort?
+  choices:
+    - text: Attach an AWS WAF web ACL to the load balancer with the AWS managed SQL database rule group
+      correct: true
+    - text: Enable AWS Shield Advanced
+      why: Protects against DDoS, not injection attacks.
+    - text: Restrict the security group to known client IP addresses
+      why: The application is public; customers' addresses aren't known.
+    - text: Enable Amazon Inspector on the instances
+      why: Inspector finds vulnerabilities; it doesn't block requests.
+  explanation: AWS WAF inspects requests and blocks SQL injection patterns before they reach the application.
+
+- id: waf-geo-block-path
+  domain: secure
+  prompt: >-
+    A company's admin pages under /admin must only be reachable from Germany, while the rest of
+    the site, behind CloudFront, stays available worldwide. What should be used?
+  choices:
+    - text: An AWS WAF rule that blocks requests for /admin whose geo match isn't Germany
+      correct: true
+    - text: A CloudFront geographic restriction allowing only Germany
+      why: Applies to the whole distribution, so the rest of the site would be blocked too.
+    - text: Route 53 geolocation routing for the admin pages
+      why: DNS can't tell paths apart, and the admin pages share the site's domain.
+    - text: A security group rule on the origin for German IP ranges
+      why: Requests come from CloudFront, not from viewers.
+  explanation: WAF rules can combine conditions, such as a path and the viewer's country.
+
+- id: waf-nlb
+  domain: secure
+  prompt: >-
+    A team tries to attach an AWS WAF web ACL to the Network Load Balancer in front of its web
+    application and can't. What should a solutions architect recommend to filter HTTP requests?
+  choices:
+    - text: Put the application behind an Application Load Balancer, or CloudFront, and attach the web ACL there
+      correct: true
+    - text: Attach the web ACL to the target group instead
+      why: Target groups can't have web ACLs.
+    - text: Use a security group with HTTP rules
+      why: Security groups filter ports and addresses, not HTTP content.
+    - text: Attach the web ACL to the VPC
+      why: Web ACLs attach to resources such as ALBs and distributions, not to VPCs.
+  explanation: >-
+    AWS WAF works at layer 7 and attaches to CloudFront, ALB, API Gateway, AppSync, Cognito,
+    Verified Access and Amplify — not to Network Load Balancers.
+
+- id: fms-org-waf
+  domain: secure
+  prompt: >-
+    A company with 80 accounts in AWS Organizations requires the same baseline AWS WAF rules on
+    every Application Load Balancer and CloudFront distribution, including those in accounts
+    created later. What should be used?
+  choices:
+    - text: AWS Firewall Manager security policies for AWS WAF
+      correct: true
+    - text: A CloudFormation template that each account team deploys
+      why: Teams can skip or change it, and new accounts aren't covered automatically.
+    - text: An SCP that denies creating load balancers without WAF
+      why: SCPs can't check whether a web ACL is attached.
+    - text: AWS Shield Advanced
+      why: Can be managed by Firewall Manager, but doesn't apply WAF rules itself.
+  explanation: Firewall Manager applies and keeps WAF, Shield Advanced and other policies across accounts and new resources.
+
+- id: waf-count-mode
+  type: truefalse
+  exam: false
+  prompt: It is good practice to deploy a new AWS WAF rule in count mode first and review what it matches before setting it to block.
+  answer: true
+  explanation: Count mode shows which requests a rule would block, so you can tune it without breaking legitimate traffic.
+
+- id: shield-standard-free
+  type: truefalse
+  exam: false
+  prompt: AWS Shield Standard must be enabled on each CloudFront distribution and is billed per distribution.
+  answer: false
+  explanation: Shield Standard is automatic and free for every AWS customer.
