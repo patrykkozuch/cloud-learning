@@ -1,0 +1,30 @@
+- id: c-org-why-accounts
+  front: Four reasons to split workloads into several AWS accounts?
+  back: Security isolation, smaller blast radius, separate service quotas, separate billing (and smaller compliance scope).
+- id: c-org-scp-grant
+  front: Do SCPs grant permissions?
+  back: No. They set the maximum permissions; an IAM policy must still allow the action.
+- id: c-org-scp-path
+  front: How are SCPs on the root, OUs and the account combined?
+  back: The action must be allowed at every level on the path from the root to the account, and a Deny at any level wins.
+- id: c-org-full-access
+  front: What SCP is attached to every node by default?
+  back: "`FullAWSAccess`, which is why adding deny statements (a deny-list strategy) works without listing every allowed service."
+- id: c-org-rcp
+  front: What does a resource control policy (RCP) limit?
+  back: What can be done to resources in member accounts, whoever the caller is — for example, denying S3 access from outside the organization.
+- id: c-org-ct-controls
+  front: Control Tower control behaviours and how each is implemented?
+  back: "Preventive: SCPs/RCPs. Detective: AWS Config rules. Proactive: CloudFormation hooks."
+- id: c-org-ct-accounts
+  front: Which shared accounts does a Control Tower landing zone create?
+  back: A Log Archive account (central logs) and an Audit account (security team access), in a Security OU.
+- id: c-org-ram
+  front: Name four resources you can share with AWS RAM.
+  back: VPC subnets, transit gateways, Route 53 Resolver rules, prefix lists (also Capacity Reservations, License Manager configurations, IPAM pools, ...).
+- id: c-org-vpc-sharing
+  front: In VPC sharing, what can participants do and not do?
+  back: They launch and own resources in shared subnets, but cannot change the VPC, subnets, route tables or NACLs.
+- id: c-org-launch-constraint
+  front: What does a Service Catalog launch constraint do?
+  back: Makes Service Catalog launch a product with a specified IAM role, so users don't need permissions for the underlying resources.

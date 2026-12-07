@@ -1,0 +1,248 @@
+- id: org-scp-admin
+  prompt: >-
+    An SCP attached to a member account denies `s3:DeleteBucket`. An IAM role in that account has
+    the `AdministratorAccess` managed policy. Can the role delete buckets?
+  choices:
+    - text: No — the SCP caps the role's permissions even though its IAM policy allows the action
+      correct: true
+    - text: Yes — AdministratorAccess overrides SCPs
+      why: SCPs limit every IAM principal in member accounts.
+    - text: Yes — SCPs only apply to IAM users, not roles
+      why: SCPs apply to users and roles alike.
+    - text: Only if the role was created before the SCP was attached
+      why: SCPs apply immediately to all principals.
+  explanation: An action needs both an IAM allow and an SCP allow. SCPs never grant, but they always limit.
+
+- id: org-scp-mgmt
+  prompt: >-
+    A security engineer attaches an SCP to the organization root that denies disabling AWS
+    CloudTrail. Which principals can still stop CloudTrail logging?
+  choices:
+    - text: Principals in the management account
+      correct: true
+    - text: The root users of member accounts
+      why: SCPs apply to member accounts' root users too.
+    - text: Roles in member accounts with AdministratorAccess
+      why: SCPs limit administrators in member accounts.
+    - text: Nobody in the organization
+      why: SCPs do not apply to the management account.
+  explanation: SCPs never affect the management account, so keep its access tightly controlled and run no workloads there.
+
+- id: org-ct-detective
+  prompt: >-
+    In AWS Control Tower, a control reports S3 buckets that allow public read access but does not
+    stop anyone from creating them. Which kind of control is it, and how is it implemented?
+  choices:
+    - text: A detective control, implemented with an AWS Config rule
+      correct: true
+    - text: A preventive control, implemented with an SCP
+      why: Preventive controls stop the action.
+    - text: A proactive control, implemented with a CloudFormation hook
+      why: Proactive controls check resources before CloudFormation creates them.
+    - text: A detective control, implemented with an IAM permissions boundary
+      why: Boundaries limit permissions; they do not report on resources.
+  explanation: Detective controls use AWS Config rules to find non-compliant resources after they exist.
+
+- id: org-ram-subnets
+  prompt: >-
+    Several application accounts must launch resources into subnets of a VPC that a central
+    networking account owns. Which service makes this possible?
+  choices: [AWS Resource Access Manager (AWS RAM), VPC peering, AWS Control Tower, AWS Service Catalog]
+  answer: A
+  explanation: RAM shares subnets (VPC sharing). Participants launch resources into the shared subnets while the owner keeps control of the VPC.
+
+- id: org-consolidated-billing
+  domain: cost
+  type: multi
+  prompt: Which TWO benefits does consolidated billing in AWS Organizations provide? (Choose TWO.)
+  choices:
+    - text: Usage across accounts is combined for volume pricing tiers
+      correct: true
+    - text: Reserved Instance and Savings Plans discounts can apply to usage in other accounts
+      correct: true
+    - text: Every account gets the AWS Free Tier multiplied by the number of accounts
+      why: The organization as a whole gets one free tier.
+    - text: Data transfer between accounts becomes free
+      why: Data transfer is charged the same way whether or not accounts share a bill.
+    - text: Each account receives a separate invoice from AWS
+      why: Consolidated billing produces one bill for the organization.
+  explanation: One bill, pooled usage for tiered pricing, and shared commitment discounts.
+
+- id: org-region-restrict
+  prompt: >-
+    A company must ensure that no workload in any member account is ever deployed outside the
+    eu-central-1 and eu-west-1 Regions, including by account administrators. What should the
+    solutions architect do?
+  choices:
+    - text: Attach an SCP to the organization root that denies actions when aws:RequestedRegion is not one of the two Regions, exempting global services
+      correct: true
+    - text: Add an identity policy with a Region condition to every administrator role
+      why: Administrators could edit or replace their own policies.
+    - text: Use AWS Config rules to delete resources created in other Regions
+      why: Detects and reacts after the fact rather than preventing.
+    - text: Disable the other Regions in the AWS Management Console
+      why: Default-enabled Regions cannot be disabled, and the console setting is not a guardrail for APIs.
+  explanation: An SCP is a preventive guardrail that administrators in member accounts cannot bypass.
+
+- id: org-leave
+  prompt: Which SCP statement stops member accounts from removing themselves from the organization?
+  choices:
+    - text: Deny `organizations:LeaveOrganization`
+      correct: true
+    - text: Allow `organizations:*` only for the management account
+      why: SCPs do not affect the management account, and allows in SCPs do not restrict anything by themselves.
+    - text: Deny `iam:DeleteAccountAlias`
+      why: Account aliases have nothing to do with membership.
+    - text: Deny `sts:AssumeRole`
+      why: That would break most cross-account access.
+  explanation: Denying `organizations:LeaveOrganization` in an SCP keeps accounts inside the organization's guardrails.
+
+- id: org-rcp-perimeter
+  prompt: >-
+    A company wants a guarantee that no S3 bucket in any member account can be accessed by
+    principals outside its AWS organization, even if a team writes a bucket policy that grants
+    public or cross-organization access. What should it use?
+  choices:
+    - text: A resource control policy (RCP) that denies S3 access unless aws:PrincipalOrgID matches the organization
+      correct: true
+    - text: An SCP that denies `s3:PutBucketPolicy`
+      why: Teams would be unable to manage bucket policies at all, and existing policies stay as they are.
+    - text: Amazon Macie
+      why: Macie finds sensitive data and public buckets; it does not enforce access.
+    - text: An IAM permissions boundary on every role
+      why: Boundaries limit your own principals, not outsiders accessing your resources.
+  explanation: RCPs cap the permissions on resources in member accounts, whoever is calling. With aws:PrincipalOrgID they form the identity side of a data perimeter.
+
+- id: org-delegated-admin
+  prompt: >-
+    A company wants to manage Amazon GuardDuty and AWS Security Hub for all accounts without its
+    security team signing in to the management account. What should it configure?
+  choices:
+    - text: Register the security tooling account as the delegated administrator for both services
+      correct: true
+    - text: Share the management account's root credentials with the security team
+      why: Root credentials should never be shared.
+    - text: Enable the services separately in each account and review them one by one
+      why: Works, but there is no central view.
+    - text: Create an IAM user for the security team in every account
+      why: Long-term credentials everywhere and no central view.
+  explanation: Delegated administration moves organization-wide management of security services into a member account.
+
+- id: org-ou-design
+  type: multi
+  prompt: Which TWO practices follow AWS guidance for organizing accounts into OUs? (Choose TWO.)
+  choices:
+    - text: Group accounts by function and the controls they need, such as Security, Infrastructure, Workloads and Sandbox
+      correct: true
+    - text: Separate production and non-production workloads into different OUs
+      correct: true
+    - text: Mirror the company's reporting lines, one OU per manager
+      why: Org charts change often; policies should follow function and environment.
+    - text: Put all workloads in the management account to simplify billing
+      why: The management account should hold no workloads.
+    - text: Use one account per Region instead of OUs
+      why: Regions are not an account-structuring dimension.
+  explanation: OUs exist to apply the same controls to similar accounts, so structure them by function and environment.
+
+- id: org-proactive
+  prompt: >-
+    Developers deploy with AWS CloudFormation. The platform team wants templates that would create
+    unencrypted RDS instances to be rejected before any resource is created. Which Control Tower
+    control behaviour fits?
+  choices: [Proactive, Detective, Preventive SCP on rds:CreateDBInstance, Elective detective]
+  answer: A
+  explanation: Proactive controls use CloudFormation hooks to check resource properties before provisioning.
+
+- id: org-trail
+  prompt: >-
+    A company with 60 accounts must collect every account's API activity in one place that member
+    account administrators cannot alter. Which solution requires the LEAST effort?
+  choices:
+    - text: An AWS CloudTrail organization trail that delivers to an S3 bucket in a dedicated log archive account
+      correct: true
+    - text: A trail in each account that writes to its own bucket, replicated nightly
+      why: More moving parts, and each account's administrators control their own trail.
+    - text: Amazon CloudWatch Logs subscriptions in each account
+      why: Does not capture all API activity on its own and needs setup in every account.
+    - text: VPC Flow Logs in every VPC
+      why: Flow logs record network traffic, not API calls.
+  explanation: An organization trail logs all accounts automatically; member accounts cannot modify it.
+
+- id: org-service-catalog
+  prompt: >-
+    Data scientists must be able to launch a pre-approved, encrypted analytics environment on
+    their own, but must not have permission to create the underlying resources directly. Which
+    service supports this?
+  choices:
+    - text: AWS Service Catalog with a launch constraint role
+      correct: true
+    - text: AWS Control Tower Account Factory
+      why: Account Factory vends accounts, not environments inside them.
+    - text: An SCP that allows the required services
+      why: SCPs never grant permissions.
+    - text: AWS Config conformance packs
+      why: Conformance packs evaluate compliance; they do not provision resources.
+  explanation: Service Catalog launches approved products using the constraint's role, so users only need permission to use the catalogue.
+
+- id: org-stacksets
+  prompt: >-
+    Every account that joins the Workloads OU must automatically get a standard IAM role for the
+    operations team. What is the MOST automated way to do this?
+  choices:
+    - text: A service-managed CloudFormation StackSet with automatic deployment targeting the Workloads OU
+      correct: true
+    - text: A runbook the operations team follows after each new account
+      why: Manual and easy to forget.
+    - text: An SCP that creates the role
+      why: SCPs do not create resources.
+    - text: AWS RAM sharing of the role
+      why: IAM roles cannot be shared through RAM.
+  explanation: Service-managed StackSets deploy stacks to every account in the target OU, including accounts added later.
+
+- id: org-sandbox-cost
+  domain: cost
+  prompt: >-
+    Developers experiment in sandbox accounts. Finance wants to stop anyone launching large EC2
+    instance types there. What is the MOST effective control?
+  choices:
+    - text: An SCP on the Sandbox OU that denies ec2:RunInstances unless ec2:InstanceType matches approved small types
+      correct: true
+    - text: A monthly cost report sent to developers
+      why: Informative, but it does not prevent the launch.
+    - text: AWS Budgets alerts at 80% of the budget
+      why: Alerts after money is spent; it does not block instance types.
+    - text: A tag policy that requires a CostCenter tag
+      why: Tags help allocate costs; they do not restrict instance types.
+  explanation: Preventive SCPs with condition keys such as ec2:InstanceType keep sandboxes within cost guardrails.
+
+- id: org-account-boundary
+  type: truefalse
+  exam: false
+  prompt: An AWS account is a hard security boundary — no principal in another account can access its resources unless something in the account grants it.
+  answer: true
+  explanation: Cross-account access always needs an explicit grant, through a resource policy or a role trust policy.
+
+- id: org-tag-policy
+  domain: cost
+  prompt: >-
+    Finance needs every team to use the same capitalisation and allowed values for the
+    `cost-center` tag across 30 accounts. Which feature standardises this?
+  choices: [Tag policies in AWS Organizations, AWS Config aggregators, IAM permissions boundaries, Cost Explorer cost categories]
+  answer: A
+  explanation: Tag policies define allowed tag keys, capitalisation and values, and can enforce them for specified resource types.
+
+- id: org-declarative
+  prompt: >-
+    A company wants every new EC2 instance in all member accounts to require IMDSv2, and wants the
+    setting to hold even if an account's administrator changes the account defaults. Which
+    Organizations feature enforces this configuration directly?
+  choices:
+    - text: A declarative policy for EC2
+      correct: true
+    - text: An AI services opt-out policy
+      why: Unrelated to EC2 configuration.
+    - text: A backup policy
+      why: Backup policies deploy backup plans.
+    - text: A tag policy
+      why: Tag policies govern tags.
+  explanation: Declarative policies enforce a service's configuration (such as instance metadata defaults or blocking public AMI sharing) across the organization.
