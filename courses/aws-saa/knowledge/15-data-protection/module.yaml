@@ -1,0 +1,7 @@
+title: Data protection and threat detection
+description: Encrypt data with AWS KMS and CloudHSM, keep secrets and certificates in Secrets Manager, Parameter Store and ACM, and detect threats with GuardDuty, Inspector, Macie, Security Hub and Detective.
+domain: secure
+objectives:
+  - Encrypt data at rest and in transit with the right KMS keys, policies and services
+  - Store, rotate and replicate secrets and certificates without exposing them
+  - Detect, prioritize and respond to threats and vulnerabilities across accounts

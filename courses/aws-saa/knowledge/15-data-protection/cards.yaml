@@ -1,0 +1,24 @@
+- id: c-kms-envelope
+  front: What is envelope encryption?
+  back: Data is encrypted with a data key; the data key is encrypted with a KMS key and stored next to the data. KMS only ever handles the small data key, so one KMS key protects data of any size.
+- id: c-kms-key-policy
+  front: Key policy, IAM policy or grant for KMS?
+  back: Key policy — required on every key, the primary control; its account statement lets IAM policies grant access. IAM policy — grants use of keys in the account (and of other accounts' keys if their key policy allows). Grant — temporary, narrow permission, usually created by AWS services.
+- id: c-kms-rotation
+  front: What does KMS automatic rotation change?
+  back: Only the key material, every 365 days by default (90 to 2,560 days configurable). Key ID, ARN and policy stay the same; old material is kept to decrypt older data, so nothing is re-encrypted.
+- id: c-kms-multi-region
+  front: When do you use a multi-Region KMS key?
+  back: When data encrypted in one Region must be decrypted in another without cross-Region calls — disaster recovery copies, global tables with client-side encryption, signatures checked worldwide. Each replica has its own policy and fee.
+- id: c-cloudhsm
+  front: When is CloudHSM the answer?
+  back: Single-tenant FIPS 140-3 Level 3 HSMs under your exclusive control (AWS can't use your keys), SSL/TLS offload, Oracle TDE, the private keys of your own CA, or a KMS CloudHSM key store.
+- id: c-sm-rotation
+  front: How does Secrets Manager rotate a secret?
+  back: A Lambda rotation function (or managed rotation by the owning service) creates a new value, sets it in the database or service, tests it and marks it AWSCURRENT. Single user — simple; alternating users — no failed logins during rotation.
+- id: c-ps-tiers
+  front: Parameter Store tiers?
+  back: Standard — free, 10,000 parameters per account and Region, 4 KB values. Advanced — paid, 100,000 parameters, 8 KB values, parameter policies such as expiration. Standard can be upgraded to advanced, not back.
+- id: c-acm
+  front: ACM certificates in five facts?
+  back: Public certificates are free on integrated services (ELB, CloudFront, API Gateway); DNS validation means automatic renewal; certificates are regional (us-east-1 for CloudFront); imported certificates are never renewed by ACM; exportable public certificates work anywhere for a fee.
