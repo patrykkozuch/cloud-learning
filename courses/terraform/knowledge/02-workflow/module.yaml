@@ -1,0 +1,9 @@
+title: "Getting started: the core workflow"
+description: Write, init, plan, apply and destroy — the anatomy of a configuration, and the classic first project of a load-balanced web server cluster.
+domain: workflow
+objectives:
+  - Run the write → init → plan → apply → destroy cycle and explain what each step does
+  - Read a plan, including its symbols and "known after apply" values
+  - Use fmt and validate, saved plans and the most useful command-line flags
+  - Read and write the main HCL blocks — terraform, provider, resource and data
+  - Follow how a single server grows into a load-balanced, auto-scaling cluster

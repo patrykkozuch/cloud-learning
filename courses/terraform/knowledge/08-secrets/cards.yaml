@@ -1,0 +1,24 @@
+- id: c-sec-no-code
+  front: Why must secrets never be committed, even to a private repository?
+  back: They spread to every clone, backup, CI runner and fork, stay in Git history after deletion, and are readable by everyone with code access. A committed secret is compromised; rotate it.
+- id: c-sec-stores
+  front: Name common secret stores Terraform can read from.
+  back: HashiCorp Vault, AWS Secrets Manager, SSM Parameter Store (SecureString), Google Secret Manager, Azure Key Vault.
+- id: c-sec-people-machines
+  front: How should people and pipelines authenticate Terraform to AWS?
+  back: "People: short-lived credentials (`aws sso login`, profiles, aws-vault). Machines: an IAM role — instance profile, task role, or OIDC federation from CI. No long-lived keys, never in code."
+- id: c-sec-classic
+  front: What are the classic ways to pass a secret to a resource, and their shared weakness?
+  back: "A sensitive variable from `TF_VAR_…`, an encrypted file (`aws_kms_secrets`, sops), or a secret store data source. All of them leave the secret in state and plan files."
+- id: c-sec-sensitive-ephemeral
+  front: sensitive vs ephemeral?
+  back: "sensitive: hidden in CLI output, still stored in state and plans. ephemeral: never stored in state or plan files, and only allowed where it will not be persisted."
+- id: c-sec-ephemeral-allowed
+  front: Where may ephemeral values be used?
+  back: Write-only arguments, provider configuration, provisioner and connection blocks, and other ephemeral values (locals, variables, child-module outputs, ephemeral resources).
+- id: c-sec-write-only
+  front: How do write-only arguments work?
+  back: "Arguments such as `password_wo`, `secret_string_wo`, `value_wo` are sent to the API but never stored (null in state). Terraform sends them on create and when the matching `_wo_version` changes."
+- id: c-sec-manage-master
+  front: How can RDS keep its master password away from Terraform altogether?
+  back: "`manage_master_user_password = true` — RDS generates the password and stores (and can rotate) it in Secrets Manager."

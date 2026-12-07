@@ -1,0 +1,39 @@
+title: Test a module with terraform test
+summary: Write unit tests with a mocked AWS provider and an integration test against real queues, then let the checks break the module on purpose to see whether your tests notice.
+difficulty: intermediate
+mode: faded
+minutes: 35
+domain: practice
+modules: [testing]
+tags: [terraform, testing, mocks, modules]
+objectives:
+  - Write plan and apply run blocks with assertions
+  - Test that invalid input is rejected with expect_failures
+  - Unit-test a module with mock_provider, and integration-test it against real infrastructure
+  - Judge a test suite by how many deliberately broken versions of the code it catches
+open: [tests/unit.tftest.hcl, tests/integration.tftest.hcl, main.tf]
+actions:
+  - label: Init
+    command: terraform init
+  - label: Unit tests
+    command: terraform test -filter=tests/unit.tftest.hcl
+  - label: All tests
+    command: terraform test
+checks:
+  - name: The module and its tests are valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown. terraform validate checks the test files too.
+  - name: The unit tests pass, with a mocked provider
+    run: python "$LAB_DIR/checks/check.py" unit
+  - name: The unit tests catch broken versions of the module
+    run: python "$LAB_DIR/checks/check.py" mutants
+    timeout: 300
+  - name: The integration test passes against real queues
+    run: python "$LAB_DIR/checks/check.py" integration
+    timeout: 900
+hints:
+  - "A run block that only plans: `run \"no_dlq_when_disabled\" { command = plan  variables { dead_letter = false }  assert { ... } }`, with each argument and block on its own line."
+  - "`length(aws_sqs_queue.dlq) == 0` counts the DLQ instances; `output.dlq_arn == null` reads the module's output."
+  - "ARNs are known only after apply. Without `command = plan` a run applies, and with mock_provider the apply invents the values: `jsondecode(aws_sqs_queue.this.redrive_policy).deadLetterTargetArn == aws_sqs_queue.dlq[0].arn`."
+  - "To test that bad input is rejected: `variables { name = \"Orders_Queue\" }` and `expect_failures = [var.name]` in a plan run."
+  - "The integration test's second assert: `jsondecode(aws_sqs_queue.this.redrive_policy).deadLetterTargetArn == output.dlq_arn`."

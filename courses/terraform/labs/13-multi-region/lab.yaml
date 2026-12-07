@@ -1,0 +1,30 @@
+title: Three regions, one configuration
+summary: Add a provider alias, pass two provider configurations into a module, and use AWS provider v6's per-resource region argument.
+difficulty: intermediate
+mode: faded
+minutes: 25
+domain: fundamentals
+modules: [providers]
+tags: [terraform, providers, aliases, modules, regions]
+objectives:
+  - Configure a second region with a provider alias and select it per resource
+  - Pass provider configurations to a module that declares configuration_aliases
+  - Use the AWS provider's region argument as an alternative to aliases
+open: [providers.tf, main.tf, modules/replicated-param/main.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first. A module that uses aws.primary must declare it in configuration_aliases.
+  - name: The EU parameter exists in eu-west-1 only
+    run: python "$LAB_DIR/checks/check.py" eu
+  - name: The greeting module writes to both regions
+    run: python "$LAB_DIR/checks/check.py" module
+  - name: The Sydney parameter exists in ap-southeast-2
+    run: python "$LAB_DIR/checks/check.py" sydney
+  - name: The regions output reads both data sources
+    run: python "$LAB_DIR/checks/check.py" outputs
+hints:
+  - "An alias is another provider block: `provider \"aws\" { alias = \"eu\"  region = \"eu-west-1\"  s3_use_path_style = true }`, one argument per line."
+  - "Select it with the `provider` meta-argument, without quotes: `provider = aws.eu`. The same works on the data source."
+  - "In the module: `configuration_aliases = [aws.primary, aws.replica]` inside `aws = { ... }`. In the caller: `providers = { aws.primary = aws, aws.replica = aws.eu }`."
+  - "The Sydney parameter needs no provider argument: `region = \"ap-southeast-2\"` on the resource itself."

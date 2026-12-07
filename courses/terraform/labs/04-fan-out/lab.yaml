@@ -1,0 +1,31 @@
+title: Fan out with SNS and SQS
+summary: Connect one topic to two queues, with queue policies built by a data source, and prove that a message reaches both.
+difficulty: beginner
+mode: faded
+minutes: 25
+domain: config
+modules: [config]
+tags: [terraform, data-sources, sns, sqs, iam]
+objectives:
+  - Build an IAM policy with the aws_iam_policy_document data source
+  - Read account information with a data source
+  - Let references set the order of operations
+open: [main.tf, outputs.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: Both queues are subscribed to the orders topic
+    run: python "$LAB_DIR/checks/check.py" subscriptions
+  - name: Each queue's policy lets only the orders topic send messages
+    run: python "$LAB_DIR/checks/check.py" policies
+  - name: A message published to the topic arrives in both queues
+    run: python "$LAB_DIR/checks/check.py" delivery
+    timeout: 120
+  - name: The queue_urls and account_id outputs are set
+    run: python "$LAB_DIR/checks/check.py" outputs
+hints:
+  - "Inside the `statement`: `principals { type = \"Service\" identifiers = [\"sns.amazonaws.com\"] }`, each argument on its own line."
+  - "The condition: `condition { test = \"ArnEquals\" variable = \"aws:SourceArn\" values = [aws_sns_topic.orders.arn] }`, again one argument per line."
+  - "The queue policy: `resource \"aws_sqs_queue_policy\" \"billing\"` with `queue_url = aws_sqs_queue.billing.id` and `policy = data.aws_iam_policy_document.billing.json`."
+  - "A map output: `value = { billing = aws_sqs_queue.billing.url, shipping = aws_sqs_queue.shipping.url }`."

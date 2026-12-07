@@ -1,0 +1,175 @@
+- id: tf-lifecycle-cbd
+  prompt: What does `lifecycle { create_before_destroy = true }` change?
+  choices:
+    - text: When the resource must be replaced, Terraform creates the new object before destroying the old one
+      correct: true
+    - text: Terraform creates the resource before any other resource in the configuration
+      why: Ordering between resources comes from references and depends_on.
+    - text: Terraform refuses to destroy the resource
+      why: That is prevent_destroy.
+    - text: Terraform updates the resource in place instead of replacing it
+      why: Whether a change can be made in place is decided by the provider and the API.
+  explanation: "The default order for replacements is destroy, then create (`-/+`). With this setting the plan shows `+/-`."
+
+- id: tf-prevent-destroy
+  prompt: A bucket has `lifecycle { prevent_destroy = true }`. What happens when you run `terraform destroy`?
+  choices:
+    - text: Terraform stops with an error and destroys nothing
+      correct: true
+    - text: Terraform destroys everything except the bucket
+    - text: Terraform asks for a second confirmation for the bucket
+    - text: Terraform removes the bucket from state but leaves it in AWS
+      why: That is what `destroy = false` does.
+  explanation: Any plan that would destroy the resource, including a forced replacement, fails.
+
+- id: tf-prevent-destroy-limit
+  type: truefalse
+  prompt: "`prevent_destroy` still protects a resource after its resource block has been deleted from the configuration."
+  answer: false
+  explanation: The setting lives in the resource block. Without the block, Terraform plans an ordinary destroy.
+
+- id: tf-forces-replacement
+  domain: workflow
+  prompt: "In a plan, an argument is annotated `# forces replacement`. What does that mean?"
+  choices:
+    - text: The new value cannot be applied to the existing object, so Terraform will replace the resource
+      correct: true
+    - text: The argument is required and missing
+    - text: Terraform will force the update even if the API reports an error
+    - text: The provider must be reinstalled
+  explanation: "Look for these lines carefully: replacing a database or a bucket can mean losing data."
+
+- id: tf-ignore-changes-effect
+  prompt: "A resource has `lifecycle { ignore_changes = [tags] }`. Which statement is true?"
+  choices:
+    - text: The tags in the code are used when the resource is created, and later differences — in AWS or in the code — are ignored
+      correct: true
+    - text: Terraform never sets tags on the resource
+    - text: Terraform removes tags added outside Terraform
+    - text: Terraform ignores tags in state but still updates them on every apply
+  explanation: Use ignore_changes for attributes that another system is allowed to manage.
+
+- id: tf-replace-flag
+  domain: workflow
+  prompt: A server's disk is corrupted, but its configuration is fine. How do you make Terraform replace just that server, with a plan you can review?
+  choices:
+    - text: "`terraform apply -replace=\"aws_instance.app\"`"
+      correct: true
+    - text: "`terraform taint aws_instance.app`"
+      why: Taint is deprecated; it changed state without showing a plan first.
+    - text: "`terraform state rm aws_instance.app` and apply"
+      why: That forgets the broken server — it keeps running — and creates a second one.
+    - text: "`terraform apply -target=aws_instance.app`"
+      why: "`-target` limits a run; it does not force a replacement."
+  explanation: "`-replace` also works with `terraform plan`."
+
+- id: tf-replace-triggered-var
+  prompt: "Why does `replace_triggered_by = [var.app_version]` fail validation?"
+  choices:
+    - text: replace_triggered_by accepts only references to managed resources or their attributes; pass the variable through a `terraform_data` resource
+      correct: true
+    - text: Variables must be marked sensitive to be used in lifecycle blocks
+    - text: replace_triggered_by only accepts strings
+    - text: Lifecycle blocks cannot contain lists
+  explanation: "`resource \"terraform_data\" \"v\" { input = var.app_version }` changes when the variable changes, and can trigger the replacement."
+
+- id: tf-terraform-data
+  prompt: What is `terraform_data`?
+  choices:
+    - text: A built-in resource that stores a value and can trigger replacements; it replaces `null_resource`
+      correct: true
+    - text: A data source that reads the current state
+    - text: A provider that must be installed from the registry
+      why: It is built into Terraform, with no provider to install.
+    - text: A command that prints the state as JSON
+  explanation: "Its `input` is copied to `output`, and changes to `triggers_replace` force a replacement."
+
+- id: tf-destroy-false
+  prompt: A resource has `lifecycle { destroy = false }`. What does `terraform destroy` do with it?
+  choices:
+    - text: Removes it from state and leaves the real object running
+      correct: true
+    - text: Fails with an error, like prevent_destroy
+      why: The plan succeeds; Terraform just forgets the object instead of deleting it.
+    - text: Deletes it anyway, because destroy overrides lifecycle settings
+    - text: Skips it and keeps it in state
+  explanation: The same happens to the old object when a change forces replacement.
+
+- id: tf-instance-refresh
+  prompt: How can an Auto Scaling group roll out a new launch template version without downtime?
+  choices:
+    - text: With an `instance_refresh` block, so AWS replaces instances in batches while keeping a minimum healthy percentage
+      correct: true
+    - text: By setting `prevent_destroy` on the group
+    - text: By running `terraform apply -replace` on the group
+      why: Replacing the group removes all its instances at once unless the replacement is created first.
+    - text: Instances pick up a new launch template version automatically
+      why: Running instances keep the version they were launched with.
+  explanation: An older approach creates a whole new group with create_before_destroy and switches over once it is healthy.
+
+- id: tf-rename-effect
+  prompt: You rename `resource "aws_s3_bucket" "logs"` to `resource "aws_s3_bucket" "audit_logs"` and change nothing else. What does the plan propose?
+  choices:
+    - text: To destroy `aws_s3_bucket.logs` and create `aws_s3_bucket.audit_logs`
+      correct: true
+    - text: Nothing, because the bucket's name has not changed
+      why: Terraform links code to objects by address, and the address changed.
+    - text: To rename the bucket in AWS
+    - text: To update the bucket in place
+  explanation: Add a `moved` block from the old address to the new one.
+
+- id: tf-moved-vs-state-mv
+  prompt: Why are `moved` blocks usually preferred to `terraform state mv`?
+  choices:
+    - text: They are code — reviewed, shown in the plan and applied in every environment that runs the configuration
+      correct: true
+    - text: "`terraform state mv` does not work with remote backends"
+    - text: Moved blocks also rename the object in the cloud
+      why: Neither changes the real object; both change addresses in state.
+    - text: "`terraform state mv` was removed in Terraform 1.5"
+  explanation: State commands change state immediately, without a plan, and only for the state you run them against.
+
+- id: tf-moved-keep
+  type: truefalse
+  prompt: As soon as a moved block has been applied in your own environment, it is safe to delete it from a module that other teams use.
+  answer: false
+  explanation: Callers that have not yet applied the refactored version need the block. Removing old moved blocks from a shared module is a breaking change.
+
+- id: tf-removed-block
+  domain: state
+  prompt: Another team will manage a bucket from now on. How do you remove it from your configuration and state without deleting it, in a way that is code-reviewed?
+  choices:
+    - text: "Replace its resource block with `removed { from = aws_s3_bucket.x  lifecycle { destroy = false } }`"
+      correct: true
+    - text: Delete the resource block
+      why: Terraform would plan to destroy the bucket.
+    - text: Add `prevent_destroy = true` and delete the block
+      why: Deleting the block deletes the setting too.
+    - text: Run `terraform state rm aws_s3_bucket.x`
+      why: That works, but it is imperative and bypasses review.
+  explanation: After the apply, the bucket is no longer in your state, and the other team can import it.
+
+- id: tf-plan-not-guarantee
+  type: multi
+  prompt: A plan completed successfully. Which TWO can still make the apply fail?
+  choices:
+    - text: An object with the same name already exists outside Terraform's state
+      correct: true
+    - text: The credentials lack an IAM permission the create call needs
+      correct: true
+    - text: A reference to an undeclared variable
+      why: That is a configuration error, caught by validate and plan.
+    - text: A resource argument with the wrong type
+      why: Type errors are caught before planning finishes.
+  explanation: Plan checks the configuration against state and the provider schemas. Name conflicts, quotas and permissions are enforced by the API at apply time.
+
+- id: tf-eventual-consistency
+  prompt: An apply fails with "role cannot be assumed" right after creating the role, and simply running apply again succeeds. What happened?
+  choices:
+    - text: The cloud API is eventually consistent, and the new role was not usable everywhere yet
+      correct: true
+    - text: The state file was locked
+    - text: Terraform created the resources in the wrong order
+      why: The reference made the order right; the API just needed a few more seconds.
+    - text: The role was created with the wrong policy
+  explanation: Providers retry most such errors, but occasionally a rerun is needed.

@@ -1,0 +1,153 @@
+- id: tf-secret-in-code
+  prompt: Why is a password written in a `.tf` file a problem, even in a private repository?
+  choices:
+    - text: It is copied to every clone, backup and CI runner, anyone who can read the code can read it, and it stays in Git history after deletion
+      correct: true
+    - text: Terraform refuses to read passwords from `.tf` files
+    - text: It makes `terraform plan` slower
+    - text: It is only a problem in public repositories
+      why: Private repositories are read by many people and systems, and can leak or become public.
+  explanation: Keep secrets in a secret store and pass them in at run time.
+
+- id: tf-provider-credentials
+  prompt: What is the recommended way to give the AWS provider credentials when you run Terraform on your laptop?
+  choices:
+    - text: Short-lived credentials from a profile, such as `aws sso login` with `AWS_PROFILE`, picked up by the provider automatically
+      correct: true
+    - text: "`access_key` and `secret_key` arguments in the provider block"
+      why: Credentials in code end up in version control.
+    - text: An access key in `terraform.tfvars`, passed to the provider through variables
+      why: tfvars files are often committed, and the key is long-lived.
+    - text: A `.env` file in the repository
+  explanation: The provider reads environment variables, shared config files and profiles without any credentials in the configuration.
+
+- id: tf-oidc
+  prompt: What does OIDC federation give a CI pipeline that deploys to AWS?
+  choices:
+    - text: Temporary credentials for an IAM role, issued per job, with no long-lived secret stored in CI
+      correct: true
+    - text: An IAM user with a permanent access key
+    - text: Encryption for the state file
+    - text: A way to skip authentication for read-only plans
+  explanation: The CI system signs a token for each job, and AWS exchanges it for credentials of a role that trusts that repository.
+
+- id: tf-secret-stores
+  type: multi
+  prompt: Which TWO are secret stores that Terraform can read secrets from at run time?
+  choices:
+    - text: HashiCorp Vault
+      correct: true
+    - text: AWS Secrets Manager
+      correct: true
+    - text: "`terraform.tfvars`"
+      why: A variables file is plain text, usually next to the code.
+    - text: The dependency lock file
+  explanation: Providers offer data sources and ephemeral resources for Vault, Secrets Manager, SSM Parameter Store, Key Vault and others.
+
+- id: tf-vault-dynamic
+  prompt: Vault can generate dynamic database credentials. Why are they safer than a static password?
+  choices:
+    - text: Each consumer gets its own credentials on demand, they expire after a short lease, and they can be revoked individually
+      correct: true
+    - text: They are longer than static passwords
+    - text: They are stored in Terraform state, which is encrypted
+    - text: They never need to be sent over the network
+  explanation: A leaked short-lived credential is useful to an attacker only briefly, and access is auditable per consumer.
+
+- id: tf-data-source-secret-state
+  type: truefalse
+  prompt: A secret read with a data source, such as `aws_secretsmanager_secret_version`, is stored in the state file.
+  answer: true
+  explanation: Data source results are saved in state. To read a secret without storing it, use the ephemeral resource of the same name.
+
+- id: tf-plan-file-secrets
+  domain: state
+  type: truefalse
+  prompt: Saved plan files (`terraform plan -out=...`) can contain secrets in plain text.
+  answer: true
+  explanation: Plans contain the planned values of every argument, including sensitive ones. Treat plan files like state.
+
+- id: tf-sensitive-vs-ephemeral
+  prompt: What is the difference between marking a variable `sensitive` and marking it `ephemeral`?
+  choices:
+    - text: Sensitive hides the value in CLI output but it can still be stored in state and plans; ephemeral values are never stored in state or plan files
+      correct: true
+    - text: They are synonyms
+    - text: Ephemeral values are encrypted in state, sensitive values are not
+      why: Ephemeral values are not in state at all.
+    - text: Sensitive values are never stored; ephemeral values are stored only in plans
+  explanation: Variables can be both — `sensitive = true` and `ephemeral = true` — which is common for tokens and passwords.
+
+- id: tf-ephemeral-where
+  type: multi
+  prompt: Where can an ephemeral value be used? Choose TWO.
+  choices:
+    - text: In a write-only argument such as `password_wo`
+      correct: true
+    - text: In a provider configuration block, for example as an API token
+      correct: true
+    - text: In an ordinary resource argument such as `password`
+      why: That would store the value in state, so Terraform reports "Invalid use of ephemeral value".
+    - text: In an output of the root module
+      why: Root module outputs are stored in state. Only child modules can have ephemeral outputs.
+  explanation: Ephemeral values may flow only into places that are never persisted.
+
+- id: tf-ephemeral-state
+  type: truefalse
+  prompt: Ephemeral resources are recorded in the state file so that Terraform can detect changes to them.
+  answer: false
+  explanation: Ephemeral resources are opened during each run and closed afterwards; nothing about them is stored.
+
+- id: tf-ephemeral-ref
+  prompt: "How do you refer to the `secret_string` attribute of `ephemeral \"aws_secretsmanager_secret_version\" \"db\"`?"
+  choices:
+    - "`ephemeral.aws_secretsmanager_secret_version.db.secret_string`"
+    - "`aws_secretsmanager_secret_version.db.secret_string`"
+    - "`data.aws_secretsmanager_secret_version.db.secret_string`"
+    - "`var.ephemeral.db.secret_string`"
+  answer: A
+  explanation: Ephemeral resources have their own `ephemeral.` prefix, like `data.` for data sources.
+
+- id: tf-ephemeral-root-output
+  prompt: "Why does `output \"password\" { value = ephemeral.random_password.db.result  ephemeral = true }` fail in a root module?"
+  choices:
+    - text: Root module outputs are stored in state, so they cannot be ephemeral; only child modules can have ephemeral outputs
+      correct: true
+    - text: Outputs cannot reference ephemeral resources in any module
+      why: Ephemeral outputs of child modules can.
+    - text: The output must also be marked `sensitive`
+    - text: random_password has no ephemeral form
+  explanation: Pass ephemeral values out of child modules, and use them in write-only arguments or provider configuration.
+
+- id: tf-ephemeral-saved-plan
+  domain: workflow
+  type: truefalse
+  prompt: When you apply a saved plan, you must provide the values of ephemeral input variables again.
+  answer: true
+  explanation: Ephemeral values are not written to the plan file.
+
+- id: tf-write-only-state
+  prompt: What does the state file store for a write-only argument such as `password_wo`?
+  choices:
+    - text: Nothing — the attribute is null in state, and the plan shows `(write-only attribute)`
+      correct: true
+    - text: The value, encrypted with the backend's key
+    - text: A hash of the value
+    - text: The value, redacted in output like a sensitive value
+  explanation: The provider passes the value to the API and discards it.
+
+- id: tf-wo-version
+  prompt: Why does each write-only argument come with a version argument, such as `password_wo_version`?
+  choices:
+    - text: Terraform cannot detect changes to a value it never stores, so changing the version tells it to send a new value
+      correct: true
+    - text: It selects the version of the provider that handles the secret
+    - text: It counts how many times the secret was read
+    - text: It is required by the AWS API
+  explanation: Write-only values are sent on create and whenever the version changes — that is how you rotate them.
+
+- id: tf-manage-master-password
+  prompt: Which `aws_db_instance` setting makes RDS generate the master password and keep it in Secrets Manager, so that Terraform never handles it?
+  choices: ["`manage_master_user_password = true`", "`password = null`", "`password_wo_version = 0`", "`iam_database_authentication_enabled = true`"]
+  answer: A
+  explanation: Applications then read the password from the secret that RDS creates. IAM database authentication is a different feature, for logging in with IAM tokens.

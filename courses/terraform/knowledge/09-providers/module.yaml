@@ -1,0 +1,9 @@
+title: Providers
+description: How provider plugins are found, installed, versioned and locked, and how to work with several regions, accounts and providers in one configuration.
+domain: fundamentals
+objectives:
+  - Explain how Terraform core and provider plugins work together
+  - Declare providers with source addresses and version constraints, and manage the dependency lock file
+  - Configure providers, and install them from caches and mirrors
+  - Use several configurations of one provider with aliases, in resources and in modules
+  - Decide when one configuration should span several regions, accounts or providers

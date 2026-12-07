@@ -1,7 +1,0 @@
-title: The core workflow
-description: Write, plan, apply — and the commands and files around them.
-domain: workflow
-objectives:
-  - Run the init → plan → apply → destroy cycle and explain each step
-  - Explain what the dependency lock file and the .terraform folder are for
-  - Reference resources, variables and outputs in configuration

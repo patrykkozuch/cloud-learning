@@ -1,0 +1,161 @@
+- id: tf-state-purpose
+  prompt: Why does Terraform keep state?
+  choices:
+    - text: To map resources in the configuration to real objects and track their metadata, so it can plan changes
+      correct: true
+    - text: To store the provider plugins
+    - text: To keep a log of every command that was run
+    - text: State is optional; Terraform only uses it for faster output
+  explanation: State is how Terraform knows which real object each resource address manages.
+
+- id: tf-state-sensitive
+  type: truefalse
+  prompt: Marking a variable `sensitive = true` keeps its value out of the state file.
+  answer: false
+  explanation: "`sensitive` only redacts values in plan and apply output. The value is still stored in state, so protect the state itself."
+
+- id: tf-locking
+  prompt: Two engineers run `terraform apply` at the same time against the same remote state. What prevents them from corrupting it?
+  choices: [State locking, "`terraform fmt`", Provider version constraints, The dependency lock file]
+  answer: A
+  explanation: Backends that support locking hold a lock for the duration of any operation that could write state.
+
+- id: tf-state-team
+  type: multi
+  prompt: Which TWO are good practices for Terraform state in a team?
+  choices:
+    - text: Store state in a remote backend that supports locking
+      correct: true
+    - text: Restrict and audit access to state, because it can contain secrets
+      correct: true
+    - text: Commit `terraform.tfstate` to Git so everyone has the latest copy
+    - text: Edit the state file by hand when it drifts
+  explanation: Remote, locked, access-controlled state; use state commands instead of editing the file.
+
+- id: tf-backend-change
+  domain: workflow
+  type: truefalse
+  prompt: After changing the backend configuration you must run `terraform init` again.
+  answer: true
+  explanation: Init (re)configures the backend and can migrate existing state to it.
+
+- id: tf-local-default
+  prompt: Where does Terraform keep state when the configuration has no backend block?
+  choices:
+    - text: In `terraform.tfstate` in the working directory, using the local backend
+      correct: true
+    - text: In HCP Terraform, under your user account
+    - text: In memory only; state is discarded after each run
+    - text: "In `.terraform/terraform.tfstate`"
+      why: "`.terraform/` holds providers, modules and backend settings — not the state."
+  explanation: The local backend is the default. Its previous version is kept in `terraform.tfstate.backup`.
+
+- id: tf-state-git
+  prompt: Why is committing state files to Git a poor way for a team to share state?
+  choices:
+    - text: Git has no locking, people forget to pull or push, and the state's secrets end up in every clone
+      correct: true
+    - text: Git cannot store JSON files
+    - text: Terraform refuses to read state from a Git working copy
+    - text: State files are too large for Git
+  explanation: A remote backend provides shared storage, locking and encryption without manual steps.
+
+- id: tf-backend-variables
+  prompt: A backend block sets `bucket = var.state_bucket`. What happens when you run `terraform init`?
+  choices:
+    - text: Init fails, because backend blocks cannot use variables; use partial configuration instead
+      correct: true
+    - text: Terraform prompts for `state_bucket` and continues
+      why: The backend is configured before variables are evaluated.
+    - text: It works if the variable has a default
+    - text: It works only with the S3 backend
+  explanation: "Pass shared settings with `terraform init -backend-config=backend.hcl`, or generate the block with a tool like Terragrunt."
+
+- id: tf-partial-config
+  prompt: Many configurations repeat the same bucket, region and locking settings in their backend blocks. How can they share those settings?
+  choices:
+    - text: Put the shared settings in a file and run `terraform init -backend-config=backend.hcl`, keeping only `key` in each backend block
+      correct: true
+    - text: Declare the settings as variables in a shared module
+      why: Backend blocks cannot use variables, and modules cannot configure the backend.
+    - text: Use one `key` for every configuration
+      why: Configurations sharing a key overwrite each other's state.
+    - text: Set them in `terraform.tfvars`
+  explanation: Partial configuration supplies backend arguments at init time.
+
+- id: tf-s3-lockfile
+  prompt: With Terraform 1.11 or later, how should the S3 backend lock state?
+  choices:
+    - text: "`use_lockfile = true`, which creates a lock object next to the state using S3 conditional writes"
+      correct: true
+    - text: "`dynamodb_table`, which is the only supported locking method"
+      why: DynamoDB locking still works but is deprecated since 1.11.
+    - text: S3 backends cannot lock state
+    - text: "`encrypt = true`, which also locks the object"
+      why: Encryption protects the data at rest; it does not prevent concurrent writes.
+  explanation: S3-native locking removes the need for a DynamoDB table.
+
+- id: tf-force-unlock
+  prompt: Which command releases a state lock that a crashed process left behind?
+  choices: ["`terraform force-unlock LOCK_ID`", "`terraform state rm -lock`", "`terraform init -reconfigure`", "`terraform apply -lock=false`"]
+  answer: A
+  explanation: Use it only when you are sure no operation is running; the lock ID appears in the lock error.
+
+- id: tf-lock-timeout
+  prompt: In CI, a plan sometimes fails because a colleague is applying at the same moment. What makes Terraform wait for the lock instead of failing immediately?
+  choices: ["`-lock-timeout=5m`", "`-lock=false`", "`-parallelism=1`", "`-refresh=false`"]
+  answer: A
+  explanation: "`-lock-timeout` retries acquiring the lock for the given duration."
+
+- id: tf-state-versioning
+  prompt: An apply wrote a broken state to an S3 backend. Which bucket setting lets you recover the previous state?
+  choices: [Versioning, Transfer acceleration, Static website hosting, Requester pays]
+  answer: A
+  explanation: With versioning, every state write is a new object version you can restore.
+
+- id: tf-workspace-current
+  prompt: Which expression gives the name of the current CLI workspace inside a configuration?
+  choices: ["`terraform.workspace`", "`var.workspace`", "`workspace.name`", "`local.workspace`"]
+  answer: A
+  explanation: "For example `bucket = \"app-${terraform.workspace}-data\"`."
+
+- id: tf-workspace-default
+  type: truefalse
+  prompt: Every working directory starts in a workspace named `default`, which cannot be deleted.
+  answer: true
+  explanation: Additional workspaces are created with `terraform workspace new NAME`.
+
+- id: tf-workspace-isolation
+  prompt: Why are separate folders usually better than CLI workspaces for isolating production from staging?
+  choices:
+    - text: Workspaces share one backend and set of credentials and are invisible in the code, so it is easy to apply to the wrong environment
+      correct: true
+    - text: Workspaces cannot hold more than one resource
+    - text: Workspaces do not support remote backends
+      why: Most remote backends, including S3, support workspaces.
+    - text: Folders make Terraform run faster
+  explanation: A file layout gives each environment its own state, backend settings and even account, visible in the repository.
+
+- id: tf-remote-state-ds
+  prompt: What does the `terraform_remote_state` data source give you?
+  choices:
+    - text: Read-only access to the root-module outputs of another configuration's state
+      correct: true
+    - text: Write access to another configuration's resources
+    - text: A copy of another configuration's code
+    - text: The ability to move resources between states
+      why: That is a job for `terraform state mv` or moved and removed blocks with import.
+  explanation: Consumers can only read outputs, but they need read access to the whole state snapshot.
+
+- id: tf-blast-radius
+  type: multi
+  prompt: Which TWO are benefits of splitting one large configuration into several smaller states?
+  choices:
+    - text: A mistake or a corrupted state affects only part of the infrastructure
+      correct: true
+    - text: Teams can plan and apply different components without waiting for one lock
+      correct: true
+    - text: Resources in different states can reference each other directly
+      why: Across states you need outputs and `terraform_remote_state` or data sources.
+    - text: You no longer need a remote backend
+  explanation: Isolation limits the blast radius and contention, at the cost of cross-state wiring.

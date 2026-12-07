@@ -1,0 +1,9 @@
+title: The configuration language
+description: Input variables, outputs and locals; types, expressions and built-in functions; data sources and how Terraform orders the work.
+domain: config
+objectives:
+  - Declare typed input variables with descriptions, defaults and validation, and set their values
+  - Expose values with outputs and avoid repetition with locals
+  - Use complex types, expressions and built-in functions
+  - Tell resources and data sources apart and read existing infrastructure
+  - Control ordering with implicit references and, where needed, depends_on

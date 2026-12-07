@@ -1,0 +1,27 @@
+- front: What does `terraform init` do?
+  back: Prepares the working directory — downloads providers and modules into `.terraform/`, configures the backend and writes `.terraform.lock.hcl`.
+- front: What is `.terraform.lock.hcl` for?
+  back: It records the exact provider versions and checksums selected, so every run uses the same providers. Commit it.
+- front: "`terraform destroy` is a shortcut for …?"
+  back: "`terraform apply -destroy` — plan and delete every resource the configuration manages."
+- id: c-wf-plan-symbols
+  front: "What do the plan symbols `+`, `-`, `~`, `-/+`, `+/-` and `<=` mean?"
+  back: Create, destroy, update in place, destroy then recreate, create the replacement first then destroy, read a data source.
+- id: c-wf-known-after-apply
+  front: Why does a plan show some values as "(known after apply)"?
+  back: The provider chooses them when the object is created — IDs, ARNs, IP addresses — so Terraform cannot know them during planning.
+- id: c-wf-exitcodes
+  front: "Exit codes of `terraform plan -detailed-exitcode`?"
+  back: 0 = success with no changes, 1 = error, 2 = success with changes.
+- id: c-wf-fmt-validate
+  front: "`terraform fmt` versus `terraform validate`?"
+  back: "`fmt` fixes style (layout, alignment); `-check` only reports. `validate` checks syntax, references, types and required arguments, offline, after init."
+- id: c-wf-not-in-git
+  front: Which Terraform files must never be committed to Git?
+  back: The `.terraform/` folder, state files (`*.tfstate`, `*.tfstate.backup`) and saved plan files — state and plans can contain secrets. Commit the lock file.
+- id: c-wf-heredoc
+  front: What does `<<-EOT ... EOT` mean in HCL?
+  back: A heredoc — a multi-line string. The `-` strips the indentation common to all lines, so the text can be indented with the code.
+- id: c-wf-sg-egress
+  front: What does Terraform's `aws_security_group` do to the default egress rule?
+  back: It removes AWS's default allow-all outbound rule; you declare the egress you need explicitly.

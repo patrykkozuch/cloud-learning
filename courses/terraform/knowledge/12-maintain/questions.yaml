@@ -1,0 +1,168 @@
+- id: tf-import-what
+  prompt: What does importing a resource into Terraform do?
+  choices:
+    - text: It records an existing object in state at a resource address, so Terraform manages it from then on — without creating or changing it
+      correct: true
+    - text: It copies the object's configuration into your `.tf` files
+      why: Only `-generate-config-out` writes configuration, and only as a draft.
+    - text: It recreates the object under Terraform's control
+    - text: It downloads the provider for the object
+  explanation: The object stays exactly as it is. Its resource block must describe it, or the next plan proposes changes.
+
+- id: tf-import
+  prompt: Since Terraform 1.5, how do you bring an existing bucket under management in code that can be reviewed in a plan?
+  choices:
+    - text: Add an `import` block with the bucket's ID and a matching `resource` block, then plan and apply
+      correct: true
+    - text: Run `terraform refresh`
+    - text: Add the bucket's name to `terraform.tfvars`
+    - text: Use `terraform state rm`
+  explanation: Import blocks make importing part of the normal plan/apply workflow. The `terraform import` command also still exists.
+
+- id: tf-import-block-parts
+  prompt: Which two arguments does a basic `import` block need?
+  choices:
+    - text: "`to` (the resource address) and `id` (the object's import ID)"
+      correct: true
+    - text: "`from` and `to`"
+      why: That is a moved block.
+    - text: "`source` and `version`"
+    - text: "`resource` and `provider`"
+  explanation: "Where a resource supports resource identity, `identity = { … }` can replace `id`."
+
+- id: tf-import-id-docs
+  prompt: Where do you find which import ID a resource type expects — a name, an ARN, a URL or a composite ID?
+  choices:
+    - text: In the "Import" section of the resource's documentation in the provider docs
+      correct: true
+    - text: It is always the object's ARN
+      why: Each resource type defines its own; an S3 bucket uses its name, an SQS queue its URL.
+    - text: In the dependency lock file
+    - text: In `terraform providers` output
+  explanation: Getting the ID right is the most common stumbling block when importing.
+
+- id: tf-import-generate
+  prompt: An import block points at an address that has no resource block yet. Which command writes a draft resource block for it?
+  choices: ["`terraform plan -generate-config-out=generated.tf`", "`terraform import -config`", "`terraform show -generate`", "`terraform init -import`"]
+  answer: A
+  explanation: Review and tidy the generated file before moving the blocks into your configuration.
+
+- id: tf-import-generated-review
+  type: truefalse
+  prompt: Configuration generated with `-generate-config-out` is ready to commit as it is.
+  answer: false
+  explanation: It lists every attribute, including computed ones and defaults, and can contain conflicting arguments. Clean it up and replace hard-coded values with references.
+
+- id: tf-import-cli-vs-block
+  prompt: What is the main drawback of the `terraform import` command compared with import blocks?
+  choices:
+    - text: It writes to state immediately, without a plan or code review, one resource at a time
+      correct: true
+    - text: It cannot import AWS resources
+    - text: It creates a new copy of the resource
+    - text: It was removed in Terraform 1.5
+      why: It still exists; import blocks were added alongside it.
+  explanation: Import blocks are reviewed, planned and applied like any other change.
+
+- id: tf-import-foreach
+  prompt: An import block uses `for_each`. What may its collection refer to?
+  choices:
+    - text: Values known during plan, such as a local or a variable — not the resource being imported
+      correct: true
+    - text: The resource being imported, for example `aws_s3_bucket.legacy`
+      why: That resource does not exist in state yet; the reference would be circular.
+    - text: Only a list of strings
+    - text: Only a number, like count
+  explanation: "Use the same collection for the resource's own for_each and the import block's."
+
+- id: tf-import-after
+  type: truefalse
+  prompt: After the import has been applied, the `import` block can stay in the configuration without causing further imports.
+  answer: true
+  explanation: Once the address is in state, the block does nothing. Many teams delete it to keep the code tidy.
+
+- id: tf-query
+  prompt: Which command uses `list` blocks in `.tfquery.hcl` files to find existing resources, and can generate import blocks for them?
+  choices: ["`terraform query`", "`terraform state list`", "`terraform import -all`", "`terraform show -remote`"]
+  answer: A
+  explanation: "`terraform query -generate-config-out=FILE` writes an import block and a resource block per result. It needs a provider that offers list resources."
+
+- id: tf-state-list
+  prompt: Which command lists every resource address tracked in the current state?
+  choices: ["`terraform state list`", "`terraform show -list`", "`terraform output`", "`terraform providers`"]
+  answer: A
+  explanation: "`terraform state list` prints addresses; `terraform state show <address>` prints one resource's attributes."
+
+- id: tf-state-show
+  prompt: Which command prints all the attributes Terraform has recorded for `aws_instance.web`?
+  choices: ["`terraform state show aws_instance.web`", "`terraform output aws_instance.web`", "`terraform state list aws_instance.web`", "`terraform validate aws_instance.web`"]
+  answer: A
+  explanation: "`terraform show` prints the whole state, and `terraform show -json` gives it to tools."
+
+- id: tf-output-raw
+  prompt: A shell script needs the value of the output `bucket_name` without quotes. Which command prints it that way?
+  choices: ["`terraform output -raw bucket_name`", "`terraform output bucket_name`", "`terraform show bucket_name`", "`terraform state show bucket_name`"]
+  answer: A
+  explanation: "Without `-raw`, string outputs are printed with quotes. `-json` prints all outputs as JSON."
+
+- id: tf-state-backup
+  prompt: You are about to run `terraform state rm` against shared state. What is a sensible first step?
+  choices:
+    - text: Save a copy with `terraform state pull > backup.tfstate`
+      correct: true
+    - text: Disable locking with `-lock=false`
+    - text: Delete `.terraform.lock.hcl`
+    - text: Run `terraform refresh`
+  explanation: State-changing commands apply immediately. A backup — and versioning on the backend — lets you recover from a mistake.
+
+- id: tf-refresh-only
+  prompt: Which command shows changes made outside Terraform, without proposing any changes to infrastructure?
+  choices: ["`terraform plan -refresh-only`", "`terraform plan -refresh=false`", "`terraform validate`", "`terraform state list`"]
+  answer: A
+  explanation: "`-refresh=false` does the opposite: it skips reading the real infrastructure."
+
+- id: tf-refresh-deprecated
+  prompt: The deprecated `terraform refresh` command is equivalent to which command?
+  choices: ["`terraform apply -refresh-only -auto-approve`", "`terraform plan -refresh-only`", "`terraform apply -refresh=false`", "`terraform init -upgrade`"]
+  answer: A
+  explanation: It updates state without showing you the changes first — which is why the refresh-only plan and apply are preferred.
+
+- id: tf-drift-revert
+  prompt: Someone opened SSH to the world on a Terraform-managed security group by mistake. How do you undo it?
+  choices:
+    - text: Run `terraform apply`; the plan shows the rule being removed so the group matches the configuration again
+      correct: true
+    - text: Run `terraform apply -refresh-only`
+      why: That would record the unwanted rule in state as if it were intended.
+    - text: Add the rule to `ignore_changes`
+    - text: Delete the security group from state
+  explanation: When drift is a mistake, the configuration is the source of truth.
+
+- id: tf-deleted-drift
+  prompt: A Terraform-managed queue was deleted in the console. What does the next `terraform plan` propose?
+  choices:
+    - text: To create the queue again
+      correct: true
+    - text: Nothing, because the queue is still in state
+      why: The refresh notices the object is gone.
+    - text: To delete the queue from the configuration
+    - text: It fails until you run `terraform state rm`
+  explanation: The refresh finds no object, so Terraform plans to create one to match the configuration.
+
+- id: tf-log-levels
+  prompt: Which environment variable turns on Terraform's verbose logging?
+  choices: ["`TF_LOG`", "`TF_DEBUG`", "`TERRAFORM_VERBOSE`", "`TF_CLI_ARGS`"]
+  answer: A
+  explanation: "Levels are TRACE, DEBUG, INFO, WARN and ERROR; `TF_LOG=JSON` gives TRACE-level JSON."
+
+- id: tf-log-path
+  type: text
+  prompt: Which environment variable makes Terraform write its logs to a file instead of standard error?
+  answers: [TF_LOG_PATH]
+  explanation: Logging must also be enabled with `TF_LOG`.
+
+- id: tf-log-provider
+  prompt: You need to see the detailed API calls a provider makes, without Terraform core's own debug messages. What do you set?
+  choices: ["`TF_LOG_PROVIDER=TRACE`", "`TF_LOG=PROVIDER`", "`TF_LOG_CORE=TRACE`", "`TF_PROVIDER_DEBUG=1`"]
+  answer: A
+  explanation: "`TF_LOG_CORE` and `TF_LOG_PROVIDER` set the levels of core and providers separately."

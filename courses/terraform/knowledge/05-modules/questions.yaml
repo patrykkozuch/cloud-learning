@@ -1,0 +1,172 @@
+- id: tf-module-what
+  prompt: What is a Terraform module?
+  choices:
+    - text: Any folder of Terraform configuration files; the folder you run Terraform in is the root module
+      correct: true
+    - text: A provider plugin that adds resource types
+      why: Providers are plugins; modules are configuration.
+    - text: Only code published to the Terraform Registry
+    - text: A compiled bundle of resources stored in state
+  explanation: Every configuration is a module. Root modules call child modules with `module` blocks.
+
+- id: tf-module-output
+  prompt: How does a root module read a value from a child module named `network`?
+  choices:
+    - text: The child declares an `output`, and the root reads `module.network.<output name>`
+      correct: true
+    - text: The root reads any resource directly, for example `module.network.aws_vpc.main.id`
+      why: Resources inside a module are private; only outputs are exposed.
+    - text: Through a shared variable both modules declare
+    - text: With a `data "module"` block
+  explanation: Outputs are a module's public interface.
+
+- id: tf-module-scope
+  prompt: A child module needs the value of the root module's `var.environment`. How does it get it?
+  choices:
+    - text: The child declares `variable "environment"`, and the root passes `environment = var.environment` in the `module` block
+      correct: true
+    - text: The child reads `var.environment` directly, because variables are global
+      why: Each module has its own variables; nothing is inherited from the caller.
+    - text: The child reads `module.root.environment`
+    - text: The child sets `TF_VAR_environment` itself
+  explanation: Modules get only the values passed to them explicitly — like function parameters.
+
+- id: tf-module-version-arg
+  prompt: Which module sources support the `version` argument in a `module` block?
+  choices:
+    - text: Only registry modules, from the public Terraform Registry or a private registry
+      correct: true
+    - text: All sources, including Git and local paths
+      why: Git sources pin versions with `?ref=`; local paths have no versions.
+    - text: Only Git sources
+    - text: Only local paths
+  explanation: "For a Git source, put the version in the URL: `?ref=v1.2.0`."
+
+- id: tf-module-git-ref
+  prompt: How do you pin a module loaded from a Git repository to the tag `v1.2.0`?
+  choices:
+    - text: "Add `?ref=v1.2.0` to the source URL"
+      correct: true
+    - text: "Add `version = \"1.2.0\"` to the module block"
+      why: The `version` argument only works for registry modules.
+    - text: "Append `//v1.2.0` to the source"
+      why: "`//` selects a subfolder inside the downloaded package."
+    - text: Run `terraform init -version=v1.2.0`
+  explanation: "`ref` accepts a tag, a branch or a commit SHA; tags and SHAs keep the code fixed."
+
+- id: tf-module-local-source
+  prompt: Which `source` value makes Terraform treat the module as a local folder?
+  choices:
+    - text: "`./modules/queue`"
+      correct: true
+    - text: "`modules/queue`"
+      why: Without `./` or `../`, Terraform reads it as a registry address.
+    - text: "`local::modules/queue`"
+    - text: "`file://modules/queue`"
+  explanation: Local paths must start with `./` or `../`.
+
+- id: tf-module-init-rerun
+  domain: workflow
+  type: truefalse
+  prompt: After adding a `module` block or changing a module's `source`, you must run `terraform init` before you can plan.
+  answer: true
+  explanation: Init installs modules, providers and the backend.
+
+- id: tf-module-upgrade
+  prompt: A module block has `version = "~> 3.1"`. Version 3.4.0 was published after you first ran init. Which command installs it?
+  choices: ["`terraform init -upgrade`", "`terraform init -reconfigure`", "`terraform plan -refresh=true`", "`terraform apply -upgrade`"]
+  answer: A
+  explanation: "Init keeps the installed versions until you ask it to upgrade within the constraints. `-upgrade` does that for modules and providers; `-reconfigure` only resets the backend configuration."
+
+- id: tf-module-lockfile
+  type: truefalse
+  prompt: The dependency lock file `.terraform.lock.hcl` records the exact versions of the modules a configuration uses.
+  answer: false
+  explanation: The lock file records provider versions and checksums only. Pin module versions exactly when you need repeatable installs.
+
+- id: tf-module-const-source
+  prompt: "Why does `source = \"./modules/${var.name}\"` fail when `var.name` is an ordinary input variable?"
+  choices:
+    - text: Modules are installed during init, before ordinary variables are evaluated, so the source must be a literal or a const variable
+      correct: true
+    - text: String interpolation is not allowed in any module argument
+    - text: Variables can only be used inside resources
+    - text: Module sources must be registry addresses
+  explanation: "In recent Terraform versions, a variable declared with `const = true` can be used, because its value is fixed at init."
+
+- id: tf-registry-address
+  prompt: What is the format of a module address in the public Terraform Registry?
+  choices: ["`NAMESPACE/NAME/PROVIDER`", "`PROVIDER/NAMESPACE/NAME`", "`registry://NAME`", "`NAME@VERSION`"]
+  answer: A
+  explanation: "For example `terraform-aws-modules/vpc/aws`. A private registry adds a host: `app.terraform.io/acme/vpc/aws`."
+
+- id: tf-registry-naming
+  prompt: You want to publish a module to the public Terraform Registry. How must its GitHub repository be named?
+  choices: ["`terraform-<PROVIDER>-<NAME>`", "`<NAME>-module`", "`tf-<NAME>`", "Anything, as long as it has a `main.tf`"]
+  answer: A
+  explanation: The repository must be public, follow the naming convention and the standard module structure, and use semantic version tags.
+
+- id: tf-module-structure
+  type: multi
+  prompt: Which TWO belong to the standard module structure?
+  choices:
+    - text: An `examples/` folder that shows how to call the module
+      correct: true
+    - text: A `modules/` folder for nested submodules
+      correct: true
+    - text: A `terraform.tfstate` file with the module's state
+      why: State belongs to a deployment, never to a reusable module.
+    - text: A `.terraform/` folder with the providers installed
+  explanation: Also `README.md`, `main.tf`, `variables.tf`, `outputs.tf` and a license in the module's root.
+
+- id: tf-module-meta-args
+  type: multi
+  prompt: Which THREE meta-arguments can a `module` block use?
+  choices:
+    - text: "`count`"
+      correct: true
+    - text: "`for_each`"
+      correct: true
+    - text: "`depends_on`"
+      correct: true
+    - text: "`lifecycle`"
+      why: Lifecycle rules apply to resources, not to module calls.
+    - text: "`provisioner`"
+  explanation: Module blocks also accept `providers`, to pass provider configurations to the module.
+
+- id: tf-module-provider-blocks
+  prompt: Why should a reusable module declare `required_providers` but not contain `provider` blocks?
+  choices:
+    - text: Provider configuration belongs to the root module; a module with its own provider block cannot be used with `count`, `for_each` or `depends_on`
+      correct: true
+    - text: Provider blocks are not allowed in files named `main.tf`
+    - text: Modules cannot use providers at all
+    - text: Provider blocks inside modules make Terraform download the provider twice
+  explanation: The root module configures providers (region, credentials) and passes them down.
+
+- id: tf-module-inline-blocks
+  prompt: A module defines security group rules with inline `ingress` blocks. What problem does that cause for callers?
+  choices:
+    - text: Callers cannot add their own rules, because separate rule resources and inline blocks on the same group overwrite each other
+      correct: true
+    - text: Inline blocks are deprecated and fail validation
+    - text: Inline blocks cannot use variables
+    - text: Callers have to pass every rule as a variable
+  explanation: Inside modules, prefer separate resources such as `aws_vpc_security_group_ingress_rule` and output the group ID.
+
+- id: tf-module-locals
+  prompt: A module listens on port 80 and callers should not be able to change that. How should the module define the port?
+  choices:
+    - text: As a local value
+      correct: true
+    - text: As a variable with a default
+      why: Callers can override any variable.
+    - text: As an output
+    - text: As a variable marked `sensitive`
+  explanation: Locals are private to the module; variables are part of its public interface.
+
+- id: tf-module-state-address
+  prompt: A root module calls `module "web"`, which contains `aws_lb.main`. What is the load balancer's address in state?
+  choices: ["`module.web.aws_lb.main`", "`aws_lb.main`", "`web.aws_lb.main`", "`module.aws_lb.web.main`"]
+  answer: A
+  explanation: Nested modules chain the prefixes, for example `module.app.module.web.aws_lb.main`.

@@ -1,0 +1,31 @@
+title: Your first module
+summary: Finish a queue module with a dead-letter queue, then call it twice with different inputs.
+difficulty: beginner
+mode: guided
+minutes: 25
+domain: modules
+modules: [modules]
+tags: [terraform, modules, sqs]
+objectives:
+  - Read a module's interface - variables in, outputs out
+  - Call one module several times with different arguments
+  - Use module outputs in the root module
+open: [modules/queue/main.tf, modules/queue/outputs.tf, main.tf, outputs.tf]
+checks:
+  - name: Files are formatted
+    run: terraform fmt -check -recursive -no-color
+    hint: Run `terraform fmt -recursive` in the terminal; it also formats the module's folder.
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first. After adding a module block, run Init again so Terraform installs it.
+  - name: Both queues and their DLQs come from module calls
+    run: python "$LAB_DIR/checks/check.py" modules
+  - name: Each queue sends failed messages to its own dead-letter queue
+    run: python "$LAB_DIR/checks/check.py" redrive
+  - name: The root module outputs values from both modules
+    run: python "$LAB_DIR/checks/check.py" outputs
+hints:
+  - "Inside the module, refer to its own resources and variables: `aws_sqs_queue.dlq.arn` and `var.max_receive_count`."
+  - "`module.orders.dlq_arn` fails until the module declares an output called `dlq_arn`. The caller sees only outputs."
+  - "The second call is another `module \"payments\" { source = \"./modules/queue\" ... }` block with its own `name` and `max_receive_count = 3`."
+  - "A map output: `value = { orders = module.orders.url, payments = module.payments.url }`."

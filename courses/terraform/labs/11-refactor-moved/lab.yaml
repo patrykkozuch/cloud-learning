@@ -1,0 +1,33 @@
+title: Refactor without replacing anything
+summary: Move queues into a module, switch count to for_each and hand a bucket over to another team, with moved and removed blocks, while every object stays in place.
+difficulty: intermediate
+mode: faded
+minutes: 30
+domain: config
+modules: [lifecycle]
+tags: [terraform, refactoring, moved, removed]
+objectives:
+  - Map old addresses to new ones with moved blocks, into a module and from count to for_each
+  - Stop managing a resource without destroying it with a removed block
+  - Read a plan to confirm a refactoring changes no infrastructure
+open: [main.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** again after switching to version 2. The module must be installed.
+  - name: The state uses version 2's addresses
+    run: python "$LAB_DIR/checks/check.py" addresses
+  - name: Nothing was replaced along the way
+    run: python "$LAB_DIR/checks/check.py" identity
+  - name: The legacy bucket still exists but is no longer managed
+    run: python "$LAB_DIR/checks/check.py" removed
+  - name: The plan is clean
+    run: python "$LAB_DIR/checks/check.py" clean
+    timeout: 240
+  - name: The refactoring is recorded in code
+    run: python "$LAB_DIR/checks/check.py" code
+hints:
+  - "A moved block into a module instance: `moved { from = aws_sqs_queue.q1  to = module.queue[\"orders\"].aws_sqs_queue.this }`, with `from` and `to` on separate lines."
+  - "count to for_each, one block per instance: `from = aws_ssm_parameter.url[0]`, `to = aws_ssm_parameter.url[\"orders\"]`."
+  - "`removed { from = aws_s3_bucket.legacy  lifecycle { destroy = false } }` takes the bucket out of the state and leaves it in AWS."
+  - "Plan after every block you add. You are done when the plan says it will change 0 resources and lists only moves and the bucket being forgotten."

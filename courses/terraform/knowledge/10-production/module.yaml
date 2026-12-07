@@ -1,0 +1,8 @@
+title: Production-grade Terraform
+description: What production-ready infrastructure needs, how to build modules that are small, composable, testable and versioned, how to validate configuration with custom conditions, and when to reach for escape hatches.
+domain: practice
+objectives:
+  - Use a production-readiness checklist to scope infrastructure work realistically
+  - Design small, composable, testable and versioned modules
+  - Validate inputs, assumptions and results with validation blocks, preconditions, postconditions and checks
+  - Choose between provisioners, terraform_data, the external data source and actions, and know their limits

@@ -1,0 +1,43 @@
+title: Guard rails with custom conditions
+summary: Reject bad input with validations, stop on the wrong account with a postcondition, protect a design rule with a precondition, and monitor with a check block.
+difficulty: intermediate
+mode: faded
+minutes: 30
+domain: config
+modules: [production]
+tags: [terraform, validation, preconditions, postconditions, checks]
+objectives:
+  - Validate variables, including one against another
+  - Guard assumptions with preconditions and guarantees with postconditions
+  - Monitor something outside Terraform's control with a check block that only warns
+open: [variables.tf, main.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: environment accepts only dev, staging and prod
+    run: python "$LAB_DIR/checks/check.py" environment
+    timeout: 240
+  - name: retention_days accepts only 1 to 14
+    run: python "$LAB_DIR/checks/check.py" retention
+    timeout: 240
+  - name: The visibility timeout covers the consumer timeout
+    run: python "$LAB_DIR/checks/check.py" timeouts
+    timeout: 240
+  - name: The wrong AWS account stops the plan
+    run: python "$LAB_DIR/checks/check.py" postcondition
+    timeout: 240
+  - name: The dead-letter queue must outlive the queue
+    run: python "$LAB_DIR/checks/check.py" precondition
+    timeout: 240
+  - name: The on-call check passes
+    run: python "$LAB_DIR/checks/check.py" check
+    timeout: 240
+  - name: The queues are deployed
+    run: python "$LAB_DIR/checks/check.py" deployed
+hints:
+  - "A validation block: `validation { condition = <true when valid>  error_message = \"A full sentence.\" }`, with the two arguments on separate lines. `contains([...], var.environment)` helps with the first one."
+  - "Since Terraform 1.9 a validation may use other variables: `var.visibility_timeout_seconds >= var.consumer_timeout_seconds`."
+  - "In the data source's lifecycle: `postcondition { condition = self.account_id == var.allowed_account_id ... }`. In the queue's lifecycle: `precondition { condition = aws_sqs_queue.dlq.message_retention_seconds > var.retention_days * 86400 ... }`."
+  - "A check block holds a scoped data source and an assert: `check \"oncall_contact\" { data \"aws_ssm_parameter\" \"oncall\" { name = \"/conditions/oncall\" }  assert { ... } }`."
+  - "The check passes once the parameter exists: `aws ssm put-parameter --name /conditions/oncall --type String --value orders-team`."

@@ -1,9 +1,10 @@
 # CloudLearn
 
-A self-hosted study app for cloud certifications and infrastructure as code. It comes with
-starter courses for **AWS Certified Solutions Architect – Associate** and **Terraform
-Associate**. Courses are plain folders, so adding one for another exam or tool means adding
-files, not code.
+A self-hosted study app for cloud certifications and infrastructure as code. It comes with a
+full **Terraform** course (14 modules and 18 labs, from your first resource to tested modules,
+pipelines and a capstone, covering the Terraform Associate 004 objectives) and a starter
+course for **AWS Certified Solutions Architect – Associate**. Courses are plain folders, so
+adding one for another exam or tool means adding files, not code.
 
 - **Knowledge module**: Markdown lessons with warm-up questions, inline questions, flashcards,
   self-explanation prompts and a free-recall step. Every question and card then goes into

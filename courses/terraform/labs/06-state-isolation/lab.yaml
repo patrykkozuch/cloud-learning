@@ -1,0 +1,44 @@
+title: Isolate state with folders and workspaces
+summary: Split a network and an app into separate root modules with separate state, connect them with terraform_remote_state, and try a CLI workspace.
+difficulty: intermediate
+mode: faded
+minutes: 30
+domain: state
+modules: [state]
+tags: [terraform, state, remote-state, workspaces]
+objectives:
+  - Give each component its own folder and state
+  - Read another configuration's outputs with terraform_remote_state
+  - Create a CLI workspace and see where its state is stored
+open: [network/main.tf, app/main.tf]
+actions:
+  - label: Apply network
+    command: terraform -chdir=network init -input=false && terraform -chdir=network apply -auto-approve
+  - label: Plan app
+    command: terraform -chdir=app init -input=false && terraform -chdir=app plan
+  - label: Apply app
+    command: terraform -chdir=app init -input=false && terraform -chdir=app apply -auto-approve
+  - label: Destroy app
+    command: terraform -chdir=app destroy -auto-approve
+    confirm: true
+  - label: Destroy network
+    command: terraform -chdir=network destroy -auto-approve
+    confirm: true
+checks:
+  - name: Both folders are valid
+    run: terraform -chdir=network validate -no-color && terraform -chdir=app validate -no-color
+    hint: Click **Apply network** and **Plan app** first. They run `terraform init` in each folder.
+  - name: The network exports vpc_id, vpc_cidr and subnet_ids
+    run: python "$LAB_DIR/checks/check.py" network
+  - name: The app reads the network's outputs from its state
+    run: python "$LAB_DIR/checks/check.py" remote-state
+  - name: The app's security group is in the network's VPC
+    run: python "$LAB_DIR/checks/check.py" app
+  - name: A test workspace holds a second, separate copy of the app
+    run: python "$LAB_DIR/checks/check.py" workspace
+hints:
+  - "The outputs: `output \"vpc_id\" { value = aws_vpc.main.id }`, and `value = [aws_subnet.a.id, aws_subnet.b.id]` for subnet_ids."
+  - "The data source: `data \"terraform_remote_state\" \"network\" {` with `backend = \"local\"` and `config = { path = \"../network/terraform.tfstate\" }`."
+  - "The locals become `data.terraform_remote_state.network.outputs.vpc_id` and `data.terraform_remote_state.network.outputs.vpc_cidr`."
+  - "Apply the network before the app: the app can only read outputs that exist in the network's state."
+  - "Workspaces: `terraform -chdir=app workspace new test` creates and selects the workspace; then click **Apply app** again."

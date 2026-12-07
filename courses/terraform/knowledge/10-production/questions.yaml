@@ -1,0 +1,192 @@
+- id: tf-prod-small-modules
+  prompt: Why are several small modules usually better than one module that deploys a whole environment?
+  choices:
+    - text: Each is easier to understand, review, test and reuse, and a change touches less
+      correct: true
+    - text: Terraform limits a module to 50 resources
+    - text: Small modules do not need state
+    - text: Small modules do not need variables
+  explanation: Combine small modules in root modules, like functions in a program.
+
+- id: tf-prod-pinning
+  type: multi
+  prompt: Which TWO help make sure production runs exactly the infrastructure code that was tested in staging?
+  choices:
+    - text: Module sources pinned to a Git tag or an exact registry version
+      correct: true
+    - text: A committed dependency lock file
+      correct: true
+    - text: "Provider constraints like `>= 1.0` and no lock file"
+      why: Each init could then pick a newer provider than the one tested.
+    - text: Module sources pointing at the main branch
+      why: The branch moves, so production gets whatever was merged last.
+  explanation: Pin Terraform (`required_version`), providers (constraints plus lock file) and modules (tags or versions).
+
+- id: tf-prod-composable
+  prompt: What makes a module composable?
+  choices:
+    - text: It takes what it depends on — IDs, names, settings — as inputs and returns everything useful as outputs
+      correct: true
+    - text: It creates every resource it needs, including its own VPC
+    - text: It looks up other resources by hard-coded names
+      why: Hidden lookups tie the module to one environment.
+    - text: It contains its own provider block
+  explanation: Then root modules can wire modules together, passing outputs of one as inputs of another.
+
+- id: tf-prod-examples
+  prompt: What is the `examples/` folder of a module for?
+  choices:
+    - text: Small root modules that show how to call the module, and that automated tests can deploy
+      correct: true
+    - text: Old versions of the module
+    - text: Example state files
+    - text: Variables files for each environment
+  explanation: Examples document the module and double as test fixtures.
+
+- id: tf-validation-block
+  domain: config
+  prompt: Where do you enforce that `var.environment` must be one of `dev`, `staging` or `prod`?
+  choices:
+    - text: In a `validation` block inside the variable, with `contains([...], var.environment)`
+      correct: true
+    - text: In a `precondition` on every resource
+      why: That works, but repeats the rule everywhere and fails later than necessary.
+    - text: In a `check` block
+      why: A failed check is only a warning.
+    - text: In the variable's `type`
+  explanation: Validation rejects bad input before anything is planned.
+
+- id: tf-validation-cross-var
+  domain: config
+  type: truefalse
+  prompt: Since Terraform 1.9, a variable's validation condition can refer to other input variables.
+  answer: true
+  explanation: "For example `condition = var.max_size >= var.min_size`."
+
+- id: tf-can-validation
+  domain: config
+  prompt: Which validation condition checks that `var.cidr` is a valid CIDR block?
+  choices: ["`can(cidrhost(var.cidr, 0))`", "`try(var.cidr)`", "`var.cidr != null`", "`length(var.cidr) > 0`"]
+  answer: A
+  explanation: "`can()` returns false instead of an error when its expression fails — here, when the CIDR cannot be parsed."
+
+- id: tf-postcondition-self
+  domain: config
+  prompt: How does a postcondition refer to attributes of the resource it is declared in?
+  choices: ["With `self`, for example `self.public_ip`", "With `this`", "With the full address, for example `aws_instance.app.public_ip`", "With `each.value`"]
+  answer: A
+  explanation: Referring to the resource by its own address from inside itself would be a cycle; `self` avoids that.
+
+- id: tf-precondition-failure
+  domain: config
+  prompt: A resource's precondition fails during `terraform plan`. What happens?
+  choices:
+    - text: The plan stops with the error message, and nothing is changed
+      correct: true
+    - text: The plan shows a warning and continues
+      why: That is how check blocks behave.
+    - text: Terraform creates the resource and then deletes it
+    - text: Terraform skips that resource and plans the rest
+  explanation: Validations, preconditions and postconditions are errors; checks are warnings.
+
+- id: tf-output-conditions
+  domain: config
+  prompt: Which custom condition blocks can an `output` block contain?
+  choices: ["`precondition` only", "`postcondition` only", "Both `precondition` and `postcondition`", "None"]
+  answer: A
+  explanation: An output precondition stops a module from returning a value that would break its callers.
+
+- id: tf-check-block-failure
+  domain: config
+  prompt: A `check` block's assertion fails during `terraform apply`. What happens?
+  choices:
+    - text: Terraform reports a warning and the apply completes
+      correct: true
+    - text: The apply stops and rolls back
+      why: Terraform never rolls back, and checks do not stop runs.
+    - text: The apply stops with an error
+      why: That is how validations, preconditions and postconditions behave.
+    - text: Nothing is reported unless you run `terraform validate`
+  explanation: Checks monitor the infrastructure without blocking changes.
+
+- id: tf-scoped-data
+  domain: config
+  prompt: What is special about a `data` block nested inside a `check` block?
+  choices:
+    - text: It is read only for that check, and if reading it fails, Terraform reports a warning instead of an error
+      correct: true
+    - text: It is read once and cached forever
+    - text: Other resources can reference it
+      why: Scoped data sources are visible only inside their check.
+    - text: It must use the http provider
+  explanation: That lets a check probe things that may be unavailable — a URL, an endpoint — without breaking the run.
+
+- id: tf-provisioner-last-resort
+  domain: config
+  prompt: Why does HashiCorp recommend provisioners only as a last resort?
+  choices:
+    - text: Terraform cannot plan, track or undo what their scripts do
+      correct: true
+    - text: Provisioners have been removed from Terraform
+    - text: Provisioners only work on Windows
+    - text: Provisioners run on every plan
+      why: They run only when the resource is created (or destroyed).
+  explanation: Prefer provider resources, user data, machine images or configuration management tools.
+
+- id: tf-provisioner-taint
+  domain: config
+  prompt: A creation-time provisioner fails during `terraform apply`. What happens to the resource?
+  choices:
+    - text: It is marked tainted, and the next apply replaces it
+      correct: true
+    - text: Terraform deletes it immediately
+    - text: It is removed from state but left running
+    - text: Nothing; provisioner errors are always ignored
+      why: Only with `on_failure = continue`.
+  explanation: The object exists but may be half-configured, so Terraform will recreate it.
+
+- id: tf-provisioner-destroy
+  domain: config
+  prompt: How do you make a provisioner run just before its resource is destroyed?
+  choices: ["`when = destroy`", "`on_failure = destroy`", "`lifecycle { before_destroy = true }`", "`provisioner \"destroy-exec\"`"]
+  answer: A
+  explanation: Destroy-time provisioners run when the resource is destroyed, if the resource block is still in the configuration.
+
+- id: tf-local-exec-where
+  domain: config
+  prompt: Where does a `local-exec` provisioner run its command?
+  choices: ["On the machine that runs Terraform", "On the resource being created", "In the provider's cloud", "In HCP Terraform only"]
+  answer: A
+  explanation: "`remote-exec` runs on the resource, over the `connection` block's SSH or WinRM settings."
+
+- id: tf-terraform-data-rerun
+  prompt: A `terraform_data` resource runs a migration script with a local-exec provisioner. How do you make it run again whenever `var.app_version` changes?
+  choices:
+    - text: "`triggers_replace = [var.app_version]`"
+      correct: true
+    - text: "`depends_on = [var.app_version]`"
+      why: depends_on takes resources and modules, and orders work; it does not trigger replacement.
+    - text: "`lifecycle { ignore_changes = [var.app_version] }`"
+    - text: Nothing — provisioners run on every apply
+  explanation: A change to triggers_replace replaces the resource, and creation-time provisioners run again.
+
+- id: tf-external-data
+  prompt: What must the program behind an `external` data source print?
+  choices:
+    - text: A JSON object whose values are all strings
+      correct: true
+    - text: HCL
+    - text: Any text, which becomes `result`
+    - text: Nothing; it communicates through files
+  explanation: "The values are then available as `data.external.<name>.result.<key>`."
+
+- id: tf-action-invoke
+  prompt: How do you run a configured action, such as `action.aws_lambda_invoke.warm_cache`, without changing any resources?
+  choices:
+    - text: "`terraform apply -invoke=action.aws_lambda_invoke.warm_cache`"
+      correct: true
+    - text: "`terraform apply -replace=action.aws_lambda_invoke.warm_cache`"
+    - text: "`terraform run action.aws_lambda_invoke.warm_cache`"
+    - text: Actions only run when a resource triggers them
+      why: They can also be invoked on demand.
+  explanation: "Actions can also be triggered from a resource's lifecycle with `action_trigger`."

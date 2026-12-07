@@ -1,0 +1,21 @@
+- id: c-team-workflow
+  front: What are the steps of the infrastructure code workflow?
+  back: Version control (modules and live repositories), test in a sandbox, change and plan, pull request with the plan, automated tests, release a version, deploy and promote through environments.
+- id: c-team-env-folders
+  front: How should environments be represented in a live repository?
+  back: As folders (each with its own state) on one main branch — not as long-lived branches, and not as CLI workspaces.
+- id: c-team-promotion
+  front: How do you promote infrastructure changes?
+  back: Release the module as a version and apply it in dev, then staging, then production, changing only the version reference.
+- id: c-ci-pr-merge
+  front: What runs on a pull request, and what on merge?
+  back: "Pull request: fmt -check, validate, lint, scan, plan -out, policy checks, plan posted for review. Merge: apply the saved plan — automatically for lower environments, after approval for production."
+- id: c-ci-saved-plan
+  front: Why apply saved plans in pipelines, and what is the catch?
+  back: They apply exactly what was reviewed, without a prompt, and refuse to apply if the state changed ("Saved plan is stale"). The catch is that plan files contain secrets.
+- id: c-ci-plan-json
+  front: How do policies read a plan?
+  back: "`terraform show -json tfplan` → `resource_changes[].change.actions` such as `[\"create\"]`, `[\"update\"]`, `[\"delete\"]`, `[\"delete\", \"create\"]`, checked by a script, OPA/Conftest or Sentinel."
+- id: c-ci-credentials
+  front: How should a Terraform pipeline get its permissions?
+  back: Short-lived credentials (OIDC or the runner's role), a read-only role for pull request plans, write roles only for apply jobs on main, and separate roles per environment.

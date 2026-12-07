@@ -1,0 +1,8 @@
+title: State
+description: How Terraform remembers what it manages, how teams share and lock state in a remote backend, and how to isolate environments and components.
+domain: state
+objectives:
+  - Explain what the state file records and why Terraform needs it
+  - Store state in a remote backend with locking and encryption, and migrate to it
+  - Work around the backend block's limitations with partial configuration
+  - Isolate state with workspaces or, better, a file layout — and share outputs between states

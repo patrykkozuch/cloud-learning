@@ -1,0 +1,28 @@
+title: "Challenge: a reusable module"
+summary: Package a private, versioned bucket as a module and use it twice. Requirements only — no starter code.
+difficulty: intermediate
+mode: challenge
+minutes: 30
+domain: modules
+modules: [modules]
+tags: [terraform, modules, s3]
+objectives:
+  - Design a module's inputs and outputs
+  - Call one module several times with different arguments
+  - Use the S3 versioning and public access block resources
+open: [main.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Run **Init** again after adding a module — Terraform has to install it.
+  - name: Both buckets come from module calls
+    run: python "$LAB_DIR/checks/check.py" modules
+    hint: Use `module "logs"` and `module "assets"` blocks with `source = "./modules/private-bucket"`.
+  - name: Buckets are versioned and block public access
+    run: python "$LAB_DIR/checks/check.py" buckets
+  - name: The root module outputs both ARNs
+    run: python "$LAB_DIR/checks/check.py" outputs
+hints:
+  - A module is just a folder of `.tf` files. Start with `modules/private-bucket/main.tf`, `variables.tf` and `outputs.tf`.
+  - Versioning and public access are separate resources in AWS provider v4+ — `aws_s3_bucket_versioning` and `aws_s3_bucket_public_access_block`.
+  - "Expose values from the module with an output, then read them in the root as `module.logs.<output>`."

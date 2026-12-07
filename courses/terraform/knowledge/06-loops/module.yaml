@@ -1,0 +1,8 @@
+title: Loops and conditionals
+description: Create many similar resources with count and for_each, transform collections with for expressions, generate nested blocks with dynamic blocks, and make parts of a configuration optional.
+domain: config
+objectives:
+  - Create several copies of a resource or module with count and for_each, and know when each fits
+  - Transform lists and maps with for expressions and string directives
+  - Generate repeated nested blocks with dynamic blocks
+  - Make resources, modules and blocks optional with conditionals

@@ -1,0 +1,24 @@
+- id: c-prov-core-plugins
+  front: What is the split between Terraform core and providers?
+  back: Core reads configuration, builds the graph, manages state and plans. Providers are plugins, talking to core over RPC, that define resource types and make the API calls.
+- id: c-prov-required
+  front: What goes into a `required_providers` entry?
+  back: "The local name as the key, and an object with `source` (`[HOSTNAME/]NAMESPACE/TYPE`) and a `version` constraint — plus `configuration_aliases` in modules that need several configurations."
+- id: c-prov-lockfile
+  front: What does the dependency lock file do, and how do you update it?
+  back: "`.terraform.lock.hcl` pins each provider's selected version and checksums. Commit it. Update with `terraform init -upgrade`; add platforms with `terraform providers lock -platform=…`."
+- id: c-prov-tiers
+  front: What are the provider tiers in the registry?
+  back: "Official (HashiCorp), partner (a company's provider for its own product, reviewed by HashiCorp) and community."
+- id: c-prov-inherit
+  front: Which provider configurations does a child module get?
+  back: The caller's default configurations automatically. Aliased ones only when passed with `providers = { aws = aws.eu }` or mapped to `configuration_aliases`.
+- id: c-prov-assume-role
+  front: How does one configuration deploy to several AWS accounts?
+  back: An aliased provider configuration per account, each with `assume_role { role_arn = … }`. `allowed_account_ids` guards against the wrong account.
+- id: c-prov-cache-mirror
+  front: How do you avoid downloading providers again and again, or install them without internet access?
+  back: "A plugin cache (`plugin_cache_dir` or `TF_PLUGIN_CACHE_DIR`) shares downloads between working directories. A mirror (`terraform providers mirror` plus `provider_installation`) serves providers from a local folder or internal server."
+- id: c-prov-required-version
+  front: How do you require a minimum Terraform version?
+  back: "`required_version = \">= 1.11\"` in the `terraform` block. Terraform checks it in every module before it runs."

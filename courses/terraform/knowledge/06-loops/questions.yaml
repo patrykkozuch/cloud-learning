@@ -1,0 +1,174 @@
+- id: tf-count-index
+  prompt: "`resource \"aws_sqs_queue\" \"jobs\"` has `count = 3`. What are the addresses of its instances?"
+  choices:
+    - text: "`aws_sqs_queue.jobs[0]`, `aws_sqs_queue.jobs[1]` and `aws_sqs_queue.jobs[2]`"
+      correct: true
+    - text: "`aws_sqs_queue.jobs[1]`, `aws_sqs_queue.jobs[2]` and `aws_sqs_queue.jobs[3]`"
+      why: "`count.index` starts at 0."
+    - text: "`aws_sqs_queue.jobs-0`, `aws_sqs_queue.jobs-1` and `aws_sqs_queue.jobs-2`"
+    - text: "`aws_sqs_queue.jobs`, three times"
+  explanation: A resource with count is a list of instances, indexed from 0.
+
+- id: tf-foreach-types
+  prompt: Which kinds of values can a resource's `for_each` argument take?
+  choices:
+    - text: A map, or a set of strings
+      correct: true
+    - text: Any list, map or set
+      why: Lists are rejected because their positions are not stable identities. Convert with `toset()`.
+    - text: Only a number, like count
+    - text: Only a list of strings
+  explanation: Map keys or set elements become the instance keys, such as `aws_iam_user.u["neo"]`.
+
+- id: tf-foreach-address
+  prompt: "`aws_sqs_queue.q` has `for_each = toset([\"orders\", \"billing\"])`. How do you refer to the orders queue's URL?"
+  choices: ["`aws_sqs_queue.q[\"orders\"].url`", "`aws_sqs_queue.q[0].url`", "`aws_sqs_queue.orders.url`", "`aws_sqs_queue.q.orders[0].url`"]
+  answer: A
+  explanation: Instances created with for_each are addressed by key.
+
+- id: tf-foreach-each-value
+  prompt: "In a resource with `for_each = toset([\"a\", \"b\"])`, what is `each.value`?"
+  choices:
+    - text: The same as `each.key` — the set element
+      correct: true
+    - text: The element's position, 0 or 1
+      why: That is `count.index`; sets have no positions.
+    - text: null, because sets have no values
+    - text: "The whole set"
+  explanation: For a map, `each.key` is the key and `each.value` the value. For a set, both are the element.
+
+- id: tf-count-and-foreach
+  type: truefalse
+  prompt: A single resource block can use both `count` and `for_each`.
+  answer: false
+  explanation: They are mutually exclusive. Use one or the other.
+
+- id: tf-foreach-unknown
+  prompt: "`for_each = toset(aws_instance.web[*].id)` fails during the first plan with \"Invalid for_each argument\". Why?"
+  choices:
+    - text: The instance IDs are only known after apply, but for_each keys must be known at plan time
+      correct: true
+    - text: for_each cannot reference other resources
+      why: It can, as long as the keys are known during plan.
+    - text: Instance IDs are sensitive
+    - text: "`toset()` cannot be used with for_each"
+  explanation: Build keys from values known in advance, such as names from variables, and use the IDs as values.
+
+- id: tf-count-to-foreach
+  prompt: A resource created with `count` should now use `for_each` keyed by name. How do you switch without replacing the existing objects?
+  choices:
+    - text: Add a `moved` block from each old address (such as `[0]`) to its new key (such as `["neo"]`)
+      correct: true
+    - text: Nothing — Terraform matches the instances by their attributes
+      why: Terraform matches by address only; without moved blocks it plans to destroy `[0]` and create `["neo"]`.
+    - text: Run `terraform apply -replace` on each instance
+      why: That forces replacement, the opposite of what you want.
+    - text: Delete the state file and import everything again
+  explanation: "`moved` blocks (or `terraform state mv`) change the addresses in state without touching the real objects."
+
+- id: tf-for-expr-map
+  prompt: "`var.users` is a list of objects with `name` and `email`. Which expression builds a map from name to email?"
+  choices:
+    - text: "`{ for u in var.users : u.name => u.email }`"
+      correct: true
+    - text: "`[ for u in var.users : u.name => u.email ]`"
+      why: Square brackets build a list; `=>` is only valid inside braces.
+    - text: "`{ for u in var.users : u.name = u.email }`"
+    - text: "`map(var.users[*].name, var.users[*].email)`"
+      why: "`zipmap(var.users[*].name, var.users[*].email)` would work; `map()` no longer exists."
+  explanation: Braces and `=>` build a map. The keys must be unique, unless you group with `...`.
+
+- id: tf-for-filter
+  prompt: Which expression keeps only the names that are longer than 3 characters?
+  choices: ["`[for n in var.names : n if length(n) > 3]`", "`[for n in var.names if length(n) > 3 : n]`", "`filter(var.names, length > 3)`", "`[for n in var.names : length(n) > 3]`"]
+  answer: A
+  explanation: The `if` clause goes at the end. Option D returns a list of booleans.
+
+- id: tf-for-group
+  prompt: "What does the `...` do in `{ for u in var.users : u.team => u.name... }`?"
+  choices:
+    - text: It groups values that share a key into lists, instead of failing on duplicate keys
+      correct: true
+    - text: It expands a list into function arguments
+      why: That is `...` after the last argument of a function call, such as `merge(var.maps...)`.
+    - text: It makes the expression lazy
+    - text: It sorts the results
+  explanation: "The result is a map of lists, such as `{ web = [\"ana\", \"cy\"], data = [\"bo\"] }`."
+
+- id: tf-flatten
+  prompt: Which function turns a list of lists into one flat list — the usual first step for looping over nested data with for_each?
+  choices: ["`flatten`", "`concat`", "`merge`", "`setproduct`"]
+  answer: A
+  explanation: "`concat` joins lists you name one by one, `merge` combines maps, and `setproduct` builds every combination of several lists."
+
+- id: tf-splat-foreach
+  prompt: "`aws_iam_user.u` uses for_each. Which expression returns a list of all the users' ARNs?"
+  choices:
+    - text: "`values(aws_iam_user.u)[*].arn`"
+      correct: true
+    - text: "`aws_iam_user.u[*].arn`"
+      why: The splat operator works on lists. A for_each resource is a map of instances.
+    - text: "`aws_iam_user.u.arn`"
+    - text: "`aws_iam_user.u[\"*\"].arn`"
+  explanation: "`[for user in aws_iam_user.u : user.arn]` works too."
+
+- id: tf-dynamic-iterator
+  prompt: "A `dynamic \"ingress\"` block has no `iterator` argument. How does its `content` refer to the current item?"
+  choices: ["`ingress.key` and `ingress.value`", "`each.key` and `each.value`", "`item.key` and `item.value`", "`self.key` and `self.value`"]
+  answer: A
+  explanation: "The iterator takes the block's label as its name. `iterator = rule` renames it to `rule`."
+
+- id: tf-dynamic-lifecycle
+  type: truefalse
+  prompt: A dynamic block can generate a resource's `lifecycle` block.
+  answer: false
+  explanation: Dynamic blocks generate nested configuration blocks of the resource type. Meta-argument blocks such as `lifecycle` and `provisioner` cannot be generated.
+
+- id: tf-string-strip
+  prompt: "What does the `~` do in `%{ for name in var.names ~}`?"
+  choices:
+    - text: It strips the whitespace and newline next to the directive on that side
+      correct: true
+    - text: It marks the loop as optional
+    - text: It negates the condition
+    - text: It makes the loop run in reverse
+  explanation: Strip markers keep template directives from leaving blank lines and indentation in the result.
+
+- id: tf-conditional-count
+  prompt: How do you create a resource only when `var.create_dns` is true?
+  choices:
+    - text: "`count = var.create_dns ? 1 : 0`"
+      correct: true
+    - text: "`enabled = var.create_dns`"
+      why: There is no universal `enabled` meta-argument.
+    - text: "Wrap the resource in `if var.create_dns { … }`"
+      why: HCL has no if statement.
+    - text: "`lifecycle { create = var.create_dns }`"
+  explanation: A count of 0 creates no instances. The same works on module blocks.
+
+- id: tf-null-argument
+  type: truefalse
+  prompt: Setting a resource argument to `null` has the same effect as leaving the argument out.
+  answer: true
+  explanation: "So `cond ? value : null` makes an argument optional: when it is null, the provider's default applies."
+
+- id: tf-conditional-types
+  prompt: "Why does `var.enabled ? [\"a\"] : {}` fail?"
+  choices:
+    - text: Both results of a conditional must have compatible types, and a list and an object do not
+      correct: true
+    - text: Conditionals cannot return collections
+    - text: Empty maps are not allowed in expressions
+    - text: The condition must be a string
+  explanation: "Use matching types, such as `var.enabled ? [\"a\"] : []`."
+
+- id: tf-optional-module
+  prompt: A monitoring module should be deployed only in production. Which is the simplest way?
+  choices:
+    - text: "`count = var.environment == \"prod\" ? 1 : 0` on the `module` block"
+      correct: true
+    - text: Keep two copies of the root module, one with the module call and one without
+    - text: "`depends_on = [var.environment]` on the module block"
+    - text: Modules cannot be conditional
+      why: Module blocks accept count and for_each since Terraform 0.13.
+  explanation: "Read its outputs with `one(module.monitoring[*].dashboard_url)`."

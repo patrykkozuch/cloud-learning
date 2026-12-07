@@ -1,0 +1,9 @@
+title: Lifecycle and refactoring
+description: Control how Terraform replaces and protects resources, deploy without downtime, refactor code without destroying infrastructure, and recognise the gotchas that make valid plans fail.
+domain: config
+objectives:
+  - Explain update-in-place versus replacement and change the replacement order with create_before_destroy
+  - Protect resources with prevent_destroy and ignore outside changes with ignore_changes
+  - Trigger and force replacements with replace_triggered_by and -replace
+  - Roll out changes to a server cluster without downtime
+  - Refactor safely with moved and removed blocks, and anticipate why an apply can fail after a clean plan

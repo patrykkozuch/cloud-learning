@@ -1,0 +1,44 @@
+title: Build a deployment pipeline
+summary: Turn plan and apply into a two-stage pipeline with a saved plan, write policy checks against the JSON plan with jq, and watch Terraform refuse a stale plan.
+difficulty: intermediate
+mode: guided
+minutes: 35
+domain: practice
+modules: [teams]
+tags: [terraform, ci, policy, jq, automation]
+objectives:
+  - Run Terraform non-interactively, with a saved plan that the apply stage applies unchanged
+  - Write policy checks against `terraform show -json` output
+  - Fix the configuration, not the policy, when a policy check fails
+  - Recover from a stale plan
+open: [pipeline.sh, policy.sh, providers.tf]
+actions:
+  - label: Init
+    command: terraform init
+  - label: "Pipeline: plan"
+    command: bash pipeline.sh plan
+  - label: "Pipeline: apply"
+    command: bash pipeline.sh apply
+  - label: Destroy
+    command: terraform destroy -auto-approve
+    confirm: true
+checks:
+  - name: All files are formatted
+    run: terraform fmt -check -recursive -no-color
+    hint: Run `terraform fmt` in the terminal; a pipeline only checks, it never rewrites your code.
+  - name: The pipeline saves the plan and applies exactly that plan
+    run: python "$LAB_DIR/checks/check.py" pipeline
+    timeout: 300
+  - name: The policy blocks ports open to the internet
+    run: python "$LAB_DIR/checks/check.py" ports
+  - name: The policy blocks resources without an owner
+    run: python "$LAB_DIR/checks/check.py" tags
+  - name: The policy still blocks unapproved deletions
+    run: python "$LAB_DIR/checks/check.py" deletions
+  - name: Release 1.1.0 is deployed after a stale plan was refused
+    run: python "$LAB_DIR/checks/check.py" deployed
+hints:
+  - "The plan stage: `terraform plan -input=false -lock-timeout=1m -out=tfplan`, then `terraform show -json tfplan > plan.json`. The apply stage: `terraform apply -input=false -lock-timeout=1m tfplan`."
+  - "Look at a plan as JSON with `jq '.resource_changes[] | {address, type, actions: .change.actions, after: .change.after}' plan.json`."
+  - "When the owner policy fails, fix the configuration: a `default_tags { tags = { owner = \"team-web\" } }` block in the provider tags every resource."
+  - "\"Saved plan is stale\" means the state changed after the plan was made. Run the plan stage again, read the new plan, then apply."

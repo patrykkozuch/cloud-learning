@@ -1,38 +1,56 @@
-# A starter course: a few lessons, cards, exam-style questions and labs to grow from.
-title: Terraform Associate
+# A full Terraform course: fourteen modules from "why infrastructure as code" to team workflows
+# and HCP Terraform, with labs against the local AWS emulator.
+title: "Terraform: from first resource to production"
 short_title: Terraform
 description: >-
-  Starter course for everyday Terraform and the HashiCorp Terraform Associate certification:
-  the core workflow, the configuration language, state and modules, practised against the local
-  AWS emulator. The domains loosely follow the public exam objectives; check the current exam
-  content list on the HashiCorp developer site before your exam.
+  A complete course on Terraform, from your first resource to production-grade modules, tests and
+  team workflows. The syllabus follows the arc of Yevgeniy Brikman's *Terraform: Up & Running*
+  (3rd edition): why infrastructure as code, getting started, state, modules, loops and
+  conditionals, secrets, providers, production-grade code, testing and working as a team. Every
+  lesson is written for this course and brought up to date with Terraform 1.17: import and
+  `removed` blocks, `terraform test` with mocks, ephemeral values, write-only arguments and
+  S3-native state locking. It also covers every objective of the HashiCorp Terraform Associate
+  (004) exam. The exam domains below carry its eight objectives, weighted by their number of
+  sub-objectives (HashiCorp publishes no weights); *Production practice* holds the book topics
+  beyond the exam and stays out of practice exams. Labs run against the local AWS emulator, so
+  nothing costs money. Check the current exam content list on the HashiCorp developer site
+  before you book.
 icon: "🧱"
 color: "#7c3aed"
-tags: [terraform, iac, certification]
+tags: [terraform, iac, certification, aws]
 
 domains:
   - id: iac
-    title: Infrastructure as Code concepts
-    weight: 15
+    title: Infrastructure as Code with Terraform
+    weight: 8
+  - id: fundamentals
+    title: Terraform fundamentals (providers and state)
+    weight: 11
   - id: workflow
-    title: Core workflow and CLI
-    weight: 25
+    title: Core Terraform workflow
+    weight: 19
   - id: config
-    title: Configuration language
-    weight: 25
+    title: Terraform configuration
+    weight: 21
   - id: modules
-    title: Modules
-    weight: 10
+    title: Terraform modules
+    weight: 11
   - id: state
-    title: State
-    weight: 15
+    title: Terraform state management
+    weight: 11
+  - id: maintain
+    title: Maintaining infrastructure
+    weight: 8
   - id: hcp
     title: HCP Terraform
-    weight: 10
+    weight: 11
+  - id: practice
+    title: Production practice (beyond the exam)
+    weight: 0
 
 exam:
-  title: Practice exam
-  questions: 50
+  title: Practice exam (Terraform Associate 004 format)
+  questions: 57
   time_limit_minutes: 60
   passing_score: 70
 

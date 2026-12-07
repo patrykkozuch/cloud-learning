@@ -1,0 +1,208 @@
+- id: tf-var-precedence
+  prompt: A variable is set in several places. Which value wins?
+  choices:
+    - "`-var` on the command line"
+    - "`terraform.tfvars`"
+    - A `TF_VAR_` environment variable
+    - The `default` in the variable block
+  answer: A
+  explanation: "Command-line `-var` and `-var-file` take precedence over `*.auto.tfvars`, `terraform.tfvars`, environment variables and defaults."
+
+- id: tf-var-required
+  prompt: A variable has no `default`, and nothing sets it. You run `terraform plan -input=false` in CI. What happens?
+  choices:
+    - text: The plan fails with an error that the required variable is not set
+      correct: true
+    - text: Terraform uses `null`
+      why: Only variables with `default = null` (or optional object attributes) fall back to null.
+    - text: Terraform uses an empty string
+    - text: Terraform waits for input until the job times out
+      why: "`-input=false` disables the interactive prompt, so Terraform fails instead."
+  explanation: A variable without a default is required. Interactively Terraform would prompt for it.
+
+- id: tf-var-autoload
+  type: multi
+  prompt: Which TWO files does Terraform load automatically, without a `-var-file` option?
+  choices:
+    - text: "`terraform.tfvars`"
+      correct: true
+    - text: "`network.auto.tfvars`"
+      correct: true
+    - text: "`prod.tfvars`"
+      why: Other `.tfvars` files are only loaded with `-var-file=prod.tfvars`.
+    - text: "`variables.tf`"
+      why: "`variables.tf` declares variables (it is part of the configuration); it does not set values."
+  explanation: "`terraform.tfvars`, `terraform.tfvars.json` and any `*.auto.tfvars(.json)` files are loaded automatically."
+
+- id: tf-var-env
+  type: text
+  prompt: Which environment variable sets the value of the input variable `region`?
+  answers: [TF_VAR_region]
+  explanation: "`TF_VAR_<name>`, with the name spelled exactly as declared."
+
+- id: tf-var-sensitive-effect
+  prompt: What does `sensitive = true` on an input variable do?
+  choices:
+    - text: Redacts the value, and values derived from it, in plan and apply output
+      correct: true
+    - text: Encrypts the value in the state file
+      why: State stores it in plain text; protect the state itself.
+    - text: Prevents the value from being passed to resources
+    - text: Stores the value in a secret manager automatically
+  explanation: Sensitivity is about display. The Secrets module shows how ephemeral values and write-only arguments keep secrets out of state.
+
+- id: tf-types-set-index
+  prompt: Why does `var.names[0]` fail when `names` has the type `set(string)`?
+  choices:
+    - text: Sets are unordered, so their elements have no index
+      correct: true
+    - text: Sets can only contain numbers
+    - text: Indexes start at 1 in HCL
+      why: Indexes start at 0, as in most languages.
+    - text: Variables of collection type cannot be indexed
+      why: Lists and maps can be indexed; sets cannot.
+  explanation: Use `tolist(var.names)[0]` if you need a list, or iterate over the set with `for_each`.
+
+- id: tf-types-object
+  prompt: "Which type keeps the individual types of `{ name = \"api\", port = 8080, public = true }`?"
+  choices:
+    - text: "`object({ name = string, port = number, public = bool })`"
+      correct: true
+    - text: "`map(string)`"
+      why: Every value would be converted to a string, so `port` becomes `"8080"`.
+    - text: "`list(any)`"
+      why: A list holds elements, not named attributes.
+    - text: "`set(object)`"
+  explanation: Objects have named attributes, each with its own type. All the values in a map share one type.
+
+- id: tf-types-optional-default
+  prompt: How do you give an object attribute a default value, so that callers may leave it out?
+  choices:
+    - text: "`optional(number, 2)` in the attribute's type"
+      correct: true
+    - text: "`default = 2` inside the object type"
+    - text: "`nullable = true` on the variable"
+      why: "`nullable` controls whether the whole variable may be null."
+    - text: It is not possible; every attribute of an object type is required
+      why: "Since Terraform 1.3, `optional()` makes attributes optional."
+  explanation: "`optional(type)` defaults to null; `optional(type, default)` supplies a value."
+
+- id: tf-func-merge
+  prompt: "What does `merge({ Team = \"web\", Env = \"dev\" }, { Env = \"prod\" })` return?"
+  choices:
+    - text: "`{ Team = \"web\", Env = \"prod\" }`"
+      correct: true
+    - text: "`{ Team = \"web\", Env = \"dev\" }`"
+      why: When keys clash, the later argument wins.
+    - text: "`{ Env = \"prod\" }`"
+    - text: An error, because the key `Env` appears twice
+  explanation: "`merge` combines maps or objects; later arguments override earlier ones. Common for adding tags to a default set."
+
+- id: tf-func-lookup
+  prompt: Which expression returns the `Owner` tag from `var.tags`, or `"unknown"` when the map has no such key?
+  choices:
+    - "`lookup(var.tags, \"Owner\", \"unknown\")`"
+    - "`var.tags[\"Owner\"] || \"unknown\"`"
+    - "`element(var.tags, \"Owner\")`"
+    - "`coalesce(var.tags.Owner)`"
+  answer: A
+  explanation: "`lookup(map, key, default)`. `try(var.tags[\"Owner\"], \"unknown\")` also works."
+
+- id: tf-func-user-defined
+  type: truefalse
+  prompt: You can declare your own reusable functions in HCL with a `function` block.
+  answer: false
+  explanation: "Terraform has built-in functions only. Since 1.8, providers can ship functions, called as `provider::<name>::<function>`."
+
+- id: tf-func-templatefile
+  prompt: Which function renders a separate template file, filling in variables, for example to produce a start-up script?
+  choices: ["`templatefile`", "`file`", "`format`", "`jsonencode`"]
+  answer: A
+  explanation: "`templatefile(\"${path.module}/init.sh.tftpl\", { port = 8080 })`. `file` reads a file as-is."
+
+- id: tf-func-timestamp
+  prompt: A resource tag is set to `timestamp()`. What problem does this cause?
+  choices:
+    - text: The function returns a new value on every run, so every plan shows a change
+      correct: true
+    - text: Timestamps are not allowed in tags
+    - text: The timestamp is always the time Terraform was installed
+    - text: Nothing; the value is fixed at the first apply
+      why: "`timestamp()` is evaluated on every run. Use `time_static` from the `time` provider, or `ignore_changes`, if you need a fixed creation time."
+  explanation: Functions like `timestamp()` and `uuid()` make plans non-converging.
+
+- id: tf-data-vs-resource
+  prompt: What is the main difference between a `resource` block and a `data` block?
+  choices:
+    - text: A resource creates and manages an object; a data source only reads information about something that exists
+      correct: true
+    - text: Data sources are faster resources
+    - text: Resources are read-only; data blocks create objects
+      why: It is the other way round.
+    - text: Data blocks store values in the state for later use by other teams
+  explanation: Data sources never create, change or delete anything.
+
+- id: tf-data-address
+  prompt: "How do you reference the `id` attribute of `data \"aws_vpc\" \"main\"`?"
+  choices: ["`data.aws_vpc.main.id`", "`aws_vpc.main.id`", "`data.main.id`", "`vpc.main.id`"]
+  answer: A
+  explanation: "Data source references start with `data.`; `aws_vpc.main.id` would refer to a resource."
+
+- id: tf-depends-on-when
+  prompt: When should you add `depends_on` to a resource?
+  choices:
+    - text: When it depends on another object in a way Terraform cannot see from references
+      correct: true
+    - text: To every resource, to make the creation order explicit
+      why: That slows applies and hides the real dependencies.
+    - text: Whenever one resource references another's attribute
+      why: The reference is already an implicit dependency.
+    - text: To make Terraform create resources in parallel
+  explanation: Typical cases are permissions or settings used at runtime rather than referenced in configuration.
+
+- id: tf-conditional-expr
+  prompt: Which expression sets the instance type to `m7g.large` in production and to `t4g.small` everywhere else?
+  choices:
+    - "`var.environment == \"prod\" ? \"m7g.large\" : \"t4g.small\"`"
+    - "`if var.environment == \"prod\" { \"m7g.large\" } else { \"t4g.small\" }`"
+    - "`iif(var.environment == \"prod\", \"m7g.large\", \"t4g.small\")`"
+    - "`var.environment == \"prod\" && \"m7g.large\" || \"t4g.small\"`"
+  answer: A
+  explanation: "HCL's only conditional expression is `condition ? true_value : false_value`."
+
+- id: tf-splat
+  prompt: "`aws_instance.web` has `count = 3`. What does `aws_instance.web[*].private_ip` return?"
+  choices:
+    - text: A list of the three instances' private IP addresses
+      correct: true
+    - text: The private IP of the first instance
+    - text: A map from index to IP address
+    - text: An error, because `count` resources cannot be referenced as a group
+  explanation: "The splat operator `[*]` collects an attribute from every element of a list."
+
+- id: tf-meta-arguments
+  type: multi
+  prompt: Which THREE are meta-arguments that any resource block accepts, whatever its provider?
+  choices:
+    - text: "`for_each`"
+      correct: true
+    - text: "`lifecycle`"
+      correct: true
+    - text: "`depends_on`"
+      correct: true
+    - text: "`tags`"
+      why: Tags are an argument of many AWS resources, defined by the provider.
+    - text: "`source`"
+      why: "`source` belongs to `module` blocks and `required_providers`."
+  explanation: "The resource meta-arguments are `depends_on`, `count`, `for_each`, `provider` and `lifecycle`."
+
+- id: tf-short-circuit
+  prompt: In Terraform 1.12 and later, what is the result of `var.name != null && length(var.name) > 3` when `var.name` is null?
+  choices:
+    - text: "`false`, without an error, because `&&` short-circuits"
+      correct: true
+    - text: An error, because `length(null)` is invalid
+      why: That was the behaviour before 1.12, when both sides were always evaluated.
+    - text: "`null`"
+    - text: "`true`"
+  explanation: Since 1.12 logical operators stop evaluating as soon as the result is known.

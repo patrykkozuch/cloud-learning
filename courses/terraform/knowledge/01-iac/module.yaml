@@ -1,0 +1,8 @@
+title: Why infrastructure as code
+description: What changed when operations became software, the kinds of tools that exist, and where Terraform fits among them.
+domain: iac
+objectives:
+  - Explain what infrastructure as code is and the problems it solves
+  - Tell the five categories of IaC tools apart and combine them sensibly
+  - Describe how Terraform works and how it compares with other tools
+  - Explain how Terraform supports multi-cloud and service-agnostic workflows

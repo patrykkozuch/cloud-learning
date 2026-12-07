@@ -1,0 +1,8 @@
+title: Testing infrastructure code
+description: Test Terraform code at every level — static analysis, plan tests, unit, integration and end-to-end tests — and write automated tests with terraform test, mocks and overrides.
+domain: practice
+objectives:
+  - Explain why infrastructure tests need real environments, and keep them isolated and clean
+  - Choose between static analysis, plan tests, unit, integration and end-to-end tests
+  - Write terraform test files with run blocks, assertions and expected failures
+  - Test without cloud credentials using mock providers and overrides

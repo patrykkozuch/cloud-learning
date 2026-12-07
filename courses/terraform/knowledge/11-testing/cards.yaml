@@ -1,0 +1,21 @@
+- id: c-test-pyramid
+  front: What are the layers of the infrastructure test pyramid, from the base up?
+  back: Static analysis, plan tests, unit tests (one module deployed), integration tests (several modules), end-to-end tests (the whole environment). Higher layers are slower, costlier and rarer.
+- id: c-test-file
+  front: What is in a `.tftest.hcl` file?
+  back: "Optional file-level `variables`, `provider` and `mock_provider` blocks, `override_*` blocks, and `run` blocks executed in order, each with `assert` blocks."
+- id: c-test-plan-apply
+  front: "`command = plan` vs `command = apply` in a run?"
+  back: Plan only plans — fast, nothing created, but unknown values cannot be asserted. Apply (the default) creates the infrastructure, which is destroyed when the file finishes.
+- id: c-test-expect-failures
+  front: How do you test that bad input is rejected?
+  back: "A run with the bad values and `expect_failures = [var.x]` (or a resource, output or check). It passes only if that object fails."
+- id: c-test-mocks
+  front: What do mock providers give you, and what not?
+  back: Tests without credentials, API calls or cost, with generated or default values. They do not tell you whether AWS would accept or run the resources.
+- id: c-test-overrides
+  front: What do override_resource, override_data and override_module do?
+  back: "Set the values of one specific object in a test, with or without mocks. Add `override_during = plan` to see the values in plan runs."
+- id: c-test-cli
+  front: Useful `terraform test` options?
+  back: "`-filter=FILE` (run one file), `-verbose` (print plans and state), `-junit-xml=FILE` (CI report), `-var` and `-var-file`, `-test-directory=DIR`."

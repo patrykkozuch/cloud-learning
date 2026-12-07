@@ -1,0 +1,205 @@
+- id: tf-hcp-runs
+  prompt: What does HCP Terraform add to the local CLI workflow for a team?
+  choices:
+    - Remote runs and shared state storage with locking, access control and run history
+    - A different configuration language
+    - Automatic conversion of console changes into code
+    - Free cloud resources for testing
+  answer: A
+  explanation: HCP Terraform runs Terraform remotely and manages state, permissions and history for teams.
+
+- id: tf-hcp-workspace-vs-cli
+  prompt: How does an HCP Terraform workspace differ from a CLI workspace?
+  choices:
+    - text: An HCP workspace has its own configuration source, state, variables, settings, permissions and run history; a CLI workspace is only another state for the same working directory
+      correct: true
+    - text: They are the same thing, managed from different interfaces
+      why: They share a name and little else.
+    - text: A CLI workspace has its own credentials; an HCP workspace does not
+    - text: HCP workspaces cannot store state
+  explanation: CLI workspaces share the backend and credentials of their working directory.
+
+- id: tf-hcp-hierarchy
+  prompt: How is work organised in HCP Terraform, from the top down?
+  choices: ["Organization, project, workspace", "Workspace, project, organization", "Project, organization, workspace", "Organization, workspace, module"]
+  answer: A
+  explanation: Permissions and variable sets can be granted at project level, covering all its workspaces.
+
+- id: tf-hcp-cloud-block
+  prompt: Which block connects a configuration to an HCP Terraform organization and workspace?
+  choices: ["A `cloud` block inside the `terraform` block", "A `provider \"hcp\"` block", "A `backend \"hcp\"` block in a module", "A `workspace` block at the top level"]
+  answer: A
+  explanation: "`cloud { organization = \"acme\"  workspaces { name = \"orders-prod\" } }`. A configuration uses a cloud block or a backend block, not both."
+
+- id: tf-hcp-login
+  type: text
+  prompt: Which command obtains an API token for HCP Terraform and stores it for the CLI?
+  answers: [terraform login]
+  explanation: The token is saved in `credentials.tfrc.json`. `terraform logout` removes it.
+
+- id: tf-hcp-vcs-run
+  prompt: In a VCS-driven workspace, what starts a run that can be applied?
+  choices:
+    - text: A new commit on the workspace's tracked branch, for example a merged pull request
+      correct: true
+    - text: Opening a pull request
+      why: Pull requests get speculative plans, which can never be applied.
+    - text: Running `terraform apply` on a laptop
+      why: VCS-connected workspaces do not accept applies from the CLI.
+    - text: Editing the README
+  explanation: Runs can also be started manually in the UI.
+
+- id: tf-hcp-speculative-apply
+  type: truefalse
+  prompt: A speculative plan created for a pull request can be applied once the pull request is approved.
+  answer: false
+  explanation: Speculative plans are informational. Merging starts a new, applicable run.
+
+- id: tf-hcp-cli-driven
+  prompt: With the CLI-driven workflow and remote execution, where does `terraform plan` run?
+  choices:
+    - text: In HCP Terraform; the CLI uploads the configuration and streams the output to your terminal
+      correct: true
+    - text: On your laptop, with the state downloaded locally
+      why: That is local execution mode.
+    - text: On the VCS provider's servers
+    - text: Nowhere; plans are not supported in CLI-driven workspaces
+  explanation: Variables and credentials come from the workspace, not from your machine.
+
+- id: tf-hcp-agent-mode
+  prompt: A workspace manages servers in a private data centre that HCP Terraform cannot reach from the internet. Which execution mode fits?
+  choices: [Agent, Remote, Local, Speculative]
+  answer: A
+  explanation: HCP Terraform agents run inside your network and pick up runs from HCP Terraform.
+
+- id: tf-hcp-local-mode
+  prompt: What does HCP Terraform do for a workspace in local execution mode?
+  choices:
+    - text: It stores and locks the state, while plans and applies run on your own machine
+      correct: true
+    - text: It runs plans remotely and applies locally
+    - text: It runs everything remotely but streams nothing
+    - text: It stores the configuration only
+  explanation: Workspace variables are not used in local mode; your machine provides them.
+
+- id: tf-hcp-run-triggers
+  prompt: The `orders-prod` workspace reads outputs from `network-prod`. How do you make a run start in `orders-prod` whenever `network-prod` applies?
+  choices: [A run trigger, A variable set, A policy set, A speculative plan]
+  answer: A
+  explanation: Run triggers connect workspaces so changes flow downstream automatically.
+
+- id: tf-hcp-state-sharing
+  prompt: How can a configuration in one HCP Terraform workspace read the outputs of another workspace?
+  choices:
+    - text: With the `tfe_outputs` data source (or `terraform_remote_state`), if the other workspace's state sharing settings allow it
+      correct: true
+    - text: By referencing `workspace.network.outputs`
+    - text: Only by copying the values into variables
+    - text: It cannot; workspaces are fully isolated
+  explanation: Sharing can be limited to specific workspaces.
+
+- id: tf-hcp-variable-kinds
+  prompt: You need `TF_LOG=DEBUG` set for the runs of one workspace. What kind of workspace variable do you create?
+  choices: ["An environment variable", "A Terraform variable", "A sensitive Terraform variable", "A run trigger"]
+  answer: A
+  explanation: Terraform variables set input variables of the configuration; environment variables are set in the run's environment.
+
+- id: tf-hcp-variable-sets
+  prompt: Forty workspaces need the same region and tag variables. What is the best way to provide them?
+  choices: [A variable set applied to the workspaces or their project, Copy the variables into each workspace, A terraform.tfvars file in every repository, A policy set]
+  answer: A
+  explanation: Variable sets can apply to chosen workspaces, whole projects or the entire organization.
+
+- id: tf-hcp-sensitive-var
+  type: truefalse
+  prompt: Workspace administrators can read the value of a sensitive workspace variable in the UI.
+  answer: false
+  explanation: Sensitive variables are write-only — they can be replaced, and are used in runs, but never displayed.
+
+- id: tf-hcp-dynamic-credentials
+  prompt: What are dynamic provider credentials in HCP Terraform?
+  choices:
+    - text: Short-lived credentials obtained for each run by exchanging a signed identity token with the cloud provider, so no long-lived keys are stored
+      correct: true
+    - text: Access keys that HCP Terraform rotates every 90 days
+    - text: Credentials stored in a variable set
+    - text: A list of cloud accounts a workspace may deploy to
+  explanation: Supported for AWS, Azure, Google Cloud, Vault and others, through OIDC workload identity.
+
+- id: tf-hcp-team-permissions
+  prompt: Which workspace permission level lets a team approve and apply runs, but not change the workspace's settings or permissions?
+  choices: [Write, Read, Plan, Admin]
+  answer: A
+  explanation: Read sees runs and state, plan can queue plans, write can apply and edit variables, admin manages settings and access.
+
+- id: tf-hcp-sentinel-levels
+  prompt: Which Sentinel enforcement level stops a run but lets authorised users override the failure?
+  choices: [soft-mandatory, advisory, hard-mandatory, optional]
+  answer: A
+  explanation: Advisory only warns; hard-mandatory cannot be overridden.
+
+- id: tf-hcp-policy-frameworks
+  type: multi
+  prompt: Which TWO policy frameworks can HCP Terraform enforce on runs?
+  choices:
+    - text: Sentinel
+      correct: true
+    - text: Open Policy Agent (OPA)
+      correct: true
+    - text: tflint rules
+    - text: AWS Service Control Policies
+      why: SCPs are enforced by AWS Organizations, not by HCP Terraform.
+  explanation: Policies are grouped in policy sets and run between plan and apply.
+
+- id: tf-hcp-run-tasks
+  prompt: What are run tasks in HCP Terraform?
+  choices:
+    - text: Integrations that send run data to external services, such as security scanners, at stages like pre-plan, post-plan or pre-apply
+      correct: true
+    - text: Scheduled runs of terraform destroy
+    - text: Scripts that run on the workspace's servers after apply
+    - text: Tasks in a project management tool
+  explanation: Each run task can be advisory or mandatory.
+
+- id: tf-hcp-cost-estimation
+  prompt: Which HCP Terraform feature shows the expected change in monthly cost before a run is applied?
+  choices: [Cost estimation, Health assessments, Run triggers, Explorer]
+  answer: A
+  explanation: Policies can use the estimate, for example to require approval for expensive changes.
+
+- id: tf-hcp-private-registry
+  prompt: How can an organization share its internal modules with versioning and generated documentation in HCP Terraform?
+  choices:
+    - text: Publish them to the organization's private registry and reference them as `app.terraform.io/ORG/NAME/PROVIDER`
+      correct: true
+    - text: Upload them as workspace variables
+    - text: Publish them to the public registry with a private flag
+    - text: Store them in the workspace state
+  explanation: The private registry can host providers too.
+
+- id: tf-hcp-no-code
+  prompt: What does making a registry module no-code ready allow?
+  choices:
+    - text: People can deploy the module from the UI by filling in its variables, without writing Terraform code
+      correct: true
+    - text: The module runs without a provider
+    - text: The module no longer needs a version
+    - text: Terraform generates the module's code automatically
+  explanation: Platform teams offer approved patterns as self-service.
+
+- id: tf-hcp-health
+  prompt: Which HCP Terraform feature regularly checks workspaces for changes made outside Terraform?
+  choices: [Drift detection in health assessments, Speculative plans, Run triggers, Variable sets]
+  answer: A
+  explanation: Continuous validation, also part of health assessments, re-evaluates check blocks.
+
+- id: tf-hcp-enterprise
+  prompt: What is Terraform Enterprise?
+  choices:
+    - text: The self-hosted distribution of HCP Terraform, for organisations that must run it in their own environment
+      correct: true
+    - text: A paid version of the Terraform CLI with extra commands
+    - text: The old name of HCP Terraform
+      why: HCP Terraform was previously called Terraform Cloud.
+    - text: A support contract for the open source CLI
+  explanation: It offers the same workflows — workspaces, runs, policies, registry — on infrastructure you operate.

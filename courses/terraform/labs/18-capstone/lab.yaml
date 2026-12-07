@@ -1,0 +1,60 @@
+title: "Capstone: ship an event pipeline to staging and production"
+summary: Build a reusable module from requirements, deploy it to two environments from remote state, test it with mocks, guard its inputs, and announce each release with an escape hatch.
+difficulty: advanced
+mode: challenge
+minutes: 90
+domain: practice
+modules: [production, modules, state, testing]
+tags: [terraform, capstone, modules, testing, remote-state, provisioners]
+objectives:
+  - Design a small, composable module from a list of requirements
+  - Deploy one module to several environments with for_each and environment-specific settings
+  - Keep the state in S3 with encryption and locking
+  - Test the module with mocks and validate its inputs
+  - Use terraform_data and local-exec for an action no resource offers, without breaking the plan
+open: [main.tf, modules/events/main.tf, tests/events.tftest.hcl]
+actions:
+  - label: Bootstrap state bucket
+    command: terraform -chdir=bootstrap init -input=false && terraform -chdir=bootstrap apply -auto-approve -input=false
+  - label: Init
+    command: terraform init
+  - label: Plan
+    command: terraform plan
+  - label: Apply
+    command: terraform apply -auto-approve
+  - label: Test
+    command: terraform test
+  - label: Destroy
+    command: terraform destroy -auto-approve
+    confirm: true
+checks:
+  - name: Configuration and tests are valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The state is in S3, encrypted and locked
+    run: python "$LAB_DIR/checks/check.py" backend
+  - name: One module, deployed to staging and prod
+    run: python "$LAB_DIR/checks/check.py" module
+  - name: Retention, dead-letter queues and tags fit each environment
+    run: python "$LAB_DIR/checks/check.py" environments
+  - name: Each topic delivers to its own queue
+    run: python "$LAB_DIR/checks/check.py" wiring
+    timeout: 120
+  - name: Releases 1.0.0 and 2.0.0 were announced
+    run: python "$LAB_DIR/checks/check.py" release
+    timeout: 120
+  - name: The module rejects bad input
+    run: python "$LAB_DIR/checks/check.py" validation
+    timeout: 300
+  - name: The tests pass with a mocked provider
+    run: python "$LAB_DIR/checks/check.py" tests
+    timeout: 360
+  - name: Nothing left to change
+    run: python "$LAB_DIR/checks/check.py" clean
+    timeout: 300
+hints:
+  - "Start with the module: write modules/events and call it once with `module \"events\" { source = \"./modules/events\" ... }` before you add for_each."
+  - "Environment-specific settings belong in the module, decided by var.environment: `var.environment == \"prod\" ? 604800 : 86400`."
+  - "The queue policy from the fan-out lab works here too: principal sns.amazonaws.com, action sqs:SendMessage, condition aws:SourceArn equal to the topic's ARN."
+  - "`terraform_data` with `triggers_replace = var.release` is replaced, and its provisioner runs, only when the release changes. Pass values to the command through `environment`, and add depends_on so that the queue is subscribed before the announcement goes out."
+  - "Provisioners run even in tests with a mocked provider. Keep test runs to plans, and give unknown values a value during the plan with `override_resource { ... override_during = plan }`."

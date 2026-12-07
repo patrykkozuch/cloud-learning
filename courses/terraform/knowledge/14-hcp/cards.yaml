@@ -1,0 +1,24 @@
+- id: c-hcp-workspace-kinds
+  front: HCP Terraform workspace vs CLI workspace?
+  back: An HCP workspace has its own configuration source, state, variables, settings, permissions and run history. A CLI workspace is only another state for the same working directory, backend and credentials.
+- id: c-hcp-cloud-block
+  front: How do you connect the CLI to HCP Terraform?
+  back: "`terraform login`, then a `cloud` block (`organization`, and `workspaces { name = … }` or `tags = […]`, optionally `project`) and `terraform init`, which can migrate existing state."
+- id: c-hcp-workflows
+  front: What are HCP Terraform's three run workflows?
+  back: "VCS-driven (pull requests get speculative plans, merges start runs), CLI-driven (`terraform plan/apply` start remote runs and stream output), API-driven (tools upload configuration versions)."
+- id: c-hcp-exec-modes
+  front: What are HCP Terraform's execution modes?
+  back: Remote (HCP-managed workers, the default), agent (your own agents inside your network), local (runs on your machine; HCP only stores and locks state).
+- id: c-hcp-variables
+  front: What kinds of workspace variables are there?
+  back: Terraform variables (input variables, optionally HCL values) and environment variables. Either can be sensitive (write-only). Variable sets share them across workspaces, projects or the whole organization.
+- id: c-hcp-dynamic-creds
+  front: What are dynamic provider credentials?
+  back: HCP Terraform signs an identity token per run; AWS, Azure, Google Cloud or Vault exchange it for short-lived credentials. No stored keys.
+- id: c-hcp-permissions
+  front: What are the fixed workspace permission levels?
+  back: Read (view runs and state), plan (queue plans), write (apply runs, edit variables), admin (settings, permissions, delete) — plus custom permissions, granted to teams.
+- id: c-hcp-governance
+  front: Which governance features does HCP Terraform offer?
+  back: Policy sets (Sentinel, OPA), run tasks, cost estimation, the private registry with no-code modules, health assessments (drift detection, continuous validation), audit trails and Explorer.

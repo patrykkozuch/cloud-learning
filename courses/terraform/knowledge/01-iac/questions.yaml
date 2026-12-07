@@ -1,0 +1,149 @@
+- id: tf-iac-benefit
+  prompt: Which is a key benefit of infrastructure as code?
+  choices:
+    - Changes are versioned, reviewable and repeatable
+    - Infrastructure no longer costs money
+    - Changes made by hand in the console are imported automatically
+    - You no longer need to understand the cloud provider
+  answer: A
+  explanation: Code can be reviewed, tested and re-run to create identical environments.
+
+- id: tf-iac-category-provision
+  prompt: Which category of infrastructure-as-code tool is Terraform?
+  choices:
+    - text: Provisioning — it creates and manages infrastructure such as networks, servers and databases
+      correct: true
+    - text: Configuration management
+      why: Configuration-management tools such as Ansible or Chef install and configure software on existing servers.
+    - text: Server templating
+      why: Server-templating tools such as Packer and Docker build machine or container images.
+    - text: Orchestration
+      why: Orchestration tools such as Kubernetes schedule and run workloads on a cluster.
+  explanation: Terraform provisions infrastructure through providers. It is often combined with the other categories.
+
+- id: tf-iac-config-mgmt
+  prompt: A team must install and configure the same web server software on 200 existing virtual machines and keep that configuration consistent. Which category of tool is designed for this job?
+  choices:
+    - text: Configuration management, such as Ansible or Puppet
+      correct: true
+    - text: Provisioning, such as Terraform
+      why: Provisioning tools create the machines; they are not designed to manage software inside long-running servers.
+    - text: Orchestration, such as Kubernetes
+      why: Orchestration manages containers on a cluster, not packages on existing VMs.
+    - text: A DNS provider
+  explanation: Configuration-management tools apply idempotent configuration to existing servers.
+
+- id: tf-iac-orchestration
+  prompt: Which category of tool schedules containers across a cluster, restarts failed ones and performs rolling deployments?
+  choices: [Orchestration, Provisioning, Server templating, Configuration management]
+  answer: A
+  explanation: Kubernetes, Nomad and Amazon ECS are orchestration tools. Terraform can create the cluster they run on.
+
+- id: tf-iac-idempotent
+  type: truefalse
+  prompt: Running `terraform apply` twice with the same configuration, when nothing changed outside Terraform, creates every resource twice.
+  answer: false
+  explanation: Terraform is declarative and idempotent. The second apply finds that real infrastructure already matches the configuration and makes no changes.
+
+- id: tf-iac-agentless
+  type: multi
+  prompt: Which TWO statements describe Terraform's architecture?
+  choices:
+    - text: It is agentless — nothing has to be installed on the servers it manages
+      correct: true
+    - text: It is masterless — no central server is required to run it
+      correct: true
+    - text: It needs an agent on every managed server to apply changes
+      why: Terraform calls cloud and service APIs directly through providers.
+    - text: It needs a master server that stores all configuration
+      why: The binary runs wherever you run it, such as a laptop or CI runner. HCP Terraform is optional.
+  explanation: Terraform talks to provider APIs directly, so it needs neither a master server nor agents.
+
+- id: tf-iac-providers-role
+  prompt: What is the role of a provider in Terraform?
+  choices:
+    - text: A plugin that implements resources and data sources for one API, turning Terraform's operations into API calls
+      correct: true
+    - text: The cloud account that Terraform deploys into
+      why: Accounts are configured *for* a provider (credentials, region), but the provider is the plugin.
+    - text: A reusable group of resources that can be shared between configurations
+      why: That is a module.
+    - text: The company that hosts Terraform's state
+  explanation: Terraform core is generic; providers know the details of AWS, Azure, GitHub, Datadog and thousands of other APIs.
+
+- id: tf-multicloud-dns
+  domain: iac
+  prompt: One configuration creates an AWS load balancer and a Cloudflare DNS record that points at the load balancer's DNS name. What makes this possible?
+  choices:
+    - text: A configuration can use several providers, and resources can reference each other's attributes across providers
+      correct: true
+    - text: The AWS provider includes Cloudflare resources
+      why: Each provider covers its own API; Cloudflare resources come from the Cloudflare provider.
+    - text: Nothing — Terraform supports one provider per configuration
+      why: Configurations commonly mix providers.
+    - text: Cloudflare imports AWS resources automatically
+  explanation: Terraform's dependency graph spans providers, so the DNS record is created after the load balancer, using its DNS name.
+
+- id: tf-iac-drift-manual
+  prompt: Why do manual console changes cause trouble over time, even when each change is small?
+  choices:
+    - text: Environments drift apart, and the changes are neither recorded nor reviewed, so nobody knows the real configuration
+      correct: true
+    - text: Cloud providers charge extra for console changes
+    - text: Console changes are automatically reverted after 24 hours
+    - text: The console cannot create the same resources as the API
+  explanation: Untracked changes create snowflake servers and configuration drift. IaC makes the code the record of truth.
+
+- id: tf-iac-immutable
+  prompt: What does immutable infrastructure mean?
+  choices:
+    - text: Servers are never changed in place; a new version is built from an image and replaces the old one
+      correct: true
+    - text: Infrastructure cannot be deleted once created
+      why: Immutable refers to not modifying deployed servers, not to preventing deletion.
+    - text: Configuration files are read-only after the first apply
+    - text: Every server runs an agent that reverts manual changes
+  explanation: Immutable infrastructure avoids drift, because every server matches a tested image.
+
+- id: tf-iac-gpl
+  prompt: Which is an advantage of IaC tools that use a general-purpose language, such as Pulumi or the AWS CDK, over HCL?
+  choices:
+    - text: Familiar programming constructs, IDE support and unit-testing frameworks from that language
+      correct: true
+    - text: They do not need to track state
+      why: Pulumi keeps state, and the CDK relies on CloudFormation, which tracks it for you.
+    - text: They make infrastructure code portable between clouds
+      why: Resources remain cloud-specific whatever the language.
+    - text: Code written in them is always simpler
+      why: More expressive languages also make it easier to write complicated code.
+  explanation: General-purpose languages offer power and familiar tooling; DSLs offer constraints that keep code readable.
+
+- id: tf-iac-history
+  prompt: An outage started right after an infrastructure change last Tuesday. Your infrastructure is managed as code in Git. What helps you most?
+  choices:
+    - text: The commit history shows exactly what changed and who reviewed it, and reverting the commit restores the previous configuration
+      correct: true
+    - text: Terraform automatically rolls back any change that causes an outage
+      why: Terraform has no automatic rollback; you revert the code and apply again.
+    - text: The cloud console shows a diff of every change made by Terraform
+    - text: Nothing — IaC does not help with incidents
+  explanation: Version control turns "what changed?" into a `git log` and gives you a known-good configuration to return to.
+
+- id: tf-iac-portable
+  type: truefalse
+  prompt: Terraform code written for AWS can be deployed to Azure by changing only the provider block.
+  answer: false
+  explanation: Resources are specific to their provider. Moving clouds means rewriting resources, although the workflow and language stay the same.
+
+- id: tf-iac-license
+  exam: false
+  prompt: Which statement about Terraform's licence is correct?
+  choices:
+    - text: Since version 1.6 Terraform uses the Business Source License, and OpenTofu is a fork of the last open-source (MPL) version
+      correct: true
+    - text: Terraform has always been licensed under the Apache 2.0 licence
+    - text: Terraform's licence forbids using it to manage production infrastructure
+      why: BUSL restricts building competing commercial products, not managing your own infrastructure.
+    - text: OpenTofu is HashiCorp's commercial edition of Terraform
+      why: OpenTofu is a community fork under the Linux Foundation; HashiCorp's commercial offerings are HCP Terraform and Terraform Enterprise.
+  explanation: HashiCorp moved to BUSL 1.1 in 2023. OpenTofu continues the open-source lineage.

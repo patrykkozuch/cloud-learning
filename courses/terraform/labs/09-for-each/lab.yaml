@@ -1,0 +1,28 @@
+title: Queues from data with for_each
+summary: Create any number of queues from a map, give only some of them a dead-letter queue, and build outputs with for expressions.
+difficulty: intermediate
+mode: faded
+minutes: 25
+domain: config
+modules: [loops]
+tags: [terraform, for_each, for-expressions, sqs]
+objectives:
+  - Create one resource instance per map entry with for_each
+  - Filter a for_each with an if clause, and chain for_each from one resource to another
+  - Build a map and a list output with for expressions
+open: [main.tf, terraform.tfvars, outputs.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: Every queue comes from one for_each, with its own retention
+    run: python "$LAB_DIR/checks/check.py" queues
+  - name: Only queues with dead_letter = true get a wired-up DLQ
+    run: python "$LAB_DIR/checks/check.py" dead-letter
+  - name: The outputs are built with for expressions
+    run: python "$LAB_DIR/checks/check.py" outputs
+hints:
+  - "`for_each = var.queues` makes `each.key` the queue's name and `each.value` its object, so `each.value.retention_days` works."
+  - "Filter in the for_each: `for_each = { for name, queue in var.queues : name => queue if queue.dead_letter }`."
+  - "Curly braces build a map: `{ for name, queue in aws_sqs_queue.this : name => queue.url }`. Square brackets build a list: `[for queue in aws_sqs_queue.dlq : queue.name]`."
+  - "Because the variable's attributes are optional, `refunds = { retention_days = 7, dead_letter = true }` is all terraform.tfvars needs."

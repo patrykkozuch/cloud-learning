@@ -1,0 +1,29 @@
+- front: What is the order of precedence for variable values (highest first)?
+  back: "`-var` / `-var-file` on the command line, `*.auto.tfvars`, `terraform.tfvars.json`, `terraform.tfvars`, `TF_VAR_` environment variables, the `default`."
+- id: c-cfg-required-var
+  front: How do you make an input variable required?
+  back: Leave out `default`. Terraform then prompts for a value, or fails when run with `-input=false`.
+- id: c-cfg-nullable
+  front: What does `nullable = false` on a variable do?
+  back: The variable can never be null inside the module. If a caller passes null, Terraform uses the default (and errors if there is none).
+- id: c-cfg-collections
+  front: list, set or map?
+  back: "list: ordered, duplicates allowed, indexed by number. set: unordered, unique, no index. map: values looked up by string key; all values share one type."
+- id: c-cfg-optional
+  front: What does `optional(number, 2)` mean in an object type?
+  back: The attribute may be omitted; if it is, its value is 2. Without a second argument the default is null.
+- id: c-cfg-path-module
+  front: Why use `path.module` with `file()` and `templatefile()`?
+  back: It is the folder of the module containing the expression, so paths work wherever Terraform is run from and when the module is called by others.
+- id: c-cfg-console
+  front: What is `terraform console` for?
+  back: Evaluating expressions interactively against the configuration and state — functions, variables, resource attributes.
+- id: c-cfg-policy-document
+  front: Why use `aws_iam_policy_document` instead of a JSON heredoc?
+  back: References instead of copied ARNs, validation by Terraform, composable statements and consistently formatted JSON that avoids noisy diffs.
+- id: c-cfg-output-flags
+  front: "`terraform output -json` versus `-raw`?"
+  back: "`-json` prints all outputs (or one) as JSON for scripts; `-raw NAME` prints a single string, number or bool without quotes, ideal for shell variables."
+- id: c-cfg-sensitive-functions
+  front: What do `sensitive()` and `nonsensitive()` do?
+  back: "`sensitive(value)` marks a value as sensitive so it is redacted in output. `nonsensitive(value)` removes the mark — only for values you know are not secret."

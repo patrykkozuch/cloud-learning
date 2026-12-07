@@ -1,0 +1,27 @@
+- id: c-prod-checklist
+  front: Name ten items of a production-readiness checklist.
+  back: Provisioning, configuration, deployment, high availability, scalability, performance, networking, security, metrics, logs, data backup, cost, documentation, tests.
+- id: c-prod-pinning
+  front: What do you pin in production-grade Terraform, and how?
+  back: "Terraform with `required_version` (and a version manager), providers with constraints plus the committed lock file, modules with Git tags or exact registry versions."
+- id: c-cond-when
+  domain: config
+  front: When does each kind of custom condition run, and what happens if it fails?
+  back: "validation: when the variable is known, error. precondition: before the object is planned or applied (or an output returned), error. postcondition: after the object is read or changed, error, dependents untouched. check: end of plan and apply, warning."
+- id: c-cond-self
+  domain: config
+  front: How does a postcondition refer to its own resource?
+  back: "As `self` — for example `condition = self.public_ip == \"\"`."
+- id: c-cond-scoped-data
+  domain: config
+  front: What is a scoped data source?
+  back: A data block inside a check block. It is read only for that check, and a failure to read it is a warning.
+- id: c-esc-alternatives
+  front: What should you try before a provisioner?
+  back: A provider resource or data source, user data or cloud-init, a machine image built with Packer, or a configuration management tool run as its own step.
+- id: c-esc-terraform-data
+  front: What is terraform_data for in scripts?
+  back: "A built-in, provider-free home for provisioners not tied to a resource. `triggers_replace` decides when it is replaced — and so when its provisioners run again. It replaces `null_resource`."
+- id: c-esc-actions
+  front: What are Terraform actions?
+  back: "Provider-defined operations (invoke a Lambda, invalidate a CloudFront cache, publish to SNS) declared in `action` blocks, triggered with `lifecycle { action_trigger { … } }` or run with `terraform apply -invoke=…`. They appear in the plan."

@@ -1,0 +1,24 @@
+- id: c-life-replace-order
+  front: What do `-/+` and `+/-` mean in a plan?
+  back: "`-/+`: replace by destroying first, then creating (the default). `+/-`: create the replacement first, then destroy (create_before_destroy)."
+- id: c-life-prevent-destroy
+  front: What does prevent_destroy protect against, and what not?
+  back: It fails any plan that would destroy the resource, including replacements. It does not help if the resource block is deleted or the object is deleted outside Terraform.
+- id: c-life-ignore
+  front: When do you use ignore_changes?
+  back: "When another system legitimately changes an attribute — autoscaling changing desired capacity, a tool adding tags — so plans stop reverting it."
+- id: c-life-replace-flag
+  front: How do you force a replacement without changing code?
+  back: "`terraform apply -replace=\"ADDRESS\"` (also with plan). It replaced the deprecated `terraform taint`."
+- id: c-life-terraform-data
+  front: Why use terraform_data with replace_triggered_by?
+  back: replace_triggered_by only accepts resource references. A `terraform_data` resource whose `input` is a variable changes when the variable does, and triggers the replacement.
+- id: c-life-removed
+  front: How do you stop managing a resource without destroying it?
+  back: "Replace its block with `removed { from = ADDRESS  lifecycle { destroy = false } }` and apply (or run `terraform state rm`)."
+- id: c-life-plan-limits
+  front: Why can an apply fail after a clean plan?
+  back: Name conflicts with objects outside state, quotas, missing permissions, policies enforced by the API, eventual consistency, and values that are only known after apply.
+- id: c-life-instance-refresh
+  front: How do you deploy a new launch template to an Auto Scaling group without downtime?
+  back: Add an `instance_refresh` block (strategy Rolling, a min healthy percentage). A new template version then replaces instances in batches behind the load balancer.

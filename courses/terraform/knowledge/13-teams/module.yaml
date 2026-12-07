@@ -1,0 +1,8 @@
+title: Terraform as a team
+description: Adopt infrastructure as code in a team, follow a review-and-release workflow for infrastructure changes, and automate plans, policy checks and applies in a pipeline.
+domain: practice
+objectives:
+  - Introduce infrastructure as code to a team incrementally
+  - Follow a workflow from local change to reviewed, tested and deployed infrastructure
+  - Keep the main branch an exact picture of what is deployed
+  - Build a pipeline that plans on pull requests, checks plans against policies and applies saved plans

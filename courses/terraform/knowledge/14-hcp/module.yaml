@@ -1,0 +1,9 @@
+title: HCP Terraform
+description: HashiCorp's service for running Terraform as a team — organizations, projects and workspaces, VCS-, CLI- and API-driven runs, remote state and variables, and governance with policies, run tasks, private registries and drift detection.
+domain: hcp
+objectives:
+  - Explain what HCP Terraform adds to the Terraform CLI, and how Terraform Enterprise relates to it
+  - Organise work into organizations, projects and workspaces, and tell HCP workspaces from CLI workspaces
+  - Connect configurations with the cloud block and choose a run workflow and execution mode
+  - Manage variables, variable sets, credentials and shared state
+  - Describe the collaboration and governance features — teams, policies, run tasks, the private registry and health assessments

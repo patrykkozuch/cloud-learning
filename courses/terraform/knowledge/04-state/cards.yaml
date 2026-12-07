@@ -1,0 +1,31 @@
+- front: What does `sensitive = true` on a variable or output do?
+  back: Redacts the value in CLI output. It is still stored in plain text in state.
+- front: What is state locking?
+  back: A lock taken on the state during operations that may write it, so concurrent runs cannot corrupt it.
+- front: How do you rename a resource without recreating it?
+  back: Add a `moved { from = … to = … }` block (or run `terraform state mv`).
+- front: How do you stop managing a resource without destroying it?
+  back: "`terraform state rm <address>` (or a `removed` block with `lifecycle { destroy = false }`)."
+- front: Where should team state live?
+  back: In a remote backend with locking and encryption — for example S3 with `use_lockfile = true`, or HCP Terraform.
+- id: c-state-contents
+  front: What does the state file record for each resource?
+  back: Its address, the provider configuration that manages it, the real object's ID and all its attributes, and dependency metadata.
+- id: c-state-serial-lineage
+  front: What are `serial` and `lineage` in a state file?
+  back: "`serial` increases with every write; `lineage` identifies the state's history, so Terraform refuses to overwrite it with an unrelated state."
+- id: c-state-bootstrap
+  front: How do you bootstrap an S3 state bucket?
+  back: Create the bucket with local state, add the `backend "s3"` block, run `terraform init` and agree to copy the state (`-migrate-state`).
+- id: c-state-tflock
+  front: How does the S3 backend lock state with `use_lockfile = true`?
+  back: It writes a `<key>.tflock` object with an S3 conditional write that fails if the lock already exists, and deletes it when done.
+- id: c-state-workspace-storage
+  front: Where are CLI workspace states stored?
+  back: "Local backend: `terraform.tfstate.d/<workspace>/`. S3 backend: `env:/<workspace>/<key>` in the same bucket."
+- id: c-state-remote-state-risk
+  front: What is the security catch with `terraform_remote_state`?
+  back: The consumer can only use outputs, but it must be able to read the entire state snapshot — including any secrets in it.
+- id: c-state-refresh-only
+  front: How do you accept an intentional outside change into state without changing infrastructure?
+  back: "`terraform apply -refresh-only` — it updates state to match the real objects and changes nothing else."

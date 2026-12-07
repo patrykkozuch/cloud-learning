@@ -1,0 +1,30 @@
+title: Keep a password out of the state
+summary: Find a generated password in plain text in the state, then rebuild the configuration with an ephemeral resource and write-only arguments, and rotate the password.
+difficulty: intermediate
+mode: faded
+minutes: 25
+domain: config
+modules: [secrets]
+tags: [terraform, secrets, ephemeral, write-only]
+objectives:
+  - See why sensitive values are still secrets in the state
+  - Generate and read secrets with ephemeral resources
+  - Send secrets with write-only arguments and rotate them by bumping the version
+open: [main.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The password is nowhere in the state
+    run: python "$LAB_DIR/checks/check.py" no-secret
+  - name: Both resources use write-only arguments
+    run: python "$LAB_DIR/checks/check.py" write-only
+  - name: Parameter Store and Secrets Manager hold the same password
+    run: python "$LAB_DIR/checks/check.py" in-sync
+  - name: The password has been rotated
+    run: python "$LAB_DIR/checks/check.py" rotated
+hints:
+  - "Turn the generator into an ephemeral resource: `ephemeral \"random_password\" \"db\" { ... }`, referenced as `ephemeral.random_password.db.result`."
+  - "In the secret version, replace `secret_string` with `secret_string_wo` and add `secret_string_wo_version = 1`."
+  - "To read the stored secret back: `ephemeral \"aws_secretsmanager_secret_version\" \"db\" { secret_id = aws_secretsmanager_secret.db.id  depends_on = [aws_secretsmanager_secret_version.db] }`, each argument on its own line."
+  - "The parameter becomes `value_wo = ephemeral.aws_secretsmanager_secret_version.db.secret_string` with `value_wo_version = 1`. To rotate, set both versions to 2."

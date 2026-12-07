@@ -1,0 +1,166 @@
+- id: tf-provider-source-address
+  prompt: "In `required_providers`, `source = \"hashicorp/aws\"`. What is the full source address?"
+  choices: ["`registry.terraform.io/hashicorp/aws`", "`github.com/hashicorp/aws`", "`releases.hashicorp.com/aws`", "`hashicorp.com/providers/aws`"]
+  answer: A
+  explanation: "Source addresses are `[HOSTNAME/]NAMESPACE/TYPE`; the hostname defaults to the public Terraform Registry."
+
+- id: tf-lockfile-contents
+  type: multi
+  prompt: Which TWO does `.terraform.lock.hcl` record?
+  choices:
+    - text: The provider version selected for each provider
+      correct: true
+    - text: Checksums of the provider packages
+      correct: true
+    - text: The versions of the modules in use
+      why: The lock file covers providers only.
+    - text: The serial number of the latest state
+  explanation: Commit the file so everyone installs the same, verified provider versions.
+
+- id: tf-provider-core-split
+  type: multi
+  prompt: Which TWO are the job of Terraform core rather than of providers?
+  choices:
+    - text: Building the dependency graph from the configuration
+      correct: true
+    - text: Reading and writing state, and computing the plan
+      correct: true
+    - text: Calling the AWS API to create an S3 bucket
+      why: API calls are made by the provider plugin.
+    - text: Defining which arguments `aws_s3_bucket` accepts
+      why: Resource schemas come from the provider.
+  explanation: Core is generic; providers bring the resource types and the API knowledge.
+
+- id: tf-provider-tiers
+  prompt: In the Terraform Registry, what is a partner provider?
+  choices:
+    - text: A provider written and maintained by a technology company for its own product, and reviewed by HashiCorp
+      correct: true
+    - text: A provider maintained by HashiCorp
+      why: Those are official providers, in the `hashicorp` namespace.
+    - text: Any provider published by an individual
+      why: Those are community providers.
+    - text: A provider that only works with HCP Terraform
+  explanation: The tiers are official, partner and community.
+
+- id: tf-required-version
+  prompt: A configuration uses features from Terraform 1.11. How do you make older Terraform versions refuse to run it, with a clear error?
+  choices:
+    - text: "`required_version = \">= 1.11\"` in the `terraform` block"
+      correct: true
+    - text: "`version = \">= 1.11\"` in a provider block"
+      why: Provider version constraints belong in `required_providers` and constrain the provider, not Terraform.
+    - text: A comment at the top of `main.tf`
+    - text: "`terraform_version = \"1.11\"` in `terraform.tfvars`"
+  explanation: Terraform checks `required_version` in every module before doing anything else.
+
+- id: tf-provider-version-in-modules
+  domain: modules
+  prompt: What kind of provider version constraint should a reusable module declare?
+  choices:
+    - text: The minimum version it needs, such as `>= 6.0`, leaving tighter pinning to the root module and its lock file
+      correct: true
+    - text: An exact version, such as `= 6.75.0`
+      why: Every caller would be forced onto that exact version, and two modules with different pins could not be used together.
+    - text: No constraint at all
+    - text: The newest version available when the module was written
+  explanation: Terraform picks one version that satisfies all modules' constraints, so loose constraints in modules avoid conflicts.
+
+- id: tf-providers-lock-platforms
+  prompt: "Developers use macOS and CI runs on Linux. CI fails because the committed lock file has no checksums for its platform. What fixes it?"
+  choices:
+    - text: "`terraform providers lock -platform=darwin_arm64 -platform=linux_amd64`, then commit the lock file"
+      correct: true
+    - text: Delete the lock file in CI before init
+      why: That throws away the version pinning and integrity checks.
+    - text: "`terraform init -reconfigure`"
+    - text: Add the lock file to `.gitignore`
+  explanation: The command records checksums for every listed platform at once.
+
+- id: tf-plugin-cache
+  prompt: How can several working directories on one machine share downloaded providers instead of downloading them again?
+  choices:
+    - text: Set a plugin cache directory with `plugin_cache_dir` in the CLI configuration or the `TF_PLUGIN_CACHE_DIR` environment variable
+      correct: true
+    - text: Commit the `.terraform` folder to Git
+      why: "`.terraform` holds platform-specific binaries and local settings; it never belongs in Git."
+    - text: Use one working directory for every project
+    - text: Run `terraform init -upgrade` with `-shared`
+  explanation: For machines without internet access, a provider mirror (`terraform providers mirror`) serves the same purpose.
+
+- id: tf-default-tags
+  prompt: Which AWS provider feature adds the same tags to every resource the provider creates?
+  choices: ["A `default_tags` block in the provider configuration", "A `tags` variable in every module", "The `ignore_tags` block", "`terraform apply -tags`"]
+  answer: A
+  explanation: Resource-level `tags` are merged with the defaults.
+
+- id: tf-provider-alias-ref
+  prompt: "A provider block has `alias = \"west\"`. How does a resource use that configuration?"
+  choices: ["`provider = aws.west`", "`provider = \"west\"`", "`alias = \"west\"`", "`region = aws.west`"]
+  answer: A
+  explanation: The `provider` meta-argument takes `<provider local name>.<alias>`, without quotes.
+
+- id: tf-provider-inherit
+  type: truefalse
+  prompt: Child modules automatically inherit the default (unaliased) provider configurations of their caller.
+  answer: true
+  explanation: Aliased configurations are not inherited; pass them with the `providers` argument of the module block.
+
+- id: tf-module-pass-provider
+  prompt: "A child module should create all its AWS resources with the caller's `aws.eu` configuration. What do you write in the `module` block?"
+  choices:
+    - text: "`providers = { aws = aws.eu }`"
+      correct: true
+    - text: "`provider = aws.eu`"
+      why: "`provider` (singular) is for resources and data sources. Module blocks take a `providers` map."
+    - text: "`region = \"eu-west-1\"`"
+      why: That only works if the module declares a `region` variable.
+    - text: Nothing — modules always use every provider configuration of the caller
+  explanation: Inside the module, `aws` then refers to the caller's `aws.eu`.
+
+- id: tf-provider-multi-account
+  prompt: How can one configuration create resources in two AWS accounts?
+  choices:
+    - text: Two configurations of the AWS provider, one with an alias, each with an `assume_role` block for a role in its account
+      correct: true
+    - text: An `account_id` argument on each resource
+    - text: Two `terraform` blocks
+    - text: It cannot; each configuration is limited to one account
+  explanation: "Resources then pick the account with `provider = aws.<alias>`."
+
+- id: tf-aws-region-argument
+  prompt: With version 6 of the AWS provider, how else can a resource be created in another region of the same account, without a provider alias?
+  choices:
+    - text: "Set the resource's `region` argument, for example `region = \"eu-west-1\"`"
+      correct: true
+    - text: Run Terraform twice with different `AWS_REGION` values
+      why: That works, but needs two separate states, not one resource.
+    - text: Add the region to the resource's tags
+    - text: It is not possible
+  explanation: Aliases are still needed for other accounts and for other providers.
+
+- id: tf-allowed-account-ids
+  prompt: What does `allowed_account_ids = ["111111111111"]` in an AWS provider block do?
+  choices:
+    - text: Makes Terraform fail if the credentials belong to any other account
+      correct: true
+    - text: Grants that account access to the resources Terraform creates
+    - text: Creates resources in that account in addition to the current one
+    - text: Restricts which accounts can read the state
+  explanation: A cheap safety net against applying staging code with production credentials.
+
+- id: tf-provider-dependent-config
+  prompt: Why is it risky to configure the Kubernetes provider with the endpoint of an EKS cluster created in the same configuration?
+  choices:
+    - text: Providers are configured before planning, but the endpoint is unknown until the cluster exists, which leads to confusing plans and errors
+      correct: true
+    - text: The Kubernetes provider cannot read outputs of the AWS provider
+    - text: Terraform forbids using two providers in one configuration
+    - text: EKS clusters cannot be created with Terraform
+  explanation: Create the cluster in one configuration and manage its workloads from another.
+
+- id: tf-provider-utility
+  prompt: Which provider would you use to generate a unique suffix for bucket names?
+  choices: ["`random`", "`http`", "`local`", "`tls`"]
+  answer: A
+  explanation: "`random_id`, `random_string` and `random_pet` generate values once and keep them in state, so names stay stable."

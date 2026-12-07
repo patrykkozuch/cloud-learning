@@ -1,0 +1,46 @@
+title: Import hand-made resources
+summary: Bring a parameter, a topic and two buckets that were created by hand under Terraform's control with import blocks, generated configuration and for_each, without changing or recreating any of them.
+difficulty: intermediate
+mode: faded
+minutes: 30
+domain: maintain
+modules: [maintain]
+tags: [terraform, import, generate-config, for_each]
+objectives:
+  - Import existing resources with import blocks, and make the configuration match them before applying
+  - Find a resource type's import ID
+  - Generate configuration with -generate-config-out and tidy it up
+  - Import several resources with one import block and for_each
+open: [main.tf]
+actions:
+  - label: Init
+    command: terraform init
+  - label: Create hand-made resources
+    command: bash legacy.sh
+  - label: Plan
+    command: terraform plan
+  - label: Apply
+    command: terraform apply -auto-approve
+  - label: Destroy
+    command: terraform destroy -auto-approve
+    confirm: true
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The parameter was imported without a change
+    run: python "$LAB_DIR/checks/check.py" parameter
+  - name: The topic was imported, not recreated
+    run: python "$LAB_DIR/checks/check.py" topic
+  - name: Both buckets were imported with for_each
+    run: python "$LAB_DIR/checks/check.py" buckets
+  - name: The configuration matches what is in AWS
+    run: python "$LAB_DIR/checks/check.py" clean
+    timeout: 240
+  - name: The imports are recorded in code
+    run: python "$LAB_DIR/checks/check.py" code
+hints:
+  - "Compare with what AWS has: `aws ssm get-parameter --name /legacy/db-host` and `aws ssm list-tags-for-resource --resource-type Parameter --resource-id /legacy/db-host`."
+  - "The topic's import block: `import { to = aws_sns_topic.alerts  id = \"<the TopicArn from aws sns list-topics>\" }`, with the two arguments on separate lines."
+  - "Generated configuration lists every attribute. Delete `id`, `tags_all`, values that are only defaults (null, 0, false), and the default `policy`. Keep name, display_name and tags."
+  - "`import { for_each = local.legacy_buckets  to = aws_s3_bucket.legacy[each.key]  id = each.value }`, and the resource block needs the same for_each and `bucket = each.value`."

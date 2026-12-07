@@ -1,0 +1,146 @@
+- id: tf-test-pyramid
+  prompt: Which kind of infrastructure test is the fastest and cheapest, and belongs at the base of the test pyramid?
+  choices: [Static analysis, Unit tests that deploy a module, Integration tests, End-to-end tests]
+  answer: A
+  explanation: Static analysis reads code without deploying anything, so it runs in seconds on every commit.
+
+- id: tf-test-isolation
+  prompt: Two CI jobs run the same integration test at the same time and one fails with "BucketAlreadyExists". What is the fix?
+  choices:
+    - text: Give every test run unique resource names, for example with a random suffix, and its own state
+      correct: true
+    - text: Run all tests in production, where the bucket already exists
+    - text: Retry the failed job until it passes
+      why: The collision will keep coming back as more tests run in parallel.
+    - text: Use `-lock=false` so the jobs do not wait for each other
+  explanation: Namespacing lets tests run in parallel without interfering.
+
+- id: tf-test-sandbox
+  prompt: Where should automated infrastructure tests deploy their resources?
+  choices:
+    - text: Into dedicated sandbox or test accounts, separate from staging and production
+      correct: true
+    - text: Into the staging environment, which is already similar to production
+      why: Tests that create and destroy resources would disrupt staging.
+    - text: Into production, to test the real thing
+    - text: Nowhere; Terraform tests never create resources
+      why: Apply runs create real infrastructure.
+  explanation: Isolated accounts keep mistakes harmless and make cleanup easy.
+
+- id: tf-test-nuke
+  prompt: What are tools such as cloud-nuke and aws-nuke used for in infrastructure testing?
+  choices:
+    - text: Deleting everything in a sandbox account on a schedule, catching resources that tests failed to clean up
+      correct: true
+    - text: Load testing deployed services
+    - text: Encrypting test state files
+    - text: Generating Terraform code from existing resources
+  explanation: Use them only in accounts dedicated to testing.
+
+- id: tf-test-static-tools
+  type: multi
+  prompt: Which TWO are static analysis tools for Terraform code?
+  choices:
+    - text: tflint
+      correct: true
+    - text: Checkov
+      correct: true
+    - text: Terratest
+      why: Terratest deploys real infrastructure.
+    - text: "`terraform apply`"
+  explanation: Trivy (which absorbed tfsec), `terraform validate` and `terraform fmt -check` are other examples.
+
+- id: tf-test-plan-limits
+  prompt: What is a limitation of tests that only check the plan?
+  choices:
+    - text: They cannot check values that are only known after apply, or whether the cloud actually accepts and runs the resources
+      correct: true
+    - text: They need production credentials
+    - text: They create real resources
+    - text: They cannot read variables
+  explanation: Plan tests are fast and free; real deployments prove behaviour.
+
+- id: tf-test-unit-definition
+  prompt: In infrastructure code, what is usually meant by a unit test?
+  choices:
+    - text: A test that deploys one module, often through an example, checks that it works, and destroys it
+      correct: true
+    - text: A test of a single HCL function call
+    - text: A test that runs without deploying anything
+      why: That describes static analysis and plan tests.
+    - text: A test of the whole environment
+  explanation: A module cannot be meaningfully tested without deploying it, so the "unit" is a module.
+
+- id: tf-terratest
+  prompt: What is Terratest?
+  choices:
+    - text: A Go library for writing tests that deploy infrastructure with Terraform, check it (for example over HTTP), and destroy it
+      correct: true
+    - text: The command that runs `.tftest.hcl` files
+      why: That is `terraform test`, built into Terraform.
+    - text: A linter for HCL
+    - text: A HashiCorp service that hosts test environments
+  explanation: Terratest predates `terraform test` and is still common for complex test logic.
+
+- id: tf-test-file-ext
+  prompt: Which files does `terraform test` run?
+  choices: ["Files ending in `.tftest.hcl`", "Files ending in `_test.tf`", "Any `.tf` file in a `test/` folder", "Files listed in `terraform.tfvars`"]
+  answer: A
+  explanation: They can live in the module's folder or in the `tests/` folder (`-test-directory` changes it).
+
+- id: tf-test-command-plan
+  prompt: What does `command = plan` in a run block do?
+  choices:
+    - text: The run only plans; assertions check planned values and nothing is created
+      correct: true
+    - text: The run prints the plan and then applies it
+    - text: The run plans the test file itself
+    - text: It saves the plan to a file for later runs
+  explanation: The default, `command = apply`, creates real infrastructure (or mocked infrastructure with mock providers).
+
+- id: tf-test-default-apply
+  type: truefalse
+  prompt: Without a `command` argument, a run block applies the configuration and creates real infrastructure.
+  answer: true
+  explanation: That is why test files that apply need credentials and clean up at the end.
+
+- id: tf-test-cleanup
+  prompt: What happens to the infrastructure a test file creates?
+  choices:
+    - text: Terraform destroys it automatically when the file's runs have finished
+      correct: true
+    - text: It stays until you run `terraform destroy`
+    - text: It is moved into the main state
+    - text: It is destroyed after every single run block
+      why: Runs in a file share state; destruction happens at the end of the file.
+  explanation: Watch the output — if cleanup fails, Terraform tells you which resources were left behind.
+
+- id: tf-test-expect-failures
+  prompt: Which run block argument declares that a variable's validation is expected to fail?
+  choices: ["`expect_failures = [var.name]`", "`assert { condition = false }`", "`command = fail`", "`ignore_errors = true`"]
+  answer: A
+  explanation: The run passes only if the listed object reports a failure.
+
+- id: tf-test-run-output
+  prompt: "How does a later run block use the output `name` of an earlier run block called `setup`?"
+  choices: ["`run.setup.name`", "`output.setup.name`", "`module.setup.name`", "`var.setup.name`"]
+  answer: A
+  explanation: "Typical use: a setup run creates a unique name or a dependency, and the next runs pass it as a variable."
+
+- id: tf-test-mock-credentials
+  type: truefalse
+  prompt: A test file that uses `mock_provider "aws"` for every AWS resource needs AWS credentials to run.
+  answer: false
+  explanation: Mock providers make no API calls, so tests run anywhere, quickly and for free.
+
+- id: tf-test-override-one
+  prompt: A test uses the real AWS provider, but one data source should return a fixed AMI ID. What do you use?
+  choices: ["`override_data` targeting that data source", "`mock_provider \"aws\"`", "`expect_failures`", "A `moved` block"]
+  answer: A
+  explanation: "`override_resource`, `override_data` and `override_module` fix values for one object; `mock_provider` replaces the whole provider."
+
+- id: tf-test-junit
+  prompt: Which option makes `terraform test` write a report that CI systems can display?
+  choices: ["`-junit-xml=results.xml`", "`-json-report`", "`-out=results`", "`-verbose`"]
+  answer: A
+  explanation: "`-verbose` prints each run's plan or state; `-json` prints machine-readable output to the terminal."

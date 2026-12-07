@@ -1,0 +1,32 @@
+title: "Challenge: rules from data, prod from dev"
+summary: Generate security group rules from a map, close SSH in production and add a production-only log group. Requirements only.
+difficulty: intermediate
+mode: challenge
+minutes: 35
+domain: config
+modules: [loops]
+tags: [terraform, dynamic-blocks, conditionals, count]
+objectives:
+  - Generate nested blocks from a map with a dynamic block
+  - Filter a collection with a for expression
+  - Make a resource optional with count and read it safely with one()
+open: [main.tf, terraform.tfvars]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: In dev, the security group has one rule per entry of ingress_rules
+    run: python "$LAB_DIR/checks/check.py" dev
+  - name: The rules follow the data, so a new entry means a new rule
+    run: python "$LAB_DIR/checks/check.py" data-driven
+    timeout: 240
+  - name: In prod, SSH is closed and an audit log group is created
+    run: python "$LAB_DIR/checks/check.py" prod
+    timeout: 240
+  - name: The outputs list the ports and handle the missing log group
+    run: python "$LAB_DIR/checks/check.py" outputs
+hints:
+  - "A dynamic block: `dynamic \"ingress\" { for_each = ... content { description = ingress.key from_port = ingress.value.port ... } }`, with one argument per line inside `content`."
+  - "Filter before the loop, in a local: `{ for name, rule in var.ingress_rules : name => rule if <keep it?> }`. Keep a rule unless the environment is prod and the name is ssh."
+  - "An optional resource: `count = var.environment == \"prod\" ? 1 : 0`. Then the resource is a list with zero or one elements."
+  - "`one(aws_cloudwatch_log_group.audit[*].name)` is the name when the log group exists, and null when it does not."

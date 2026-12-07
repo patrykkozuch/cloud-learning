@@ -1,0 +1,8 @@
+title: Maintaining infrastructure
+description: Bring existing resources under Terraform's management, find unmanaged resources, detect and handle drift, inspect state, and debug Terraform with verbose logging.
+domain: maintain
+objectives:
+  - Import existing resources with import blocks, identities and generated configuration
+  - Find unmanaged resources in bulk with terraform query
+  - Detect drift and decide whether to revert it, accept it or ignore it
+  - Inspect state with the CLI and debug problems with TF_LOG

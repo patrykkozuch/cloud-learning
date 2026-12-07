@@ -1,0 +1,43 @@
+title: Move state into S3
+summary: Bootstrap an encrypted, versioned state bucket with local state, then migrate the configuration's own state into it with S3-native locking.
+difficulty: intermediate
+mode: faded
+minutes: 25
+domain: state
+modules: [state]
+tags: [terraform, state, backend, s3]
+objectives:
+  - Create a state bucket that is versioned, encrypted and private
+  - Configure the S3 backend with partial configuration and S3-native locking
+  - Migrate existing local state into the backend with terraform init
+open: [main.tf, backend.hcl]
+actions:
+  - label: Init
+    command: terraform init
+  - label: Init with backend
+    command: terraform init -backend-config=backend.hcl
+  - label: Plan
+    command: terraform plan
+  - label: Apply
+    command: terraform apply -auto-approve
+  - label: Destroy
+    command: terraform destroy -auto-approve
+    confirm: true
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The state bucket is versioned, encrypted and private
+    run: python "$LAB_DIR/checks/check.py" bucket
+  - name: The S3 backend encrypts the state and uses a lock file
+    run: python "$LAB_DIR/checks/check.py" backend
+  - name: The existing state was migrated into the bucket
+    run: python "$LAB_DIR/checks/check.py" migrated
+  - name: Terraform plans against the remote state with no changes
+    run: python "$LAB_DIR/checks/check.py" plan
+    timeout: 240
+hints:
+  - "Encryption: `rule { apply_server_side_encryption_by_default { sse_algorithm = \"AES256\" } }` inside the encryption configuration resource, with `bucket = aws_s3_bucket.state.id`."
+  - "backend.hcl needs two more lines: `encrypt = true` and `use_lockfile = true`."
+  - "backend.tf holds a `terraform` block with `backend \"s3\" { key = \"bootstrap/terraform.tfstate\" }`. Nothing else goes in it: no variables are allowed there."
+  - "Init says the backend changed? That is expected. Run `terraform init -backend-config=backend.hcl` (the **Init with backend** button) and type `yes` to copy the state."

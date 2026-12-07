@@ -1,0 +1,232 @@
+- id: tf-plan-purpose
+  prompt: What does `terraform plan` do?
+  choices:
+    - text: Compares the configuration with the state and real infrastructure, and shows the changes Terraform would make
+      correct: true
+    - text: Applies the changes immediately
+    - text: Downloads the providers the configuration needs
+    - text: Rewrites the configuration in the canonical format
+  explanation: Plan proposes changes; apply makes them.
+
+- id: tf-init-when
+  prompt: When must you run `terraform init` again in an existing working directory?
+  choices:
+    - text: After adding a provider or module, or changing the backend configuration
+      correct: true
+    - text: Before every `terraform plan`
+    - text: After every `terraform apply`
+    - text: Never — init runs only once per machine
+  explanation: Init installs providers and modules and configures the backend, so changes to any of them need a new init.
+
+- id: tf-init-files
+  type: multi
+  prompt: Which TWO does `terraform init` create or update in the working directory?
+  choices:
+    - text: The `.terraform` directory with providers and modules
+      correct: true
+    - text: The `.terraform.lock.hcl` dependency lock file
+      correct: true
+    - text: The `terraform.tfstate` file
+      why: State is written by apply, not by init.
+    - text: The `terraform.tfvars` file
+      why: You write tfvars files yourself.
+  explanation: Init prepares the working directory; it does not touch infrastructure or state contents.
+
+- id: tf-lock-commit
+  domain: fundamentals
+  type: truefalse
+  prompt: You should commit `.terraform.lock.hcl` to version control.
+  answer: true
+  explanation: The lock file pins provider versions and checksums so every run uses the same providers.
+
+- id: tf-fmt
+  prompt: Which command rewrites configuration files in the canonical style?
+  choices: ["`terraform fmt`", "`terraform validate`", "`terraform tidy`", "`terraform lint`"]
+  answer: A
+  explanation: "`terraform fmt` (add `-check` in CI to fail on unformatted files)."
+
+- id: tf-fmt-check
+  prompt: A CI job should fail when any `.tf` file is not formatted, without changing the files. Which command does that?
+  choices:
+    - text: "`terraform fmt -check -recursive`"
+      correct: true
+    - text: "`terraform fmt -recursive`"
+      why: Without `-check`, fmt rewrites the files and exits successfully.
+    - text: "`terraform validate -fmt`"
+      why: There is no such flag; validate checks consistency, not style.
+    - text: "`terraform plan -check`"
+  explanation: "`-check` reports unformatted files with a non-zero exit code; `-recursive` includes subdirectories."
+
+- id: tf-output-cmd
+  type: text
+  prompt: Which command prints the root module's output values after an apply?
+  answers: [terraform output]
+  explanation: "`terraform output` (add `-json` for machine-readable output)."
+
+- id: tf-workflow-order
+  prompt: You cloned a repository with a Terraform configuration and want to deploy it. In which order do you run the commands?
+  choices:
+    - "`init`, `plan`, `apply`"
+    - "`plan`, `init`, `apply`"
+    - "`apply`, `init`, `plan`"
+    - "`validate`, `apply`, `init`"
+  answer: A
+  shuffle: false
+  explanation: Init prepares the directory (backend, providers, modules); plan previews; apply makes the changes.
+
+- id: tf-validate-api
+  type: truefalse
+  prompt: "`terraform validate` checks with the cloud provider that every resource name is available."
+  answer: false
+  explanation: Validate works offline on the configuration itself. Name conflicts, permissions and quotas surface during apply.
+
+- id: tf-validate-init
+  prompt: You run `terraform validate` in a freshly cloned repository and it fails with an error about missing providers. What should you do?
+  choices:
+    - text: Run `terraform init` first — validate needs the provider schemas that init installs
+      correct: true
+    - text: Run `terraform apply` to create the providers
+    - text: Delete `.terraform.lock.hcl`
+      why: The lock file records versions; deleting it does not install anything.
+    - text: Nothing — validate never needs providers
+  explanation: Validate uses each provider's schema to check arguments and types, so the directory must be initialised.
+
+- id: tf-plan-symbol-update
+  prompt: Which plan symbol means a resource will be updated in place, without replacing it?
+  choices: ["`~`", "`-/+`", "`+`", "`<=`"]
+  answer: A
+  explanation: "`+` create, `-` destroy, `~` update in place, `-/+` and `+/-` replace, `<=` read."
+
+- id: tf-plan-create-before-destroy
+  prompt: A plan shows `+/-` next to a resource. What does it mean?
+  choices:
+    - text: Terraform will create the replacement first and destroy the old object afterwards
+      correct: true
+    - text: Terraform will destroy the old object first and then create the replacement
+      why: That is `-/+`, the default order for replacements.
+    - text: The resource will be created and immediately destroyed
+    - text: Terraform cannot decide and needs confirmation
+  explanation: "`+/-` appears when the resource has `lifecycle { create_before_destroy = true }`."
+
+- id: tf-apply-saved-plan
+  prompt: You run `terraform plan -out=tfplan`, review it, and then run `terraform apply tfplan`. What happens?
+  choices:
+    - text: Terraform applies exactly the saved plan without asking for confirmation
+      correct: true
+    - text: Terraform plans again and asks you to type `yes`
+      why: Applying a plan file skips the prompt — saving it was the approval.
+    - text: Terraform ignores the file and applies the current configuration
+    - text: Terraform applies the saved plan even if someone changed the state since then
+      why: If the state changed after the plan was made, Terraform rejects the plan as stale.
+  explanation: Saved plans guarantee that what was reviewed is what gets applied — a common CI/CD pattern.
+
+- id: tf-detailed-exitcode
+  prompt: A scheduled job should detect whether infrastructure has drifted from the configuration. Which `terraform plan` option gives a distinct exit code when there are changes?
+  choices:
+    - text: "`-detailed-exitcode` (0 = no changes, 1 = error, 2 = changes)"
+      correct: true
+    - text: "`-check`"
+    - text: "`-refresh=false`"
+      why: That skips refreshing, so drift would not even be detected.
+    - text: "`-lock=false`"
+  explanation: "`-detailed-exitcode` turns the plan result into an exit code that scripts can test."
+
+- id: tf-destroy-equivalent
+  prompt: "`terraform destroy` is equivalent to which command?"
+  choices: ["`terraform apply -destroy`", "`terraform plan -destroy`", "`terraform state rm -all`", "`terraform apply -refresh-only`"]
+  answer: A
+  explanation: "`terraform plan -destroy` only previews the destruction."
+
+- id: tf-remove-block
+  prompt: You delete a `resource` block from the configuration and run `terraform apply`. What happens to the real object?
+  choices:
+    - text: Terraform plans to destroy it, because it is in state but no longer in the configuration
+      correct: true
+    - text: Nothing — Terraform only manages what is in the configuration, so it forgets the object
+      why: Forgetting needs a `removed` block or `terraform state rm`; by default the object is destroyed.
+    - text: Apply fails until you run `terraform state rm`
+    - text: Terraform recreates it from state
+  explanation: Configuration is the desired state. An object in state that is not in configuration is planned for destruction.
+
+- id: tf-partial-apply
+  prompt: An apply creates three of five resources and then fails on the fourth with an API error. What is the situation afterwards?
+  choices:
+    - text: The three resources exist and are recorded in state; fix the problem and run apply again to finish
+      correct: true
+    - text: Terraform rolls back and deletes the three resources
+      why: Terraform does not roll back; it records what succeeded.
+    - text: The state is empty and the three resources are orphaned
+    - text: You must run `terraform destroy` before applying again
+  explanation: Re-running apply continues from the recorded state.
+
+- id: tf-auto-approve
+  type: truefalse
+  prompt: "`terraform apply -auto-approve` applies the plan it creates without asking for interactive confirmation."
+  answer: true
+  explanation: Useful in automation, but in production prefer applying a reviewed, saved plan file.
+
+- id: tf-anatomy-dir
+  prompt: Which files does Terraform load as the configuration when you run a command in a directory?
+  choices:
+    - text: Every `.tf` (and `.tf.json`) file in that directory, but not in its subdirectories
+      correct: true
+    - text: Only `main.tf`
+      why: "`main.tf` is a convention; Terraform loads all `.tf` files."
+    - text: Every `.tf` file in the directory and all subdirectories
+      why: Subdirectories are separate modules, loaded only when called with a `module` block.
+    - text: The files listed in `terraform.tfvars`
+  explanation: One directory is one module. File names and order do not matter.
+
+- id: tf-anatomy-address
+  prompt: What is the address of the resource declared as `resource "aws_iam_role" "app" { ... }`?
+  choices: ["`aws_iam_role.app`", "`app.aws_iam_role`", "`resource.app`", "`aws_iam_role[\"app\"]`"]
+  answer: A
+  explanation: "A resource address is `<type>.<name>`; attributes follow with another dot: `aws_iam_role.app.arn`."
+
+- id: tf-anatomy-required-version
+  prompt: Where do you declare which Terraform CLI versions may run a configuration?
+  choices:
+    - text: "`required_version` in the `terraform` block"
+      correct: true
+    - text: "`version` in the `provider` block"
+      why: That would concern a provider, and provider versions belong in `required_providers`.
+    - text: In `.terraform.lock.hcl`
+      why: The lock file records provider versions only, never the Terraform version.
+    - text: In `terraform.tfvars`
+  explanation: "`required_version = \">= 1.12\"` makes other versions refuse to run the configuration."
+
+- id: tf-cluster-default-vpc
+  domain: config
+  prompt: Your configuration must launch servers into the account's existing default VPC, which Terraform does not manage. How do you get its ID?
+  choices:
+    - text: With a data source, `data "aws_vpc" "default" { default = true }`
+      correct: true
+    - text: With a `resource "aws_vpc"` block that has `default = true`
+      why: A resource block would try to create (and later destroy) a VPC.
+    - text: Terraform cannot use infrastructure it did not create
+    - text: Copy the ID into the code from the console; there is no other way
+      why: That works but breaks across accounts and regions. Data sources look it up at plan time.
+  explanation: Data sources read existing infrastructure without managing it.
+
+- id: tf-cluster-asg-tg
+  domain: config
+  prompt: How do instances launched by an Auto Scaling group start receiving traffic from an Application Load Balancer?
+  choices:
+    - text: The ASG's `target_group_arns` registers every instance it launches in the ALB's target group
+      correct: true
+    - text: The listener lists the instance IDs in its default action
+      why: Instance IDs change as the ASG replaces instances; registration is automatic through the target group.
+    - text: The launch template points at the load balancer
+    - text: The ALB discovers instances by their Name tag
+  explanation: Listener rules forward to the target group; the ASG keeps the target group's membership up to date.
+
+- id: tf-target-flag
+  prompt: When is `-target` appropriate in `terraform plan` or `terraform apply`?
+  choices:
+    - text: In exceptional situations, such as recovering from an error, not as part of the routine workflow
+      correct: true
+    - text: Always — targeting every resource is the safest way to apply
+    - text: Whenever you want to skip refreshing state
+      why: That is `-refresh=false`.
+    - text: To apply changes to a resource in another configuration
+  explanation: Targeting skips parts of the dependency graph and leaves the rest of the configuration unapplied, which hides drift. Terraform warns when you use it.

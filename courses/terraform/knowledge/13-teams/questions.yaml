@@ -1,0 +1,141 @@
+- id: tf-team-main-branch
+  prompt: What should the main branch of a live infrastructure repository represent?
+  choices:
+    - text: Exactly what is deployed
+      correct: true
+    - text: The next release, which will be deployed on Friday
+    - text: Whatever the last person merged, whether or not it was applied
+    - text: Only production; other environments live in their own branches
+      why: Environments belong in folders on the same branch.
+  explanation: Then the code is a reliable picture of reality, and drift stands out.
+
+- id: tf-team-env-branches
+  prompt: Why are long-lived branches per environment (dev, staging, prod) a poor fit for Terraform code?
+  choices:
+    - text: They diverge over time, merges get painful, and it becomes unclear which branch matches what is deployed
+      correct: true
+    - text: Terraform cannot read code from branches other than main
+    - text: Git limits a repository to three branches
+    - text: Branches cannot hold state files
+  explanation: Use one main branch with folders per environment, and promote versioned modules.
+
+- id: tf-team-incremental
+  prompt: What is usually the most successful way to introduce infrastructure as code in a team?
+  choices:
+    - text: Start with one painful, contained problem, show results, and expand from there
+      correct: true
+    - text: Migrate all infrastructure in one big project before using any of it
+      why: Big-bang migrations rarely finish, and deliver no value until they do.
+    - text: Let each engineer adopt their own tool
+    - text: Forbid console access on day one, before anyone has learned Terraform
+  explanation: Incremental wins build support and give people time to learn.
+
+- id: tf-team-review-plan
+  prompt: Why should reviewers of an infrastructure pull request see the plan output, not just the code diff?
+  choices:
+    - text: A small code change can have a large effect, such as replacing a database, which only the plan shows
+      correct: true
+    - text: The plan is shorter than the code
+    - text: Reviewers cannot read HCL
+    - text: The plan contains the state file
+  explanation: Look especially for `# forces replacement` and deletions.
+
+- id: tf-team-promotion
+  prompt: How should a change to a shared module reach production?
+  choices:
+    - text: Release it as a new version, apply it in dev, then staging, then production, changing only the version reference each time
+      correct: true
+    - text: Apply it to production first, because that is where the change is needed
+    - text: Point every environment at the main branch so they update together
+      why: Then production changes with every merge, tested or not.
+    - text: Copy the module's files into each environment's folder
+  explanation: Promoting the same versioned code means production gets exactly what was tested.
+
+- id: tf-team-sandbox
+  prompt: Where should an engineer try out an infrastructure change before opening a pull request?
+  choices: [In a personal sandbox account, In the staging environment, In production with -target, Nowhere; the pipeline tests it]
+  answer: A
+  explanation: Sandboxes are the infrastructure equivalent of localhost.
+
+- id: tf-ci-saved-plan
+  domain: workflow
+  prompt: Why do pipelines usually run `terraform plan -out=tfplan` and later `terraform apply tfplan`?
+  choices:
+    - text: The apply does exactly what was reviewed, and fails if the state changed in the meantime
+      correct: true
+    - text: Saved plans apply faster because they skip the refresh and the API calls
+      why: The apply still calls the APIs; it just does not plan again.
+    - text: It is the only way to apply without a remote backend
+    - text: Saved plans encrypt the state
+  explanation: Applying a saved plan also skips the interactive approval, which suits automation.
+
+- id: tf-ci-input-false
+  domain: workflow
+  prompt: What does `-input=false` do when Terraform runs in a pipeline?
+  choices:
+    - text: Terraform fails instead of waiting for interactive input, for example for a missing variable
+      correct: true
+    - text: It disables reading `terraform.tfvars`
+    - text: It skips the approval prompt of apply
+      why: That is `-auto-approve` (or applying a saved plan).
+    - text: It disables all variables
+  explanation: A job waiting for input that never comes just hangs until it times out.
+
+- id: tf-ci-plan-json
+  domain: workflow
+  prompt: Which command turns a saved plan into JSON that a policy tool can check?
+  choices: ["`terraform show -json tfplan`", "`terraform plan -json-out`", "`terraform output -json`", "`terraform state pull`"]
+  answer: A
+  explanation: "Planned changes are in `resource_changes`, each with `address` and `change.actions`."
+
+- id: tf-ci-actions-replace
+  prompt: "In `terraform show -json tfplan`, a resource change has `\"actions\": [\"delete\", \"create\"]`. What does that mean?"
+  choices:
+    - text: The resource will be replaced, destroying the old object before creating the new one
+      correct: true
+    - text: Two different resources are affected
+    - text: The resource will be created and immediately deleted
+    - text: The resource will be updated in place
+      why: An in-place update is `["update"]`.
+  explanation: "With create_before_destroy the order is `[\"create\", \"delete\"]`."
+
+- id: tf-ci-pr-role
+  prompt: Pull request jobs run code from any branch. What permissions should they get?
+  choices:
+    - text: A role that can read state and describe resources for planning, but not change anything
+      correct: true
+    - text: The same administrator role as the apply job, to keep things simple
+      why: Anyone who can open a pull request could then change infrastructure.
+    - text: No credentials at all; plans do not need them
+      why: Plans refresh resources and read state, which needs read access.
+    - text: The production role, so plans are accurate
+  explanation: Only apply jobs on the main branch, after review, should be able to change infrastructure.
+
+- id: tf-ci-policy-tools
+  type: multi
+  prompt: Which TWO can enforce policies on Terraform plans?
+  choices:
+    - text: Open Policy Agent with Conftest
+      correct: true
+    - text: Sentinel in HCP Terraform
+      correct: true
+    - text: "`terraform fmt`"
+      why: fmt only formats code.
+    - text: The dependency lock file
+  explanation: Policies read the planned changes and can block runs that break the rules.
+
+- id: tf-ci-atlantis
+  prompt: What does Atlantis do?
+  choices:
+    - text: It is a self-hosted service that runs plan for pull requests, posts the output, and applies on a comment
+      correct: true
+    - text: It is a Terraform provider for CI systems
+    - text: It stores Terraform state
+    - text: It converts Terraform into CloudFormation
+  explanation: HCP Terraform offers similar pull request integration as a managed service.
+
+- id: tf-ci-in-automation
+  prompt: Which environment variable tells Terraform that it runs in automation, so it leaves out advice meant for humans?
+  choices: ["`TF_IN_AUTOMATION`", "`TF_CI`", "`TF_INPUT`", "`CI_MODE`"]
+  answer: A
+  explanation: "`TF_INPUT=0` is a different variable, equivalent to `-input=false`."

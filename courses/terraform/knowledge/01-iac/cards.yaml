@@ -1,0 +1,24 @@
+- id: c-iac-definition
+  front: What is infrastructure as code?
+  back: Writing and running code to define, deploy, update and destroy infrastructure, so it can be versioned, reviewed, tested and reused like software.
+- id: c-iac-categories
+  front: What are the five categories of IaC tools?
+  back: Ad hoc scripts, configuration management, server templating, orchestration and provisioning.
+- id: c-iac-server-templating
+  front: What does a server-templating tool produce? Name two.
+  back: A machine or container image with the OS, software and configuration baked in — for example Packer (AMIs) or Docker (container images).
+- id: c-iac-declarative
+  front: Declarative versus procedural IaC?
+  back: Declarative code describes the desired end state and the tool works out the steps (Terraform). Procedural code lists the steps to run, in order (shell scripts, most playbooks).
+- id: c-iac-core-providers
+  front: What does Terraform core do, and what do providers do?
+  back: Core reads configuration and state, builds the dependency graph and plans. Providers are plugins that implement resources for one API and make the calls.
+- id: c-iac-agentless
+  front: What does "masterless and agentless" mean for Terraform?
+  back: No central server is needed to run it, and nothing is installed on managed servers — the Terraform binary calls provider APIs directly.
+- id: c-iac-service-agnostic
+  front: What does it mean that Terraform's workflow is service-agnostic?
+  back: The same language and write → plan → apply workflow manage any API with a provider — clouds, SaaS, Kubernetes, DNS, monitoring — even in one configuration.
+- id: c-iac-opentofu
+  front: What is OpenTofu?
+  back: An open-source fork of Terraform, made from the last MPL-licensed version after HashiCorp moved Terraform to the Business Source License (1.6, 2023). It is hosted by the Linux Foundation.

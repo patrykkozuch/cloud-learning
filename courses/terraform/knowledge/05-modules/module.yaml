@@ -1,0 +1,9 @@
+title: Modules
+description: Package configuration into reusable modules with clear inputs and outputs, avoid the common module gotchas, and version modules so each environment can move at its own pace.
+domain: modules
+objectives:
+  - Create a module and call it from a root module, passing input variables
+  - Expose values with outputs and keep internal values in locals
+  - Avoid the module gotchas around file paths, inline blocks and provider blocks
+  - Choose a module source, pin versions and promote a version from staging to production
+  - Find, evaluate and publish modules in a registry

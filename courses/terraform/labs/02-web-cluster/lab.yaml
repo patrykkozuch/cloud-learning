@@ -1,0 +1,35 @@
+title: A load-balanced web cluster
+summary: The servers are written for you. Put an Application Load Balancer, a target group and a listener rule in front of them.
+difficulty: beginner
+mode: guided
+minutes: 30
+domain: workflow
+modules: [workflow]
+tags: [terraform, alb, autoscaling, data-sources]
+objectives:
+  - Look up the default VPC and its subnets with data sources
+  - Put an Application Load Balancer, a listener, a target group and a listener rule in front of an Auto Scaling group
+  - Connect resources with references and expose the entry point as an output
+open: [alb.tf, main.tf, outputs.tf]
+checks:
+  - name: Files are formatted
+    run: terraform fmt -check -recursive -no-color
+    hint: Run `terraform fmt` in the terminal; it fixes the layout for you.
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The load balancer listens for HTTP on port 80 in several subnets
+    run: python "$LAB_DIR/checks/check.py" alb
+  - name: The target group sends HTTP to the servers' port in the default VPC
+    run: python "$LAB_DIR/checks/check.py" target-group
+  - name: Requests on every path are forwarded to the target group
+    run: python "$LAB_DIR/checks/check.py" routing
+  - name: The Auto Scaling group registers its instances in the target group
+    run: python "$LAB_DIR/checks/check.py" asg
+  - name: alb_dns_name is the load balancer's DNS name
+    run: python "$LAB_DIR/checks/check.py" output
+hints:
+  - "The subnets come from a data source: `subnets = data.aws_subnets.default.ids`. The security group is `[aws_security_group.alb.id]`."
+  - The target group needs `name`, `port = var.server_port`, `protocol = "HTTP"`, `vpc_id = data.aws_vpc.default.id` and a `health_check` block with `path` and `matcher`.
+  - "The listener rule has `listener_arn`, `priority`, a `condition { path_pattern { values = [\"*\"] } }` and an `action` of type `forward` with `target_group_arn`."
+  - "Creating a load balancer takes about a minute in the emulator. Apply failed halfway? Fix the error and apply again: Terraform keeps what was already created."

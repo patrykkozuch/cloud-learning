@@ -1,0 +1,8 @@
+title: Managing secrets
+description: Keep secrets out of code, give Terraform cloud credentials safely, and pass passwords and keys to resources without leaving them in state — with secret stores, ephemeral values and write-only arguments.
+domain: config
+objectives:
+  - Explain why secrets never belong in code and compare the common secret stores
+  - Authenticate providers with short-lived credentials instead of long-lived keys
+  - Pass secrets to resources from environment variables, encrypted files or secret stores, and know what ends up in state
+  - Keep secrets out of state and plan files with ephemeral values and write-only arguments

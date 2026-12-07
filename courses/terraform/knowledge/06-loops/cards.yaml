@@ -1,0 +1,27 @@
+- id: c-loop-count
+  front: How are resources created with `count` addressed and referenced?
+  back: "As a list: `aws_x.y[0]`, `aws_x.y[1]`, … — one attribute with `aws_x.y[0].id`, all of them with the splat `aws_x.y[*].id`."
+- id: c-loop-foreach
+  front: How are resources created with `for_each` addressed and referenced?
+  back: "As a map: `aws_x.y[\"key\"]`. All of them with `values(aws_x.y)[*].id` or `{for k, r in aws_x.y : k => r.id}`."
+- id: c-loop-count-shift
+  front: Why is count risky for lists of named things?
+  back: Instances are identified by index. Removing an item from the middle shifts later items to new indexes, so Terraform changes or replaces them.
+- id: c-loop-known
+  front: Which parts of count and for_each must be known at plan time?
+  back: The count value and the for_each keys. for_each values may be unknown. Neither may come from attributes that only exist after apply.
+- id: c-loop-flatten
+  front: How do you loop over nested data, such as subnets inside networks, with for_each?
+  back: "Build a flat list of objects with nested for expressions and `flatten()`, then a map with a unique key per item: `{for s in local.subnets : s.key => s}`."
+- id: c-loop-dynamic
+  front: What are the parts of a dynamic block?
+  back: "`dynamic \"<nested block type>\"`, `for_each` (any collection), optional `iterator` (default: the label), and `content { … }` using `<iterator>.key` and `<iterator>.value`."
+- id: c-loop-one
+  front: What does `one()` do?
+  back: "Returns the only element of a list or set, or null if it is empty, and fails if there are more. Ideal for resources with `count = cond ? 1 : 0`."
+- id: c-loop-ifelse
+  front: How do you write if-else between two resources?
+  back: "Give them opposite counts (`cond ? 1 : 0` and `cond ? 0 : 1`) and pick the result with `one(concat(a[*].attr, b[*].attr))`."
+- id: c-loop-directives
+  front: Which template directives exist in strings?
+  back: "`%{ for x in list } … %{ endfor }` and `%{ if cond } … %{ else } … %{ endif }`. A `~` inside the braces strips adjacent whitespace."

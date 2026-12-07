@@ -1,0 +1,18 @@
+- id: c-maint-import-block
+  front: What does an import block look like?
+  back: "`import { to = aws_s3_bucket.reports  id = \"acme-legacy-reports\" }` — or `identity = { … }` instead of `id`, or `for_each` over a known collection. The plan shows `will be imported`."
+- id: c-maint-generate
+  front: How do you get a starting point for the configuration of imported resources?
+  back: "`terraform plan -generate-config-out=generated.tf` (experimental) for import blocks without resource blocks, or `terraform query -generate-config-out=FILE` for everything a list block finds. Always review and tidy."
+- id: c-maint-import-cmd
+  front: "`terraform import` command vs import block?"
+  back: The command changes state at once, one resource at a time, without a plan or review. The block is code — reviewed, planned and repeatable.
+- id: c-maint-refresh-only
+  front: What do refresh-only plans and applies do?
+  back: "`plan -refresh-only` shows only what changed outside Terraform. `apply -refresh-only` writes those changes into state without touching infrastructure. `terraform refresh` is the deprecated, unreviewed form."
+- id: c-maint-state-cmds
+  front: Which commands inspect state without changing it?
+  back: "`terraform state list`, `terraform state show ADDRESS`, `terraform show` (state or a saved plan, `-json` for tools), `terraform output` (`-raw`, `-json`), `terraform state pull`."
+- id: c-maint-tflog
+  front: How do you turn on verbose logging?
+  back: "`TF_LOG=TRACE|DEBUG|INFO|WARN|ERROR|JSON`, plus `TF_LOG_PATH=file` to write to a file, and `TF_LOG_CORE` / `TF_LOG_PROVIDER` for separate levels. Logs may contain secrets."

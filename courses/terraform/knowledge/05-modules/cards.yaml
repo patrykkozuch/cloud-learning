@@ -1,0 +1,27 @@
+- id: c-mod-root-child
+  front: What is the difference between the root module and a child module?
+  back: The root module is the folder you run Terraform in. Child modules are folders it calls with `module` blocks — and they can call modules of their own.
+- id: c-mod-init
+  front: When do you have to rerun `terraform init` because of modules?
+  back: After adding a `module` block, or changing a module's `source` or `version`. To move to newer versions within the constraints, use `terraform init -upgrade`.
+- id: c-mod-paths
+  front: What do `path.module`, `path.root` and `path.cwd` refer to?
+  back: The folder of the module containing the expression, the root module's folder, and the current working directory. Use `path.module` for files that ship with a module.
+- id: c-mod-inline
+  front: Why do reusable modules prefer separate resources to inline blocks?
+  back: Callers can then add their own rules (security group rules, routes) next to the module, using IDs the module outputs. Inline blocks and separate rule resources on the same object overwrite each other.
+- id: c-mod-version-arg
+  front: How do you pin a registry module and a Git module?
+  back: "Registry: `version = \"~> 1.2\"` (constraint). Git: `?ref=v1.2.0` (tag or commit) in the source URL."
+- id: c-mod-pessimistic
+  front: What do `~> 1.2.0` and `~> 1.2` allow?
+  back: "`~> 1.2.0` allows `>= 1.2.0, < 1.3.0` (patches). `~> 1.2` allows `>= 1.2.0, < 2.0.0` (minor releases). Only the rightmost component may increase."
+- id: c-mod-lockfile
+  front: Does `.terraform.lock.hcl` lock module versions?
+  back: No — only provider versions and checksums. Pin modules with exact versions or Git tags.
+- id: c-mod-publish
+  front: What does publishing a module to the public registry require?
+  back: A public GitHub repository named `terraform-<PROVIDER>-<NAME>`, the standard module structure (README, main/variables/outputs, examples/, modules/) and semantic version tags.
+- id: c-mod-address
+  front: How are resources inside modules addressed?
+  back: "`module.<module name>.<type>.<name>`, chained for nested modules — `module.app.module.db.aws_db_instance.main`."
