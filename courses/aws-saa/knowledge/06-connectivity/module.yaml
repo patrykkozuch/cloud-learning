@@ -1,0 +1,7 @@
+title: Connecting networks
+description: VPC peering, Transit Gateway, PrivateLink and VPC Lattice between VPCs; Site-to-Site VPN, Direct Connect and hybrid DNS between AWS and on premises.
+domain: performant
+objectives:
+  - Choose between VPC peering, Transit Gateway, PrivateLink, VPC Lattice and Cloud WAN for connecting VPCs and accounts
+  - Design resilient, encrypted hybrid connectivity with Site-to-Site VPN and AWS Direct Connect
+  - Resolve names across AWS and on-premises networks with Route 53 Resolver endpoints

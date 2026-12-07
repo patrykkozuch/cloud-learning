@@ -1,0 +1,34 @@
+title: Segment VPCs with a Transit Gateway hub
+summary: Connect prod, dev and shared services through one transit gateway, using route tables so that prod and dev reach shared services but never each other.
+difficulty: intermediate
+mode: faded
+minutes: 35
+domain: secure
+modules: [connectivity]
+tags: [terraform, transit-gateway, vpc, segmentation]
+objectives:
+  - Explain the difference between associating an attachment with a transit gateway route table and propagating its routes
+  - Build two routing domains on one transit gateway to isolate spokes from each other
+  - Verify reachability by reading transit gateway route tables
+open: [hub.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The hub has no default route table, and all VPCs are attached in two AZs
+    run: python "$LAB_DIR/checks/check.py" hub
+  - name: Spokes and shared services use separate route tables
+    run: python "$LAB_DIR/checks/check.py" associations
+    hint: '`aws_ec2_transit_gateway_route_table_association` places one attachment in one route table. Use `for_each = toset(["prod", "dev"])` for the spokes.'
+  - name: Prod and dev reach shared services, and back
+    run: python "$LAB_DIR/checks/check.py" reach
+    hint: 'A table learns a VPC''s CIDR when that VPC''s attachment is **propagated** into it (`aws_ec2_transit_gateway_route_table_propagation`).'
+  - name: Prod and dev cannot reach each other
+    run: python "$LAB_DIR/checks/check.py" isolation
+    hint: Do not propagate prod or dev into the table that prod and dev use.
+  - name: VPC route tables point only the allowed CIDRs at the hub
+    run: python "$LAB_DIR/checks/check.py" vpc-routes
+hints:
+  - "Association answers: which route table does traffic **from** this attachment use? Propagation answers: which route tables **learn** this attachment's CIDR?"
+  - "You need two association resources (spokes and shared) and two propagation resources: shared into the spokes table, and prod and dev into the shared table."
+  - Run `aws ec2 search-transit-gateway-routes --transit-gateway-route-table-id <id> --filters Name=state,Values=active` to see what a table has learned.
