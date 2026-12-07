@@ -1,0 +1,335 @@
+- id: elb-path-routing
+  domain: performant
+  prompt: >-
+    A company serves its web front end, its REST API and its image service from one domain. Requests
+    to /api/* must go to containers on Amazon ECS, and requests to /images/* to a Lambda function.
+    Which solution meets this requirement?
+  choices:
+    - text: An Application Load Balancer with path-based listener rules and a target group for each service
+      correct: true
+    - text: A Network Load Balancer with a listener for each path
+      why: NLBs route by port and protocol, not by URL path.
+    - text: A Gateway Load Balancer
+      why: GWLBs insert security appliances.
+    - text: Three load balancers behind one Route 53 record with weighted routing
+      why: Weighted DNS splits by percentage, not by path.
+  explanation: ALB listener rules match paths, hosts and headers, and ALBs support IP (ECS) and Lambda targets.
+
+- id: elb-static-ip
+  domain: performant
+  prompt: >-
+    Customers of a payment API must allowlist the API's IP addresses in their firewalls. The API
+    runs on EC2 instances in two AZs. Which solution provides fixed IP addresses with the LEAST
+    operational overhead?
+  choices:
+    - text: A Network Load Balancer with an Elastic IP address in each AZ
+      correct: true
+    - text: An Application Load Balancer, sharing its current IP addresses with customers
+      why: ALB IP addresses change as it scales.
+    - text: Elastic IP addresses on each EC2 instance
+      why: Instances behind Auto Scaling come and go; customers would need constant updates.
+    - text: A Route 53 alias record pointing to the instances
+      why: DNS names are not IP addresses for an allowlist.
+  explanation: NLBs keep one static IP per AZ, which can be your own Elastic IP addresses. (AWS Global Accelerator is another option.)
+
+- id: asg-target-tracking
+  domain: performant
+  prompt: >-
+    An Auto Scaling group should keep average CPU utilization around 60%, adding and removing
+    instances as traffic changes, with the LEAST configuration effort. Which scaling policy fits?
+  choices:
+    - text: Target tracking with ASGAverageCPUUtilization at 60
+      correct: true
+    - text: Step scaling with separate CloudWatch alarms for scale-out and scale-in
+      why: It works but needs alarms and steps that you design and maintain.
+    - text: Simple scaling with a cooldown
+      why: Legacy, reacts in coarse steps, and needs its own alarms.
+    - text: Scheduled scaling every hour
+      why: Schedules do not follow actual load.
+  explanation: Target tracking creates and manages the alarms to hold a metric at the target.
+
+- id: asg-elb-health
+  domain: resilient
+  prompt: >-
+    Instances in an Auto Scaling group behind an ALB sometimes hang and return HTTP 500 errors. The
+    ALB stops sending them traffic, but the Auto Scaling group never replaces them. What should the
+    solutions architect change?
+  choices:
+    - text: Set the group's health check type to ELB, with a grace period that covers startup
+      correct: true
+    - text: Increase the group's maximum size
+      why: Broken instances would stay in service, consuming capacity.
+    - text: Enable cross-zone load balancing
+      why: It does not affect instance replacement.
+    - text: Shorten the target group's deregistration delay
+      why: It only affects how deregistration drains requests.
+  explanation: With EC2 health checks, a running instance counts as healthy. ELB health checks let the group replace instances the load balancer marks unhealthy.
+
+- id: elb-client-ip
+  domain: secure
+  prompt: >-
+    A web application behind an Application Load Balancer must log each client's IP address. The
+    application logs show only private IP addresses. Where can the application find the client IP?
+  choices:
+    - text: In the X-Forwarded-For HTTP header added by the load balancer
+      correct: true
+    - text: In the TCP source address of each connection
+      why: The ALB opens new connections to targets from its own addresses.
+    - text: In the instance metadata service
+      why: Metadata describes the instance, not its clients.
+    - text: It cannot; switch to a Network Load Balancer
+      why: Possible, but unnecessary — the ALB passes the client IP in a header.
+  explanation: ALBs terminate connections and pass the original client address in X-Forwarded-For.
+
+- id: elb-acm
+  domain: secure
+  prompt: >-
+    A company wants HTTPS for an application behind an ALB, using a public certificate that renews
+    automatically without manual steps. What should it use?
+  choices:
+    - text: A public certificate from AWS Certificate Manager, attached to an HTTPS listener
+      correct: true
+    - text: A certificate bought from a third party and uploaded to each instance
+      why: Renewal is manual, and every instance would need it.
+    - text: A self-signed certificate imported into ACM
+      why: Browsers do not trust it, and imported certificates are not renewed by ACM.
+    - text: Encryption at rest on the ALB
+      why: Encryption at rest does not apply to HTTPS connections.
+  explanation: ACM public certificates are free on load balancers and renew automatically.
+
+- id: elb-sni
+  domain: secure
+  prompt: >-
+    One Application Load Balancer must serve HTTPS for shop.example.com, api.example.org and
+    partner.example.net, each with its own certificate. What makes this possible?
+  choices:
+    - text: Server Name Indication (SNI) with several certificates on one HTTPS listener
+      correct: true
+    - text: One HTTPS listener per domain on port 443
+      why: Only one listener can use a given port.
+    - text: Three separate ALBs, the only option
+      why: SNI makes this unnecessary.
+    - text: A Network Load Balancer with TCP passthrough
+      why: It would push TLS to every target and lose layer 7 routing.
+  explanation: With SNI, the ALB picks the certificate that matches the hostname the client requests.
+
+- id: elb-cross-zone
+  domain: resilient
+  prompt: >-
+    A Network Load Balancer has two targets in AZ a and eight targets in AZ b. The two targets in AZ a
+    are overloaded while the others are mostly idle. What should the solutions architect do?
+  choices:
+    - text: Enable cross-zone load balancing on the NLB (or balance the targets across AZs)
+      correct: true
+    - text: Enable sticky sessions
+      why: Stickiness concentrates traffic further.
+    - text: Increase the health check interval
+      why: Health checks do not change how traffic is shared.
+    - text: Replace the NLB with a Gateway Load Balancer
+      why: GWLBs are for appliances.
+  explanation: Without cross-zone load balancing (off by default on NLBs), each AZ's node splits its share only among its own AZ's targets.
+
+- id: elb-draining
+  domain: resilient
+  prompt: >-
+    During scale-in, users of a web application sometimes get errors because requests are cut off
+    when instances are removed. Requests take at most 45 seconds. What should be configured?
+  choices:
+    - text: A deregistration delay of about 60 seconds on the target group
+      correct: true
+    - text: A longer health check grace period
+      why: That affects new instances.
+    - text: Cross-zone load balancing
+      why: It does not affect in-flight requests on a removed target.
+    - text: A shorter cooldown period
+      why: Cooldowns pace scaling actions; they do not drain connections.
+  explanation: Deregistration delay (connection draining) lets in-flight requests finish before a target is removed.
+
+- id: elb-oidc
+  domain: secure
+  prompt: >-
+    An internal web application behind an ALB must only be reachable by employees signed in with the
+    corporate OpenID Connect identity provider. The application has no login code. What is the
+    simplest solution?
+  choices:
+    - text: An ALB listener rule with an authenticate-oidc action before forwarding
+      correct: true
+    - text: Security group rules that allow only office IP addresses
+      why: Remote employees would be blocked, and it is not user authentication.
+    - text: AWS WAF rate-based rules
+      why: Rate limits do not authenticate users.
+    - text: A Network Load Balancer with TLS listeners
+      why: NLBs cannot authenticate users.
+  explanation: ALBs can authenticate users with any OIDC provider or Amazon Cognito before requests reach targets.
+
+- id: elb-canary
+  domain: resilient
+  prompt: >-
+    A team wants to send 10% of production traffic to a new application version running in a second
+    target group behind the same ALB, and increase it gradually. What should it use?
+  choices:
+    - text: A forward action with weighted target groups (90/10, then adjusted)
+      correct: true
+    - text: Route 53 failover routing
+      why: Failover switches all traffic only when the primary is unhealthy.
+    - text: Sticky sessions on the new target group
+      why: Stickiness keeps users on targets; it does not split traffic.
+    - text: A second listener on another port
+      why: Users would need to choose the port.
+  explanation: Weighted target groups split traffic within one listener rule, for canary and blue/green releases.
+
+- id: elb-static-ip-path
+  domain: performant
+  prompt: >-
+    An application needs static IP addresses for partners to allowlist AND path-based routing to
+    several microservices. Which design meets both requirements?
+  choices:
+    - text: A Network Load Balancer with Elastic IPs that forwards to an Application Load Balancer as its target
+      correct: true
+    - text: An Application Load Balancer with Elastic IP addresses attached
+      why: ALBs do not support Elastic IP addresses.
+    - text: A Network Load Balancer with path-based rules
+      why: NLBs do not understand HTTP paths.
+    - text: Two ALBs in different Regions
+      why: Their IP addresses still change.
+  explanation: An ALB can be an NLB target, combining static IPs with layer 7 routing. AWS Global Accelerator in front of an ALB is the other common option.
+
+- id: asg-sqs-backlog
+  domain: performant
+  prompt: >-
+    Workers in an Auto Scaling group process messages from an SQS queue. Each message takes about
+    2 seconds, and messages should wait no longer than 60 seconds. How should the group scale?
+  choices:
+    - text: Target tracking on a custom metric of backlog per instance, with a target of 30 messages
+      correct: true
+    - text: Target tracking on average CPU utilization of 50%
+      why: CPU does not reflect how many messages are waiting.
+    - text: Step scaling on the total number of messages in the queue
+      why: Total backlog ignores how many workers are already processing it.
+    - text: A scheduled action every five minutes
+      why: Schedules do not follow the queue.
+  explanation: Acceptable backlog per instance is 60 ÷ 2 = 30 messages; scale to keep visible messages ÷ instances at that target.
+
+- id: asg-scheduled-cost
+  domain: cost
+  prompt: >-
+    A reporting application runs on 12 instances. It is used only from 07:00 to 19:00 on weekdays.
+    Which change reduces cost with the LEAST effort?
+  choices:
+    - text: Scheduled actions that scale the Auto Scaling group to 0 in the evening and back to 12 in the morning on weekdays
+      correct: true
+    - text: Buy a 3-year Savings Plan for 12 instances
+      why: It commits to paying for all hours, including the idle ones.
+    - text: Move the instances to Spot
+      why: Interruptions would affect business users, and idle hours would still be paid.
+    - text: Use larger instances so fewer are needed
+      why: The idle hours remain.
+  explanation: When usage follows a known schedule, scheduled scaling removes the idle capacity.
+
+- id: asg-predictive
+  domain: performant
+  prompt: >-
+    An e-commerce site shows the same daily traffic curve every day. Instances take 7 minutes to be
+    ready, so target tracking is always a few minutes late. What should be added?
+  choices:
+    - text: Predictive scaling, which forecasts load from history and launches capacity in advance
+      correct: true
+    - text: Simple scaling with a 0-second cooldown
+      why: It still reacts after load rises.
+    - text: A higher maximum size only
+      why: Without forecasting, the group still scales late.
+    - text: Cross-zone load balancing
+      why: It does not change how many instances run.
+  explanation: Predictive scaling suits recurring patterns and slow-starting instances; it works together with target tracking.
+
+- id: asg-warm-pool
+  domain: performant
+  prompt: >-
+    An application's instances need 15 minutes of initialization after launch before they can serve
+    traffic, and the AMI cannot be changed to shorten it. How can scale-outs be made faster?
+  choices:
+    - text: Add a warm pool of pre-initialized, stopped instances to the Auto Scaling group
+      correct: true
+    - text: Increase the health check grace period
+      why: It avoids premature replacement but does not speed anything up.
+    - text: Use a lifecycle hook on launch
+      why: Hooks pause instances; they do not shorten initialization.
+    - text: Use a cluster placement group
+      why: Placement does not change boot time.
+  explanation: Warm pools keep instances that already finished initialization ready to enter service quickly.
+
+- id: asg-single-az
+  domain: resilient
+  prompt: >-
+    An Auto Scaling group behind an ALB launches all instances into one subnet. The application must
+    keep running if an AZ fails. What should the solutions architect change?
+  choices:
+    - text: Add subnets in at least one more AZ to the group (and enable those AZs on the load balancer)
+      correct: true
+    - text: Increase the group's minimum size
+      why: More instances in the same AZ fail together.
+    - text: Put the instances in a spread placement group
+      why: Spread groups protect against rack failures, not AZ failures.
+    - text: Enable automatic recovery on the instances
+      why: Recovery does not help when the whole AZ is down.
+  explanation: Multi-AZ subnets let the group launch and balance instances in other AZs.
+
+- id: asg-instance-refresh
+  domain: resilient
+  prompt: >-
+    A new AMI must be rolled out to 40 instances in an Auto Scaling group without taking the
+    application down, replacing instances gradually and stopping if new instances fail health checks.
+    What should the team use?
+  choices:
+    - text: Instance refresh with a minimum healthy percentage and automatic rollback
+      correct: true
+    - text: Terminate all instances at once after updating the launch template
+      why: The application would go down.
+    - text: Create a new Auto Scaling group and delete the old one manually
+      why: It works but is more manual effort and risk.
+    - text: Update the AMI on running instances with Systems Manager
+      why: Running instances do not change their root AMI.
+  explanation: Instance refresh replaces instances in batches, keeps a healthy minimum and can roll back on failure.
+
+- id: asg-mixed-spot
+  type: multi
+  domain: cost
+  prompt: >-
+    A stateless web tier must cut costs by using Spot Instances while always keeping at least four
+    instances that cannot be interrupted. Which TWO settings of an Auto Scaling group achieve this?
+    (Choose TWO.)
+  choices:
+    - text: A mixed instances policy with on_demand_base_capacity set to 4
+      correct: true
+    - text: A low on_demand_percentage_above_base_capacity, with several instance types and the price-capacity-optimized Spot strategy
+      correct: true
+    - text: A minimum size of 4 with only Spot Instances
+      why: Spot Instances could all be interrupted.
+    - text: A scheduled action that buys Reserved Instances
+      why: Scheduled actions change capacity, not purchasing.
+    - text: A spread placement group for the Spot Instances
+      why: Placement does not prevent interruptions.
+  explanation: The On-Demand base protects four instances; the rest come from diversified Spot capacity.
+
+- id: asg-scale-in-protection
+  domain: resilient
+  prompt: >-
+    Some instances in an Auto Scaling group run video conversions that take up to an hour. Scale-in
+    sometimes terminates an instance in the middle of a job. What should the application do?
+  choices:
+    - text: Set instance scale-in protection on an instance while it works on a job, and remove it when done
+      correct: true
+    - text: Increase the cooldown period to one hour
+      why: It delays all scaling, not just busy instances.
+    - text: Use the OldestInstance termination policy
+      why: The oldest instance may be busy too.
+    - text: Disable scale-in entirely
+      why: The group would never shrink and costs would rise.
+  explanation: Scale-in protection keeps busy instances from being chosen for termination.
+
+- id: elb-alb-cross-zone
+  type: truefalse
+  exam: false
+  prompt: Cross-zone load balancing is turned off by default on Application Load Balancers.
+  answer: false
+  explanation: ALBs always start with cross-zone load balancing on, at no extra cost. It is off by default on NLBs and GWLBs.

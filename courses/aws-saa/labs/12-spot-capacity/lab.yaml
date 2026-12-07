@@ -1,0 +1,34 @@
+title: Run a worker fleet on Spot, safely
+summary: Build an Auto Scaling group that keeps one On-Demand worker, runs everything else on diversified Spot capacity, drains interrupted workers and follows a night-shift schedule.
+difficulty: advanced
+mode: challenge
+minutes: 45
+domain: cost
+modules: [elasticity, ec2]
+tags: [terraform, spot, auto-scaling, cost-optimization]
+objectives:
+  - Combine an On-Demand base with Spot capacity in a mixed instances policy
+  - Make Spot capacity resilient with instance diversification, price-capacity-optimized allocation and capacity rebalancing
+  - Drain instances before termination with a lifecycle hook, and scale on a schedule
+open: [workers.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The fleet spans every AZ and can grow to 20 workers
+    run: python "$LAB_DIR/checks/check.py" group
+  - name: One On-Demand worker, the rest on Spot
+    run: python "$LAB_DIR/checks/check.py" distribution
+  - name: Spot can choose from at least four instance types
+    run: python "$LAB_DIR/checks/check.py" diversity
+  - name: At-risk Spot instances are replaced early
+    run: python "$LAB_DIR/checks/check.py" rebalance
+  - name: Terminating workers get two minutes to hand back their job
+    run: python "$LAB_DIR/checks/check.py" hook
+  - name: The fleet follows the night and day shifts
+    run: python "$LAB_DIR/checks/check.py" schedule
+hints:
+  - A `mixed_instances_policy` block replaces the group's `launch_template` block. It holds an `instances_distribution` block and a `launch_template` block with `override` blocks.
+  - "`data.aws_subnets.default.ids` lists a subnet in every AZ of the default VPC."
+  - Scheduled actions change the group's size. Add `lifecycle { ignore_changes = [desired_capacity, min_size, max_size] }` so that the next Apply does not undo them.
+  - Lifecycle hooks are their own resource, `aws_autoscaling_lifecycle_hook`; schedules are `aws_autoscaling_schedule`.

@@ -1,0 +1,7 @@
+title: Load balancing and Auto Scaling
+description: Spread traffic with Application, Network and Gateway Load Balancers, and size fleets automatically with EC2 Auto Scaling — health checks, scaling policies, lifecycle hooks and Spot.
+domain: resilient
+objectives:
+  - Pick an Application, Network or Gateway Load Balancer from protocol, routing and addressing needs
+  - Build self-healing, multi-AZ fleets with Auto Scaling groups and load balancer health checks
+  - Choose scaling policies — target tracking, step, scheduled and predictive — for different traffic patterns

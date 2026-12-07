@@ -1,0 +1,317 @@
+- id: ec2-family-memory
+  prompt: >-
+    A company is moving a self-managed in-memory database to EC2. It needs 512 GiB of RAM per node
+    but moderate CPU. Which instance family fits BEST?
+  choices:
+    - text: Memory optimized (R family)
+      correct: true
+    - text: Compute optimized (C family)
+      why: It offers the least memory per vCPU.
+    - text: Storage optimized (I family)
+      why: It is built around local NVMe disks.
+    - text: Accelerated computing (G family)
+      why: GPUs are not needed for an in-memory database.
+  explanation: R (and X for even more memory) instances offer the most memory per vCPU and dollar.
+
+- id: ec2-burstable
+  domain: cost
+  prompt: >-
+    A development server is idle most of the day and needs full CPU for a few minutes when
+    developers run builds. Which instance choice is the MOST cost-effective?
+  choices:
+    - text: A burstable T instance, such as t4g.medium
+      correct: true
+    - text: A compute optimized c7i.2xlarge running all day
+      why: It pays for constant capacity that is rarely used.
+    - text: A memory optimized r7g.large
+      why: It costs more and targets memory, not CPU bursts.
+    - text: A Dedicated Host
+      why: Dedicated hardware is far more expensive and unnecessary.
+  explanation: T instances earn CPU credits while idle and spend them in short bursts.
+
+- id: ec2-spot-batch
+  domain: cost
+  prompt: >-
+    A genomics company runs thousands of independent analysis jobs every night. Jobs write
+    checkpoints to Amazon S3 and can be restarted if interrupted. Results are needed by morning.
+    Which purchasing option is MOST cost-effective?
+  choices:
+    - text: Spot Instances across several instance types and AZs
+      correct: true
+    - text: On-Demand Instances
+      why: They work, but cost far more than Spot for interruptible work.
+    - text: 3-year Standard Reserved Instances
+      why: The capacity is used only at night, so most of the reservation would be wasted.
+    - text: Dedicated Hosts
+      why: Dedicated hardware adds cost without benefit here.
+  explanation: Interruptible, checkpointed batch work is the ideal Spot use case; diversification keeps capacity available.
+
+- id: ec2-sp-flexibility
+  domain: cost
+  prompt: >-
+    A company has a steady EC2 spend of $50 per hour. Over the next three years it expects to move
+    workloads between Regions and to newer instance families. Which option gives a discount while
+    keeping this flexibility?
+  choices:
+    - text: A Compute Savings Plan
+      correct: true
+    - text: An EC2 Instance Savings Plan
+      why: It is tied to one instance family in one Region.
+    - text: Standard Reserved Instances
+      why: They are tied to an instance family and Region (and cannot be exchanged).
+    - text: On-Demand Capacity Reservations
+      why: They reserve capacity but give no discount by themselves.
+  explanation: Compute Savings Plans apply to any instance family, size, OS, tenancy and Region, plus Fargate and Lambda.
+
+- id: ec2-placement-hpc
+  prompt: >-
+    A tightly coupled computational fluid dynamics simulation runs on 32 EC2 instances that
+    exchange MPI messages constantly. It needs the lowest possible network latency between nodes.
+    What should the solutions architect use?
+  choices:
+    - text: A cluster placement group with instances that support the Elastic Fabric Adapter
+      correct: true
+    - text: A spread placement group across three AZs
+      why: Spreading increases latency between nodes.
+    - text: A partition placement group with seven partitions
+      why: Partitions separate hardware for fault isolation, not for latency.
+    - text: Instances in different Regions for capacity
+      why: Cross-Region latency would be far too high.
+  explanation: Cluster placement groups place instances close together, and EFA adds OS-bypass networking for MPI.
+
+- id: ec2-spread
+  domain: resilient
+  prompt: >-
+    Three EC2 instances form the control plane of a critical application. A hardware failure must
+    never take down more than one of them, and they must stay in one AZ for latency. What should be used?
+  choices:
+    - text: A spread placement group
+      correct: true
+    - text: A cluster placement group
+      why: Instances close together are more likely to share hardware failures.
+    - text: A partition placement group with one partition
+      why: All instances would share the same racks.
+    - text: Dedicated Instances
+      why: Dedicated tenancy is about sharing with other accounts, not about separating your own instances.
+  explanation: Spread placement groups put each instance on distinct racks, up to seven running instances per AZ per group.
+
+- id: ec2-dedicated-host
+  domain: cost
+  prompt: >-
+    A company wants to bring its existing Windows Server and SQL Server licenses, which are licensed
+    per physical core, to AWS. Which EC2 option lets it use these licenses?
+  choices:
+    - text: Dedicated Hosts
+      correct: true
+    - text: Dedicated Instances
+      why: They do not give visibility into sockets and cores of the host.
+    - text: Spot Instances
+      why: Tenancy and licensing are unchanged on Spot.
+    - text: On-Demand Instances with license-included AMIs
+      why: That buys new licenses instead of using existing ones.
+  explanation: Dedicated Hosts give you a physical server with visible sockets and cores for per-core or per-socket licensing.
+
+- id: ec2-capacity-reservation
+  domain: resilient
+  prompt: >-
+    A retailer must be certain that 40 c7i.4xlarge instances are available in a specific AZ during
+    a two-week sales event. It already has a Compute Savings Plan. What should it do?
+  choices:
+    - text: Create an On-Demand Capacity Reservation for the two weeks; the Savings Plan discount applies to it
+      correct: true
+    - text: Buy 3-year zonal Reserved Instances
+      why: A three-year commitment for a two-week need.
+    - text: Use Spot Instances with a high maximum price
+      why: Spot capacity is never guaranteed.
+    - text: Rely on the Savings Plan, which reserves capacity
+      why: Savings Plans give a discount but reserve no capacity.
+  explanation: Capacity Reservations guarantee capacity for any duration; Savings Plans or regional RIs supply the discount.
+
+- id: ec2-ami-dr
+  domain: resilient
+  prompt: >-
+    A company keeps a hardened golden AMI in us-east-1. For disaster recovery, it must be able to
+    launch identical instances in us-west-2. What should the solutions architect do?
+  choices:
+    - text: Copy the AMI to us-west-2 (for example, automatically after each new build)
+      correct: true
+    - text: Launch instances in us-west-2 directly from the us-east-1 AMI ID
+      why: AMIs are Regional; the ID does not exist in another Region.
+    - text: Share the AMI with the same account in us-west-2
+      why: Sharing grants other accounts access; it does not move an AMI between Regions.
+    - text: Create an EBS snapshot and attach it to instances in us-west-2
+      why: Snapshots are Regional too, and attaching a snapshot is not how instances boot.
+  explanation: AMIs belong to a Region; copy them (EC2 Image Builder can distribute to several Regions).
+
+- id: ec2-graviton
+  domain: cost
+  prompt: >-
+    A fleet of web servers runs a Python application on x86 instances. The company wants to cut
+    compute cost with the least change to the application. What should it try first?
+  choices:
+    - text: Move to equivalent Graviton (Arm) instance types after testing the application on them
+      correct: true
+    - text: Move to accelerated computing instances
+      why: GPUs do not help a web application and cost more.
+    - text: Rewrite the application in a compiled language
+      why: That is a large change with uncertain savings.
+    - text: Buy Dedicated Hosts
+      why: That increases cost.
+  explanation: Graviton instances usually offer better price-performance, and interpreted languages such as Python run on Arm without changes.
+
+- id: ec2-instance-store
+  prompt: >-
+    A data processing application needs very high random I/O on a 2 TB scratch space. Data on the
+    scratch space can be recreated if lost. Which storage gives the BEST performance at the lowest cost?
+  choices:
+    - text: An instance type with local NVMe instance store, such as a storage optimized I instance
+      correct: true
+    - text: An EBS io2 volume with 64,000 provisioned IOPS
+      why: It performs well but costs much more for data that can be recreated.
+    - text: Amazon EFS with Max I/O
+      why: A network file system adds latency compared to local NVMe.
+    - text: Amazon S3 mounted with Mountpoint for Amazon S3
+      why: Object storage is not suited to random I/O scratch space.
+  explanation: Instance store is physically attached, very fast and included in the instance price — but ephemeral.
+
+- id: ec2-golden-ami
+  prompt: >-
+    New instances in an Auto Scaling group take 15 minutes to become healthy because user data
+    installs and configures software from the internet. Scale-outs are too slow during traffic
+    spikes. What should the solutions architect do?
+  choices:
+    - text: Pre-install the software in a golden AMI and keep only small configuration steps in user data
+      correct: true
+    - text: Increase the health check grace period to 20 minutes
+      why: Instances would still take 15 minutes to serve traffic.
+    - text: Use larger instance types so that user data runs faster
+      why: The time is mostly downloads and installs, and it adds cost.
+    - text: Switch the Auto Scaling group to a simple scaling policy
+      why: The policy type does not change how long instances take to boot.
+  explanation: Baking software into the AMI moves the slow work out of the scale-out path.
+
+- id: ec2-spot-notice
+  domain: resilient
+  prompt: >-
+    A video encoding service on Spot Instances loses work when instances are interrupted. How can
+    it handle interruptions gracefully?
+  choices:
+    - text: React to the two-minute interruption notice (instance metadata or EventBridge) by checkpointing and returning unfinished work to the queue
+      correct: true
+    - text: Set a maximum Spot price above the On-Demand price so instances are never interrupted
+      why: Interruptions happen when EC2 needs the capacity back, regardless of the price you set.
+    - text: Use a cluster placement group
+      why: Placement does not prevent interruptions.
+    - text: Disable termination protection
+      why: Termination protection does not stop Spot interruptions.
+  explanation: Spot gives a two-minute warning; applications should save progress and hand work back.
+
+- id: ec2-zonal-ri
+  domain: cost
+  prompt: Which purchasing option provides BOTH a discount and a capacity reservation in a specific Availability Zone?
+  choices:
+    - text: A zonal Reserved Instance
+      correct: true
+    - text: A regional Reserved Instance
+      why: Regional RIs give a discount with AZ and size flexibility but reserve no capacity.
+    - text: A Compute Savings Plan
+      why: Savings Plans reserve no capacity.
+    - text: A Spot Instance
+      why: Spot capacity can be reclaimed at any time.
+  explanation: Zonal RIs reserve capacity in their AZ for the term. Capacity Reservations plus a Savings Plan are the flexible alternative.
+
+- id: ec2-dedicated-instances
+  domain: secure
+  prompt: >-
+    A compliance rule says that the company's instances must not run on hardware shared with other
+    AWS customers. The company has no per-core licensing needs. Which is the simplest option?
+  choices:
+    - text: Dedicated Instances
+      correct: true
+    - text: Dedicated Hosts
+      why: They also meet the rule, but you manage host capacity and placement yourself.
+    - text: Instances in a cluster placement group
+      why: Placement groups do not change tenancy.
+    - text: Spot Instances
+      why: Spot runs on shared hardware.
+  explanation: Dedicated Instances run on hardware dedicated to one account, without host-level management.
+
+- id: ec2-auto-recovery
+  domain: resilient
+  prompt: >-
+    A legacy license server must run on exactly one EC2 instance with a fixed private IP address.
+    The company wants it to come back automatically if the underlying hardware fails. What provides this?
+  choices:
+    - text: EC2 automatic recovery, which moves the instance to new hardware with the same instance ID, private IP and EBS volumes
+      correct: true
+    - text: An Auto Scaling group with a minimum of one
+      why: A replacement instance gets a new private IP unless you add custom work.
+    - text: A spread placement group
+      why: It reduces correlated failures but does not recover the instance.
+    - text: Hibernation
+      why: Hibernation is for pausing an instance, not for hardware failures.
+  explanation: Automatic recovery (on by default for supported instance types, or with a CloudWatch alarm action) keeps the instance's identity.
+
+- id: ec2-compute-optimizer
+  domain: cost
+  prompt: >-
+    A company wants recommendations for which of its 800 EC2 instances are over-provisioned, based on
+    their actual utilization, with the LEAST effort. Which service should it use?
+  choices:
+    - text: AWS Compute Optimizer
+      correct: true
+    - text: AWS Trusted Advisor's service limits check
+      why: Service limits are about quotas, not sizing.
+    - text: Amazon Inspector
+      why: Inspector finds vulnerabilities.
+    - text: AWS Config
+      why: Config records configuration, not utilization-based sizing.
+  explanation: Compute Optimizer analyzes CloudWatch metrics and recommends better instance types and sizes.
+
+- id: ec2-spot-diversify
+  type: multi
+  domain: resilient
+  prompt: >-
+    A stateless web tier runs on Spot Instances in an Auto Scaling group and sometimes loses many
+    instances at once. Which TWO changes make its capacity MORE resilient? (Choose TWO.)
+  choices:
+    - text: Allow many instance types and sizes across all AZs in the group
+      correct: true
+    - text: Use the price-capacity-optimized allocation strategy
+      correct: true
+    - text: Use a single instance type in one AZ to simplify capacity planning
+      why: One capacity pool means correlated interruptions.
+    - text: Set the maximum price to the On-Demand price
+      why: Prices are not why Spot instances are interrupted.
+    - text: Move the group into a cluster placement group
+      why: Cluster groups concentrate instances; they do not add Spot capacity.
+  explanation: Diversifying pools and choosing the least-interrupted pools reduces the chance of losing many instances together.
+
+- id: ec2-launch-template
+  prompt: >-
+    Which resource should a solutions architect use to define the AMI, instance type, security
+    groups, IAM instance profile and user data for an Auto Scaling group, with versioning?
+  choices:
+    - text: A launch template
+      correct: true
+    - text: A launch configuration
+      why: Launch configurations are a legacy resource without versioning and with fewer features.
+    - text: An AMI
+      why: An AMI is only the image, not the full launch definition.
+    - text: An EC2 Fleet
+      why: A fleet launches capacity, but it uses launch templates for the instance definition.
+  explanation: Launch templates are versioned and support all current EC2 features, including mixed instances and Spot.
+
+- id: ec2-stop-instance-store
+  type: truefalse
+  exam: false
+  prompt: Data on an instance store volume survives when the instance is stopped and started again.
+  answer: false
+  explanation: Instance store data survives a reboot but is lost on stop, hibernate and terminate.
+
+- id: ec2-t-unlimited
+  type: truefalse
+  exam: false
+  prompt: A T3 instance in unlimited mode can never cost more than its On-Demand hourly price.
+  answer: false
+  explanation: In unlimited mode, sustained usage above the baseline is charged as surplus CPU credits.

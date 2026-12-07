@@ -1,0 +1,24 @@
+- id: c-ec2-families
+  front: Which EC2 family letters mean compute, memory, storage and accelerated?
+  back: "C: compute. R, X, z: memory. I, D, H: storage (local disks). P, G, Inf, Trn, F: accelerated. M and T: general purpose."
+- id: c-ec2-burst
+  front: How do burstable T instances work?
+  back: They run at a baseline CPU level, earn credits below it and spend credits to burst above it. In unlimited mode (default for T3/T4g) surplus usage is billed.
+- id: c-ec2-savings-plans
+  front: Compute vs EC2 Instance Savings Plans?
+  back: "Compute: up to 66% off, any family, size, OS, Region, plus Fargate and Lambda. EC2 Instance: up to 72% off, one instance family in one Region."
+- id: c-ec2-spot-notice
+  front: How much warning does a Spot interruption give?
+  back: Two minutes, through instance metadata and an EventBridge event. A rebalance recommendation may arrive earlier.
+- id: c-ec2-placement
+  front: Cluster, spread and partition placement groups in one line each?
+  back: "Cluster: close together in one AZ for low latency. Spread: each instance on distinct racks, max 7 per AZ. Partition: groups of instances on separate racks, for HDFS, Cassandra, Kafka."
+- id: c-ec2-dedicated
+  front: Dedicated Hosts vs Dedicated Instances?
+  back: "Dedicated Hosts: a whole physical server you control, with visible sockets and cores for BYOL. Dedicated Instances: hardware not shared with other accounts, without host control."
+- id: c-ec2-hibernate
+  front: What does EC2 hibernation preserve?
+  back: The contents of RAM, written to the encrypted EBS root volume and restored on start, along with EBS volumes and private IPs.
+- id: c-ec2-ami-region
+  front: Can you launch an instance from an AMI in another Region?
+  back: No. AMIs are Regional; copy the AMI to the target Region first (EC2 Image Builder can distribute it automatically).

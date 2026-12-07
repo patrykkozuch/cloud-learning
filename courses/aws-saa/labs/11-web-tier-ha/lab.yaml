@@ -1,0 +1,38 @@
+title: Make a web tier highly available
+summary: Put an Application Load Balancer in front of an Auto Scaling group that spans two AZs, heals itself on failed health checks and scales on CPU.
+difficulty: intermediate
+mode: faded
+minutes: 40
+domain: resilient
+modules: [elasticity]
+tags: [terraform, alb, auto-scaling, high-availability]
+objectives:
+  - Place an internet-facing Application Load Balancer in public subnets and its targets in private subnets across two AZs
+  - Configure target group health checks and deregistration delay for fast, safe replacement of instances
+  - Make an Auto Scaling group self-healing with ELB health checks and elastic with target tracking
+open: [web.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: An internet-facing ALB spans the public subnets of two AZs
+    run: python "$LAB_DIR/checks/check.py" alb
+    hint: '`load_balancer_type = "application"`, `internal = false`, and `subnets = [for subnet in aws_subnet.public : subnet.id]`.'
+  - name: The target group health-checks /health on port 8080
+    run: python "$LAB_DIR/checks/check.py" target-group
+    hint: 'A `health_check` block with `path = "/health"`, and `deregistration_delay = 30` on the target group.'
+  - name: The listener forwards port 80 to the target group
+    run: python "$LAB_DIR/checks/check.py" listener
+  - name: The Auto Scaling group spans two AZs and heals on ELB health checks
+    run: python "$LAB_DIR/checks/check.py" asg
+    hint: '`vpc_zone_identifier` with both app subnets, `target_group_arns`, `health_check_type = "ELB"` and `health_check_grace_period = 120`.'
+  - name: Target tracking keeps average CPU at 50%
+    run: python "$LAB_DIR/checks/check.py" scaling
+    hint: '`policy_type = "TargetTrackingScaling"` with a `target_tracking_configuration` block: `predefined_metric_type = "ASGAverageCPUUtilization"`, `target_value = 50`.'
+  - name: Instances require IMDSv2 and have no public IPs
+    run: python "$LAB_DIR/checks/check.py" launch-template
+    hint: 'A `metadata_options` block with `http_tokens = "required"` in the launch template.'
+hints:
+  - The load balancer goes in the public subnets; the instances go in the private app subnets. Both span two AZs.
+  - With `health_check_type = "EC2"` (the default), an instance that is running but returns errors is never replaced.
+  - Run `terraform state list` after Apply to see every resource you created.

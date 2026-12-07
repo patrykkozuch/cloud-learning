@@ -1,0 +1,8 @@
+title: Amazon EC2
+description: Virtual servers — instance families and sizing, AMIs and bootstrapping, purchasing options from On-Demand to Spot and Savings Plans, and placement for performance.
+domain: performant
+objectives:
+  - Choose an instance family, size and processor for a workload's CPU, memory, storage and network needs
+  - Build repeatable instances from AMIs, launch templates and user data
+  - Combine On-Demand, Savings Plans, Reserved Instances, Spot and Capacity Reservations for the lowest cost at the required availability
+  - Use placement groups and enhanced networking for low-latency and fault-isolated deployments
