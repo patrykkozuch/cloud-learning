@@ -1,0 +1,399 @@
+- id: rds-pitr
+  prompt: >-
+    At 10:42 a faulty script deleted most rows from a table in an RDS for MySQL database with
+    seven days of automated backups. How can the data be recovered to its state at 10:41?
+  choices:
+    - text: Restore the database to 10:41 with point-in-time recovery, which creates a new DB instance, then recover the rows from it
+      correct: true
+    - text: Roll the existing instance back to 10:41 in place
+      why: RDS restores always create a new instance (in-place Backtrack exists only for Aurora MySQL).
+    - text: Promote the Multi-AZ standby
+      why: The standby received the deletes synchronously.
+    - text: Restore last night's automated snapshot
+      why: Loses every change made between the snapshot and 10:41.
+  explanation: Point-in-time recovery replays transaction logs onto the daily snapshot, to any second in the retention period.
+
+- id: rds-iam-auth
+  domain: secure
+  prompt: >-
+    An application on EC2 connects to RDS for PostgreSQL. Security wants no database password
+    stored anywhere, and short-lived credentials tied to the instance's IAM role. What should be used?
+  choices:
+    - text: IAM database authentication, with the application generating an authentication token from its role
+      correct: true
+    - text: Secrets Manager with rotation every 30 days
+      why: Better than a static password, but still a stored password.
+    - text: A password in an SSM Parameter Store SecureString parameter
+      why: Still a stored, long-lived password.
+    - text: A security group that allows only the EC2 instance
+      why: Controls network access, not database authentication.
+  explanation: IAM authentication tokens are generated from IAM credentials and are valid for 15 minutes.
+
+- id: rds-multi-az-vs-replica
+  prompt: >-
+    A production RDS database must fail over automatically, without losing committed transactions,
+    if its Availability Zone fails. What should be configured?
+  choices:
+    - text: A Multi-AZ deployment
+      correct: true
+    - text: A read replica in another AZ
+      why: Asynchronous, so it can miss recent writes, and promotion is manual.
+    - text: Automated backups with 35 days of retention
+      why: Restoring takes time and loses changes since the last log upload.
+    - text: A larger instance class
+      why: Does not protect against an AZ failure.
+  explanation: Multi-AZ replicates synchronously to a standby in another AZ and fails over automatically.
+
+- id: rds-proxy-lambda
+  domain: performant
+  prompt: >-
+    Thousands of concurrent Lambda function invocations connect to an Aurora PostgreSQL cluster.
+    During traffic peaks the database rejects connections with "too many clients". What should a
+    solutions architect do with the LEAST application change?
+  choices:
+    - text: Put RDS Proxy in front of the cluster and point the functions at the proxy endpoint
+      correct: true
+    - text: Add Aurora Replicas
+      why: Writes and new connections still hit the writer's connection limit.
+    - text: Raise the functions' memory
+      why: More memory does not reduce the number of connections.
+    - text: Move the functions out of the VPC
+      why: Connection limits are on the database side.
+  explanation: RDS Proxy pools and reuses connections, so many short-lived clients share few database connections.
+
+- id: rds-encrypt-existing
+  domain: secure
+  prompt: >-
+    An existing RDS for MySQL instance was created without encryption. Compliance now requires
+    encryption at rest. What should the team do?
+  choices:
+    - text: Snapshot the instance, copy the snapshot with encryption enabled, restore a new instance from the copy, and switch the application to it
+      correct: true
+    - text: Modify the instance and turn on storage encryption
+      why: Encryption cannot be turned on for an existing instance.
+    - text: Create an encrypted read replica and promote it
+      why: A replica of an unencrypted instance cannot be encrypted.
+    - text: Enable TLS in the parameter group
+      why: TLS protects data in transit, not at rest.
+  explanation: Encryption is chosen at creation, so you encrypt through an encrypted snapshot copy and a restore.
+
+- id: rds-cross-region-dr
+  prompt: >-
+    A company runs RDS for PostgreSQL in us-east-1. It needs a disaster recovery copy in us-west-2
+    with an RPO of minutes and wants to be able to take writes there within an hour of a regional
+    outage. What should it set up?
+  choices:
+    - text: A cross-Region read replica in us-west-2, to be promoted during a disaster
+      correct: true
+    - text: A Multi-AZ deployment
+      why: Multi-AZ protects against AZ failures within one Region only.
+    - text: Daily manual snapshots copied to us-west-2
+      why: An RPO of up to a day.
+    - text: A read replica in another AZ of us-east-1
+      why: Stays in the failed Region.
+  explanation: A cross-Region replica stays seconds to minutes behind and becomes a writable instance when promoted.
+
+- id: rds-snapshot-long-term
+  prompt: >-
+    Regulations require monthly backups of an RDS database to be kept for seven years. How should
+    they be kept?
+  choices:
+    - text: An AWS Backup plan (or scheduled manual snapshots) with seven-year retention
+      correct: true
+    - text: Automated backups with a seven-year retention period
+      why: Automated backups can be kept for at most 35 days.
+    - text: A read replica that is never deleted
+      why: A replica reflects the current data, not monthly states.
+    - text: Point-in-time recovery
+      why: Limited to the automated backup retention period.
+  explanation: Manual snapshots and AWS Backup recovery points are kept until they expire or are deleted.
+
+- id: rds-multiaz-cluster
+  prompt: >-
+    A MySQL workload needs automatic failover in well under a minute, lower commit latency than a
+    Multi-AZ DB instance, and standby capacity that can serve read traffic. Which RDS deployment fits?
+  choices:
+    - text: A Multi-AZ DB cluster with two readable standbys
+      correct: true
+    - text: A Multi-AZ DB instance
+      why: Its standby is not readable and failover takes one to two minutes.
+    - text: A Single-AZ instance with two read replicas
+      why: Replicas do not fail over automatically.
+    - text: A Single-AZ instance with RDS Proxy
+      why: A proxy does not provide a standby.
+  explanation: Multi-AZ DB clusters have a writer and two readable standbys, with failover typically under 35 seconds.
+
+- id: rds-custom
+  domain: performant
+  prompt: >-
+    A legacy application needs a third-party agent installed on the operating system of its Oracle
+    database server. The company still wants automated backups and less database administration.
+    Which service fits?
+  choices:
+    - text: Amazon RDS Custom for Oracle
+      correct: true
+    - text: Amazon RDS for Oracle
+      why: RDS gives no operating system access.
+    - text: Amazon Aurora PostgreSQL
+      why: A different engine, with no OS access.
+    - text: Amazon DynamoDB
+      why: Not a relational Oracle database.
+  explanation: RDS Custom gives OS and engine access for Oracle and SQL Server while automating backups and other tasks.
+
+- id: rds-storage-autoscaling
+  prompt: >-
+    An RDS database stopped accepting writes when its storage filled up during a traffic spike.
+    How can this be prevented with the LEAST operational effort?
+  choices:
+    - text: Enable storage autoscaling with a maximum storage threshold
+      correct: true
+    - text: A CloudWatch alarm that pages an operator to resize storage
+      why: Relies on a person reacting in time.
+    - text: Convert to a Multi-AZ deployment
+      why: The standby has the same storage size.
+    - text: Add a read replica
+      why: Replicas do not add storage to the primary.
+  explanation: Storage autoscaling grows storage automatically when free space runs low, up to the maximum you set.
+
+- id: rds-blue-green
+  prompt: >-
+    A team must upgrade RDS for MySQL to a new major version with minimal downtime and the ability
+    to test the upgraded database with production data first. What should they use?
+  choices:
+    - text: An RDS Blue/Green Deployment, upgrading the green environment and switching over after testing
+      correct: true
+    - text: Modify the production instance in place during the maintenance window
+      why: No chance to test first, and the upgrade takes the database offline.
+    - text: Create a read replica, upgrade it and repoint the application by hand
+      why: Possible, but a manual and error-prone version of what Blue/Green automates.
+    - text: Restore a snapshot to a new instance and upgrade it
+      why: The copy would miss every change made after the snapshot.
+  explanation: Blue/Green keeps green in sync with blue; switchover typically takes under a minute and keeps the endpoints.
+
+- id: rds-param-group-tls
+  domain: secure
+  prompt: >-
+    Security requires that every connection to an RDS for MySQL database use TLS. How is this
+    enforced?
+  choices:
+    - text: Set require_secure_transport to ON in a custom DB parameter group attached to the instance
+      correct: true
+    - text: Turn on storage encryption
+      why: Encrypts data at rest, not connections.
+    - text: Allow only port 443 in the security group
+      why: MySQL does not listen on 443; ports do not enforce TLS.
+    - text: Use an option group with the TLS option
+      why: Option groups add engine features; TLS enforcement is a parameter.
+  explanation: Engine settings such as require_secure_transport (MySQL) or rds.force_ssl (PostgreSQL) live in parameter groups.
+
+- id: rds-replica-lag
+  domain: performant
+  prompt: >-
+    After adding read replicas, users sometimes don't see an order they just placed when the order
+    history page loads. What is the cause and the fix?
+  choices:
+    - text: Replication to read replicas is asynchronous; read data that must be current, such as a user's own new orders, from the primary
+      correct: true
+    - text: The replicas need storage autoscaling
+      why: Storage does not cause stale reads.
+    - text: The replicas must be Multi-AZ
+      why: Multi-AZ adds a standby; it does not remove replication lag.
+    - text: The primary's backups are disabled
+      why: Replicas could not exist without backups on the source.
+  explanation: Replicas can lag behind the primary; route read-after-write queries to the primary.
+
+- id: rds-standby-facts
+  type: multi
+  prompt: Which TWO statements about a Multi-AZ DB instance deployment are true? (Choose TWO.)
+  choices:
+    - text: The standby instance cannot serve read traffic
+      correct: true
+    - text: On failover, the instance endpoint's DNS record points to the new primary
+      correct: true
+    - text: Data is replicated to the standby asynchronously
+      why: Replication is synchronous.
+    - text: The standby runs in another Region
+      why: It runs in another AZ of the same Region.
+    - text: The application must switch to a different endpoint after failover
+      why: The endpoint stays the same.
+  explanation: The standby exists for failover only, and failover keeps the endpoint by updating DNS.
+
+- id: rds-reserved
+  domain: cost
+  prompt: >-
+    A production RDS for PostgreSQL instance of a fixed size will run around the clock for the next
+    three years. How can the company MOST reduce its cost?
+  choices:
+    - text: Buy a three-year Reserved DB instance for that instance class and Region
+      correct: true
+    - text: Stop the instance at night
+      why: It must run around the clock.
+    - text: Run it on Spot Instances
+      why: RDS does not run on Spot capacity.
+    - text: Move it to Aurora Serverless v2
+      why: Serverless capacity suits variable load; steady load is cheaper with a reservation.
+  explanation: >-
+    Reserved DB instances give the deepest discount for steady, fixed-size databases. Database
+    Savings Plans trade a smaller discount for flexibility across engines, sizes and Regions.
+
+- id: rds-dev-schedule
+  domain: cost
+  prompt: >-
+    Development RDS instances are used only during working hours on weekdays. What reduces their
+    cost with the LEAST effort while keeping their data?
+  choices:
+    - text: Stop the instances outside working hours on a schedule, for example with AWS Systems Manager or an EventBridge schedule
+      correct: true
+    - text: Delete the instances every evening and recreate them every morning
+      why: Loses the data unless snapshots are managed, and takes time.
+    - text: Convert them to Multi-AZ deployments
+      why: Doubles the cost.
+    - text: Buy Reserved DB instances
+      why: Reservations pay off for instances that run all the time.
+  explanation: Stopped instances incur storage but not instance charges; RDS starts a stopped instance again after seven days.
+
+- id: rds-replica-promote
+  type: truefalse
+  exam: false
+  prompt: A read replica that has been promoted to a standalone instance can later be turned back into a replica of its old source.
+  answer: false
+  explanation: Promotion ends replication permanently; to replicate again, create a new replica.
+
+- id: rds-backup-retention
+  type: truefalse
+  exam: false
+  prompt: RDS automated backups can be kept for up to 35 days.
+  answer: true
+  explanation: Retention is 1 to 35 days (0 disables automated backups). Use snapshots or AWS Backup for longer retention.
+
+- id: aurora-storage-copies
+  prompt: How does Aurora protect data stored in its cluster volume?
+  choices:
+    - text: It keeps six copies of the data across three Availability Zones
+      correct: true
+    - text: It keeps two copies in one AZ, like an EBS volume
+      why: Aurora storage spans three AZs.
+    - text: It copies data to a standby instance in another Region
+      why: That is Aurora Global Database, an option, not the storage design.
+    - text: It relies on nightly snapshots to S3
+      why: Backups are continuous, and the volume itself is replicated.
+  explanation: The cluster volume keeps six copies across three AZs and tolerates the loss of two copies for writes and three for reads.
+
+- id: aurora-global-dr
+  prompt: >-
+    A global application on Aurora PostgreSQL needs low-latency reads in Europe and Asia, and
+    recovery from a regional outage with an RPO of about a second and an RTO of about a minute.
+    What should be used?
+  choices:
+    - text: Aurora Global Database with secondary clusters in Europe and Asia
+      correct: true
+    - text: Cross-Region snapshot copies every hour
+      why: An RPO of up to an hour and a slow restore.
+    - text: Aurora Replicas in three AZs
+      why: All in one Region.
+    - text: A Multi-AZ DB cluster
+      why: Protects against AZ failures, not regional ones.
+  explanation: Global Database replicates at the storage layer, typically in under a second, and promotes a secondary in about a minute.
+
+- id: aurora-reader-endpoint
+  domain: performant
+  prompt: >-
+    An Aurora MySQL cluster has a writer and four replicas. How should the application spread its
+    read-only queries across the replicas with the least effort?
+  choices:
+    - text: Send read-only queries to the cluster's reader endpoint
+      correct: true
+    - text: Put an Application Load Balancer in front of the replicas
+      why: ALBs route HTTP, not database connections.
+    - text: Hard-code the four instance endpoints and rotate between them
+      why: Breaks when replicas are added, removed or promoted.
+    - text: Send everything to the cluster endpoint
+      why: The cluster endpoint always points at the writer.
+  explanation: The reader endpoint load-balances connections across available Aurora Replicas.
+
+- id: aurora-custom-endpoint
+  domain: performant
+  prompt: >-
+    An Aurora cluster has small replicas for the web application and two large replicas for nightly
+    analytics. Analytics queries must not run on the small replicas. What should be configured?
+  choices:
+    - text: A custom endpoint that contains only the two large replicas, used by the analytics jobs
+      correct: true
+    - text: The reader endpoint for analytics
+      why: It spreads connections across all replicas, small ones included.
+    - text: A second Aurora cluster restored from a snapshot each night
+      why: Slower and more expensive than routing to existing replicas.
+    - text: Higher promotion tiers for the large replicas
+      why: Promotion tiers affect failover order, not query routing.
+  explanation: Custom endpoints load-balance across a chosen set of instances.
+
+- id: aurora-io-optimized
+  domain: cost
+  prompt: >-
+    An Aurora PostgreSQL cluster's monthly bill shows that I/O requests make up about 40% of its
+    Aurora cost. How can costs be reduced without changing the application?
+  choices:
+    - text: Switch the cluster to the Aurora I/O-Optimized storage configuration
+      correct: true
+    - text: Add more Aurora Replicas
+      why: Adds instance cost without removing I/O charges.
+    - text: Move the cluster to Aurora Serverless v2
+      why: Changes how compute is billed, not I/O charges.
+    - text: Enable Backtrack
+      why: A recovery feature, with its own charges.
+  explanation: I/O-Optimized removes per-request I/O charges and pays off when I/O exceeds about 25% of Aurora spend.
+
+- id: aurora-clone
+  domain: cost
+  prompt: >-
+    Testers need a full copy of a 20 TB Aurora production database several times a week, created
+    quickly and at the lowest storage cost. What should be used?
+  choices:
+    - text: Aurora cloning
+      correct: true
+    - text: Restore the latest snapshot each time
+      why: Slower, and each restore stores a full copy.
+    - text: A mysqldump export and import
+      why: Takes many hours for 20 TB.
+    - text: An Aurora Replica used by the testers
+      why: Read-only and part of production; tests could not change data.
+  explanation: Clones share unchanged pages with the source (copy-on-write), so they are fast to create and store only changes.
+
+- id: aurora-backtrack
+  prompt: >-
+    A faulty deployment corrupted data in an Aurora MySQL cluster 10 minutes ago. The team wants to
+    return the same cluster to its earlier state as fast as possible. Which feature fits?
+  choices:
+    - text: Backtrack
+      correct: true
+    - text: Point-in-time recovery
+      why: Restores to a new cluster, which takes longer and changes endpoints.
+    - text: Aurora Global Database failover
+      why: The secondary Region already received the corrupting writes.
+    - text: Promote an Aurora Replica
+      why: Replicas share the same, corrupted volume.
+  explanation: Backtrack rewinds an Aurora MySQL cluster in place, typically within minutes, without a restore.
+
+- id: aurora-dsql
+  domain: performant
+  prompt: >-
+    A payments application must accept writes in two Regions at the same time with strong
+    consistency, keep running if one Region fails, and avoid managing database servers. It uses
+    PostgreSQL. Which database fits BEST?
+  choices:
+    - text: Amazon Aurora DSQL with a multi-Region cluster
+      correct: true
+    - text: Aurora Global Database
+      why: Only the primary Region writes; secondaries forward writes or wait for failover.
+    - text: RDS for PostgreSQL with a cross-Region read replica
+      why: The replica is read-only until promoted.
+    - text: An RDS Multi-AZ DB cluster
+      why: Spans AZs within one Region only.
+  explanation: Aurora DSQL is serverless and PostgreSQL-compatible, with active-active writes across Regions.
+
+- id: aurora-replica-limit
+  type: truefalse
+  exam: false
+  prompt: An Aurora cluster can have up to 15 Aurora Replicas that share its cluster volume.
+  answer: true
+  explanation: Up to 15 replicas read the shared volume, and any of them can be promoted to writer.

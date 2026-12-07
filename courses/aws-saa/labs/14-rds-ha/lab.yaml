@@ -1,0 +1,38 @@
+title: Make a PostgreSQL database highly available
+summary: Take a single-AZ, public, unencrypted database with a hard-coded password and make it private, Multi-AZ, encrypted and backed up, with a managed password and a read replica for reporting.
+difficulty: intermediate
+mode: guided
+minutes: 40
+domain: resilient
+modules: [relational]
+tags: [terraform, rds, multi-az, read-replica, secrets-manager]
+objectives:
+  - Keep a database private and reachable only from the application tier's security group
+  - Let RDS manage and rotate the master password in AWS Secrets Manager
+  - Turn on Multi-AZ, encryption at rest, automated backups and storage autoscaling
+  - Add a read replica to offload reporting queries from the primary
+open: [database.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The database is private and reachable only from the app tier
+    run: python "$LAB_DIR/checks/check.py" network
+    hint: '`referenced_security_group_id` replaces `cidr_ipv4` in the ingress rule; a rule has one source or the other.'
+  - name: RDS manages the master password in Secrets Manager
+    run: python "$LAB_DIR/checks/check.py" credentials
+    hint: '`password` and `manage_master_user_password` cannot be used together. Delete the `db_password` variable as well.'
+  - name: The database has a Multi-AZ standby
+    run: python "$LAB_DIR/checks/check.py" multi-az
+  - name: Storage is encrypted at rest
+    run: python "$LAB_DIR/checks/check.py" encryption
+  - name: Automated backups are kept for at least 7 days
+    run: python "$LAB_DIR/checks/check.py" backups
+  - name: Storage scales automatically up to at least 100 GiB
+    run: python "$LAB_DIR/checks/check.py" storage
+  - name: A private read replica serves reporting queries
+    run: python "$LAB_DIR/checks/check.py" replica
+    hint: A read replica needs automated backups on its source. Give it `vpc_security_group_ids` too, or it gets the VPC's default security group.
+hints:
+  - Changing `storage_encrypted` replaces the instance. On a real database with data you would snapshot it, copy the snapshot with encryption, and restore — the lesson shows how.
+  - A replica takes most of its settings (engine, storage, encryption, credentials) from the source, so `replicate_source_db` and `instance_class` are nearly all it needs.

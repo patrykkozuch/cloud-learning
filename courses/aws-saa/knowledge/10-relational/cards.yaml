@@ -1,0 +1,39 @@
+- id: c-rds-subnet-group
+  front: What does an RDS DB subnet group need?
+  back: Subnets — normally private ones — in at least two Availability Zones of the VPC, so RDS can place a standby or a replacement in another AZ.
+- id: c-rds-iam-auth
+  front: How does IAM database authentication work?
+  back: The application calls the RDS API with its IAM credentials to generate a token valid for 15 minutes and uses it as the password. Needs rds-db:connect permission. MySQL, MariaDB and PostgreSQL.
+- id: c-rds-encrypt-existing
+  front: How do you encrypt an existing unencrypted RDS instance?
+  back: Take a snapshot, copy it with encryption (choosing a KMS key), restore a new instance from the encrypted copy, and move the application to it.
+- id: c-rds-pitr
+  front: What does RDS point-in-time recovery create?
+  back: A new DB instance, restored to any second within the backup retention period (typically up to the last five minutes), with a new endpoint.
+- id: c-rds-multiaz-cluster
+  front: What is an RDS Multi-AZ DB cluster?
+  back: A writer and two readable standbys in three AZs with semi-synchronous replication, failover typically under 35 seconds, and writer and reader endpoints. MySQL and PostgreSQL.
+- id: c-rds-proxy
+  front: Which problems does RDS Proxy solve?
+  back: Too many connections (it pools and reuses them — ideal for Lambda), slow failovers (it holds client connections and reroutes them), and credential handling (Secrets Manager, optional IAM authentication).
+- id: c-rds-blue-green
+  front: What is an RDS Blue/Green Deployment?
+  back: A synchronized copy (green) of production (blue) that you upgrade or change and test, then switch over to — typically in under a minute, keeping the endpoints.
+- id: c-rds-replica-promote
+  front: What happens when you promote a read replica?
+  back: It becomes a standalone, writable DB instance and replication stops permanently. Used for regional DR or to split off a database.
+- id: c-aurora-storage
+  front: How is Aurora storage built?
+  back: A shared cluster volume with six copies across three AZs — writes need four copies, reads three — that heals itself and grows automatically up to 256 TiB.
+- id: c-aurora-serverless
+  front: What is Aurora Serverless v2?
+  back: Aurora capacity measured in ACUs that scales in fine steps within seconds and can pause at 0 ACUs when idle. For variable, unpredictable or intermittent workloads.
+- id: c-aurora-global
+  front: Aurora Global Database in numbers?
+  back: One primary and up to 10 secondary Regions, storage replication typically under one second, cross-Region switchover or failover in about a minute, and write forwarding from secondaries.
+- id: c-aurora-io-optimized
+  front: When is Aurora I/O-Optimized cheaper than Aurora Standard?
+  back: When I/O charges are more than about 25% of the cluster's Aurora spend. It has no per-request I/O charges but higher instance and storage prices.
+- id: c-db-savings-plans
+  front: What are Database Savings Plans?
+  back: A one-year, no-upfront commitment to an hourly spend for up to 35% off Aurora, RDS, DynamoDB, ElastiCache, DocumentDB, Neptune, Keyspaces, Timestream and DMS — across engines, sizes and Regions.
