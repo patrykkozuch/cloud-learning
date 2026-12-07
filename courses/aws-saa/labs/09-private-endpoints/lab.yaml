@@ -1,0 +1,34 @@
+title: Reach AWS services from a private-only VPC
+summary: Without internet or NAT, give an application S3, Secrets Manager and Session Manager through VPC endpoints, and lock the bucket to its endpoint.
+difficulty: intermediate
+mode: challenge
+minutes: 45
+domain: secure
+modules: [vpc]
+tags: [terraform, vpc, privatelink, vpc-endpoints, s3]
+objectives:
+  - Reach S3 from private subnets through a gateway endpoint with a restrictive endpoint policy
+  - Allow a bucket's objects to be used only through a specific endpoint without locking out administrators
+  - Deploy interface endpoints with private DNS and a least-privilege security group in every AZ
+open: [endpoints.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The VPC still has no path to the internet
+    run: python "$LAB_DIR/checks/check.py" private
+  - name: S3 is reachable through a gateway endpoint from both AZs
+    run: python "$LAB_DIR/checks/check.py" gateway
+  - name: The endpoint can only be used for the artifacts bucket
+    run: python "$LAB_DIR/checks/check.py" endpoint-policy
+  - name: The bucket's objects are usable only through the endpoint
+    run: python "$LAB_DIR/checks/check.py" bucket-policy
+  - name: Secrets Manager and Session Manager have interface endpoints in both AZs
+    run: python "$LAB_DIR/checks/check.py" interface
+  - name: The interface endpoints accept only HTTPS from the VPC
+    run: python "$LAB_DIR/checks/check.py" endpoint-sg
+hints:
+  - Gateway endpoints attach to route tables (`route_table_ids`); interface endpoints attach to subnets (`subnet_ids`) and security groups.
+  - An endpoint policy needs a principal. `principals { type = "*" identifiers = ["*"] }` in an `aws_iam_policy_document` means "whoever calls through this endpoint", still limited by their own IAM permissions.
+  - In the bucket policy, use `test = "StringNotEquals"` on `aws:SourceVpce` with the endpoint's `id`. Which actions and resources should the Deny cover so that you can still manage the bucket from your laptop?
+  - Session Manager needs three services; `for_each` over a set of service names keeps the four interface endpoints short.
