@@ -158,8 +158,15 @@ id: s3-macie
 prompt: >-
   A company must find every S3 object across 50 accounts that contains credit card numbers or
   passport numbers, with the LEAST custom development. Which service should it use?
-choices: [Amazon Macie, Amazon GuardDuty, AWS Config, Amazon Inspector]
-answer: A
+choices:
+  - text: Amazon Macie
+    correct: true
+  - text: Amazon GuardDuty
+    why: Detects threats such as unusual access to S3; it doesn't inspect what objects contain.
+  - text: AWS Config
+    why: Records bucket settings, not what objects contain.
+  - text: Amazon Inspector
+    why: Finds software vulnerabilities in compute resources, not data in S3.
 explanation: Macie uses machine learning and pattern matching to discover sensitive data in S3, organization-wide through a delegated administrator.
 ```
 

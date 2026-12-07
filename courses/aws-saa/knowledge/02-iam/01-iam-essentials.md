@@ -131,7 +131,9 @@ choices:
   - text: S3 and EC2 actions
     why: A boundary caps the maximum permissions; it does not add to them.
   - text: Nothing, because the policies conflict
+    why: The policies don't conflict; both allow S3.
   - text: Only EC2 actions
+    why: EC2 is outside the boundary.
 explanation: Permissions boundaries set the *maximum* permissions. The role can only do what both the boundary and its policies allow.
 ```
 

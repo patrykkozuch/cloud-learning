@@ -6,8 +6,11 @@
     - text: The request is denied
       correct: true
     - text: The request is allowed because the identity policy allows `s3:*`
+      why: The explicit deny in the bucket policy overrides the allow.
     - text: The request is allowed because the user and bucket are in the same account
+      why: Being in the same account doesn't bypass an explicit deny.
     - text: It depends on which policy was attached most recently
+      why: Policy evaluation doesn't depend on order or time; an explicit deny always wins.
   explanation: An explicit Deny in any applicable policy overrides every Allow.
 
 - id: iam-role-ec2
@@ -16,8 +19,11 @@
     - text: Attach an IAM role to the instance through an instance profile
       correct: true
     - text: Store an IAM user's access keys in the application's configuration file
+      why: Long-term keys on disk can leak and must be rotated by hand.
     - text: Pass access keys to the instance in user data
+      why: User data can be read from the instance and by anyone allowed to view the instance's attributes.
     - text: Use the root user's access keys
+      why: The root user has unlimited access and should have no access keys at all.
   explanation: The role's temporary credentials are delivered through the instance metadata service and rotated automatically.
 
 - id: iam-role-facts
@@ -45,18 +51,28 @@
 
 - id: iam-principal
   prompt: Which policy element names the identity a statement applies to in a resource-based policy?
-  choices: [Principal, Action, Resource, Condition]
-  answer: A
+  choices:
+    - text: Principal
+      correct: true
+    - text: Action
+      why: Lists the API actions the statement covers.
+    - text: Resource
+      why: Lists the resources the statement covers.
+    - text: Condition
+      why: Adds conditions for when the statement applies.
   explanation: Resource-based policies must say who they apply to, using `Principal`.
 
 - id: iam-scp
   prompt: A security team wants to cap the permissions available in every account of an AWS Organization, including for administrators. What should they use?
   choices:
-    - Service control policies (SCPs)
-    - IAM permissions boundaries on every role
-    - An IAM group for all administrators
-    - S3 bucket policies
-  answer: A
+    - text: Service control policies (SCPs)
+      correct: true
+    - text: IAM permissions boundaries on every role
+      why: Set one role or user at a time, and an administrator can remove them.
+    - text: An IAM group for all administrators
+      why: A group grants permissions; it doesn't cap them.
+    - text: S3 bucket policies
+      why: Control access to one bucket, not to everything in an account.
   explanation: SCPs limit the maximum permissions for accounts in an organization. They grant nothing by themselves.
 
 - id: iam-sts
@@ -150,8 +166,15 @@
     Developers may create Lambda functions, but must not be able to give a function more
     permissions than the platform team approved. Which permission should be scoped to approved
     execution role ARNs?
-  choices: ["iam:PassRole", "iam:CreateRole", "sts:AssumeRole", "lambda:InvokeFunction"]
-  answer: A
+  choices:
+    - text: iam:PassRole
+      correct: true
+    - text: iam:CreateRole
+      why: Controls creating roles, not which existing role a function receives.
+    - text: sts:AssumeRole
+      why: Lambda assumes the execution role itself; this permission doesn't control which role a developer attaches.
+    - text: lambda:InvokeFunction
+      why: Controls calling functions, not what they may do.
   explanation: Attaching a role to a function requires `iam:PassRole` on that role. Limiting it to approved role ARNs prevents privilege escalation.
 
 - id: iam-imdsv2
@@ -191,8 +214,15 @@
     Employees must use their on-premises Active Directory credentials to sign in to Amazon
     WorkSpaces and IAM Identity Center. The company does not want to store any directory
     information in AWS. Which service should it use?
-  choices: [AD Connector, AWS Managed Microsoft AD, Simple AD, Amazon Cognito identity pools]
-  answer: A
+  choices:
+    - text: AD Connector
+      correct: true
+    - text: AWS Managed Microsoft AD
+      why: Runs a full directory in AWS that stores directory data (it can trust the on-premises AD).
+    - text: Simple AD
+      why: A standalone directory in AWS that stores its own users.
+    - text: Amazon Cognito identity pools
+      why: Give app users AWS credentials; they don't pass Active Directory sign-ins through to WorkSpaces.
   explanation: AD Connector redirects directory requests to the on-premises AD without caching any directory data in AWS.
 
 - id: iam-cognito-pools
@@ -309,8 +339,15 @@
   prompt: >-
     The same set of permissions must be attached to 30 roles, changed centrally, and rolled back if
     a change breaks something. Which policy type fits best?
-  choices: [A customer managed policy, An inline policy on each role, An AWS managed policy, A resource-based policy]
-  answer: A
+  choices:
+    - text: A customer managed policy
+      correct: true
+    - text: An inline policy on each role
+      why: Thirty copies to change one by one, with no versions to roll back to.
+    - text: An AWS managed policy
+      why: AWS defines and updates it; you can't edit it.
+    - text: A resource-based policy
+      why: Attached to resources, not to roles.
   explanation: Customer managed policies are reusable and keep up to five versions, so you can roll back to an earlier default version.
 
 - id: iam-notaction-allow

@@ -47,8 +47,15 @@
   prompt: >-
     Several application accounts must launch resources into subnets of a VPC that a central
     networking account owns. Which service makes this possible?
-  choices: [AWS Resource Access Manager (AWS RAM), VPC peering, AWS Control Tower, AWS Service Catalog]
-  answer: A
+  choices:
+    - text: AWS Resource Access Manager (AWS RAM)
+      correct: true
+    - text: VPC peering
+      why: Connects two VPCs' networks; other accounts can't launch resources into a peered VPC's subnets.
+    - text: AWS Control Tower
+      why: Sets up and governs accounts; it doesn't share subnets.
+    - text: AWS Service Catalog
+      why: Offers approved products to deploy; it doesn't share subnets.
   explanation: RAM shares subnets (VPC sharing). Participants launch resources into the shared subnets while the owner keeps control of the VPC.
 
 - id: org-consolidated-billing
@@ -149,8 +156,15 @@
     Developers deploy with AWS CloudFormation. The platform team wants templates that would create
     unencrypted RDS instances to be rejected before any resource is created. Which Control Tower
     control behaviour fits?
-  choices: [Proactive, Detective, Preventive SCP on rds:CreateDBInstance, Elective detective]
-  answer: A
+  choices:
+    - text: Proactive
+      correct: true
+    - text: Detective
+      why: Finds noncompliant resources after they exist.
+    - text: Preventive SCP on rds:CreateDBInstance
+      why: Blocks the API call during deployment, after the stack has started creating resources, instead of rejecting the template first.
+    - text: Elective detective
+      why: Elective describes how strongly a control is recommended; detective controls still report after the fact.
   explanation: Proactive controls use CloudFormation hooks to check resource properties before provisioning.
 
 - id: org-trail
@@ -227,8 +241,15 @@
   prompt: >-
     Finance needs every team to use the same capitalisation and allowed values for the
     `cost-center` tag across 30 accounts. Which feature standardises this?
-  choices: [Tag policies in AWS Organizations, AWS Config aggregators, IAM permissions boundaries, Cost Explorer cost categories]
-  answer: A
+  choices:
+    - text: Tag policies in AWS Organizations
+      correct: true
+    - text: AWS Config aggregators
+      why: Collect configuration and compliance data; they don't define tag rules.
+    - text: IAM permissions boundaries
+      why: Cap a role's permissions; they don't standardize tag values.
+    - text: Cost Explorer cost categories
+      why: Group costs after the fact; they don't standardize the tags on resources.
   explanation: Tag policies define allowed tag keys, capitalisation and values, and can enforce them for specified resource types.
 
 - id: org-declarative

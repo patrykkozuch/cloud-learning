@@ -14,8 +14,15 @@
 - id: vpc-reserved-ips
   domain: performant
   prompt: A team creates the subnet 10.0.4.0/28. How many IP addresses can it assign to instances and other resources?
-  choices: ["11", "16", "14", "12"]
-  answer: A
+  choices:
+    - text: "11"
+      correct: true
+    - text: "16"
+      why: The total size of a /28; AWS reserves five of those addresses.
+    - text: "14"
+      why: Subtracts only the network and broadcast addresses; AWS reserves five in every subnet.
+    - text: "12"
+      why: AWS reserves five addresses per subnet, not four.
   explanation: A /28 has 16 addresses, and AWS reserves 5 in every subnet (the first four and the last).
 
 - id: vpc-nat-ha

@@ -4,8 +4,11 @@
     - text: S3 adds a delete marker; earlier versions remain and can be restored
       correct: true
     - text: The object and all of its versions are permanently deleted
+      why: Only a delete that names a version ID removes a version permanently.
     - text: The request fails because versioned objects cannot be deleted
+      why: Deletes succeed; versioning keeps the earlier versions.
     - text: The latest version is moved to S3 Glacier Flexible Retrieval
+      why: Only lifecycle rules change storage classes.
   explanation: Deleting without a version ID only adds a delete marker. Deleting a specific version ID removes that version permanently.
 
 - id: s3-rare-access
@@ -17,6 +20,7 @@
     - text: S3 Glacier Instant Retrieval
       correct: true
     - text: S3 Standard
+      why: Meets the requirements, but costs far more to store data that is read a few times a year.
     - text: S3 One Zone-IA
       why: Data in a single AZ does not survive the loss of that AZ.
     - text: S3 Glacier Deep Archive
@@ -50,30 +54,43 @@
 - id: s3-kms
   domain: secure
   prompt: Which S3 encryption option lets you control the key with a key policy and audit each use of the key in AWS CloudTrail?
-  choices: [SSE-KMS, SSE-S3, SSE-C, Client-side encryption with a key stored in the application]
-  answer: A
+  choices:
+    - text: SSE-KMS
+      correct: true
+    - text: SSE-S3
+      why: S3 manages the keys, so there is no key policy to control and no per-use record in CloudTrail.
+    - text: SSE-C
+      why: You send the key with each request and AWS doesn't keep it, so there is no key policy or CloudTrail record of its use.
+    - text: Client-side encryption with a key stored in the application
+      why: S3 never sees the key, so there is no key policy or audit of its use, and a key in the application can leak.
   explanation: SSE-KMS uses AWS KMS keys, which have key policies and log their use to CloudTrail.
 
 - id: s3-cloudfront-oac
   domain: performant
   prompt: Static website files in S3 must be served worldwide with low latency, and the bucket must stay private. What should you do?
   choices:
-    - Put Amazon CloudFront in front of the bucket and use origin access control (OAC)
-    - Make the bucket public and enable S3 Transfer Acceleration
-    - Copy the bucket to every Region with Cross-Region Replication
-    - Serve the files through S3 event notifications
-  answer: A
+    - text: Put Amazon CloudFront in front of the bucket and use origin access control (OAC)
+      correct: true
+    - text: Make the bucket public and enable S3 Transfer Acceleration
+      why: The bucket must stay private, and Transfer Acceleration doesn't cache content near users.
+    - text: Copy the bucket to every Region with Cross-Region Replication
+      why: Many copies to pay for and keep in sync, and the buckets would still need to be public.
+    - text: Serve the files through S3 event notifications
+      why: Event notifications report changes to the bucket; they don't serve files.
   explanation: CloudFront caches content at edge locations; OAC lets only CloudFront read from the private bucket.
 
 - id: s3-object-lock
   domain: secure
   prompt: Compliance rules require that backups cannot be deleted or overwritten by anyone for 7 years. Which feature enforces this?
   choices:
-    - S3 Object Lock in compliance mode
-    - Versioning with MFA Delete
-    - A bucket policy that denies `s3:DeleteObject`
-    - Lifecycle rules
-  answer: A
+    - text: S3 Object Lock in compliance mode
+      correct: true
+    - text: Versioning with MFA Delete
+      why: Makes deletes harder, but the root user with an MFA device can still delete versions.
+    - text: A bucket policy that denies `s3:DeleteObject`
+      why: An administrator can change or remove the policy.
+    - text: Lifecycle rules
+      why: Expire or move objects; they don't prevent deletes.
   explanation: Object Lock stores objects as WORM. In compliance mode no user, including root, can delete them before the retention period ends.
 
 - id: s3-lifecycle-name
@@ -169,8 +186,15 @@
   prompt: >-
     A regulator requires proof that 99.99% of trade records written to S3 reach a second Region
     within 15 minutes. Which feature provides this with an SLA and monitoring?
-  choices: [S3 Replication Time Control, S3 Transfer Acceleration, S3 Batch Operations, S3 Multi-Region Access Points]
-  answer: A
+  choices:
+    - text: S3 Replication Time Control
+      correct: true
+    - text: S3 Transfer Acceleration
+      why: Speeds up transfers between clients and S3 over long distances; it doesn't replicate.
+    - text: S3 Batch Operations
+      why: Runs one-off jobs on many objects, with no time guarantee for ongoing replication.
+    - text: S3 Multi-Region Access Points
+      why: Route requests to buckets in several Regions; the replication between them has no time guarantee unless RTC is on.
   explanation: RTC is backed by an SLA to replicate 99.99% of objects within 15 minutes, and publishes replication metrics and events.
 
 - id: s3-presigned-upload
@@ -279,8 +303,15 @@
   prompt: >-
     A research institute shares a 200 TB public dataset in S3 with universities worldwide and does
     not want to pay for their downloads. Which feature helps?
-  choices: [Requester Pays, S3 Transfer Acceleration, S3 Intelligent-Tiering, Cross-Region Replication]
-  answer: A
+  choices:
+    - text: Requester Pays
+      correct: true
+    - text: S3 Transfer Acceleration
+      why: Faster transfers, for an extra charge to the bucket owner.
+    - text: S3 Intelligent-Tiering
+      why: Lowers storage costs, not download charges.
+    - text: Cross-Region Replication
+      why: Adds copies and replication charges; the owner still pays for downloads.
   explanation: With Requester Pays, the requester's account pays for requests and data transfer out; the owner pays for storage.
 
 - id: s3-abort-mpu
@@ -305,8 +336,15 @@
     A media company cannot predict which of its millions of video files (each larger than 1 GB)
     will be watched again; some become popular years later. It wants to minimise storage cost
     without retrieval fees or operational work. Which storage class fits BEST?
-  choices: [S3 Intelligent-Tiering, S3 Standard-IA, S3 Glacier Deep Archive, S3 One Zone-IA]
-  answer: A
+  choices:
+    - text: S3 Intelligent-Tiering
+      correct: true
+    - text: S3 Standard-IA
+      why: Retrieval fees for every access, so files that become popular cost more than in Standard.
+    - text: S3 Glacier Deep Archive
+      why: Retrieval takes hours and costs extra.
+    - text: S3 One Zone-IA
+      why: Retrieval fees, and the data doesn't survive the loss of its AZ.
   explanation: Intelligent-Tiering moves each object to the right tier automatically, with no retrieval fees, for a small monitoring charge per object.
 
 - id: s3-deep-archive
@@ -314,8 +352,15 @@
   prompt: >-
     A bank must keep statements for 10 years for regulators. They are almost never read, and a
     retrieval within 48 hours is acceptable. Which storage class is the MOST cost-effective?
-  choices: [S3 Glacier Deep Archive, S3 Glacier Instant Retrieval, S3 Standard-IA, S3 Intelligent-Tiering]
-  answer: A
+  choices:
+    - text: S3 Glacier Deep Archive
+      correct: true
+    - text: S3 Glacier Instant Retrieval
+      why: Millisecond access the bank doesn't need, at a higher storage price.
+    - text: S3 Standard-IA
+      why: Far more expensive for data that is almost never read.
+    - text: S3 Intelligent-Tiering
+      why: Adds a monitoring charge per object and reaches archive prices only through optional archive tiers; for data known to be cold, Deep Archive is cheaper.
   explanation: Deep Archive is the lowest-cost class, with standard retrieval within 12 hours and bulk within 48 hours.
 
 - id: s3-strong-consistency

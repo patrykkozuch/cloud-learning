@@ -43,8 +43,15 @@
 
 - id: fnd-pillar-reliability
   prompt: Which Well-Architected pillar focuses on a workload's ability to recover from failures and to meet demand?
-  choices: [Reliability, Performance efficiency, Operational excellence, Sustainability]
-  answer: A
+  choices:
+    - text: Reliability
+      correct: true
+    - text: Performance efficiency
+      why: Choosing and sizing resources well, not recovering from failures.
+    - text: Operational excellence
+      why: Running, observing and improving operations; recovering from failures and meeting demand belong to reliability.
+    - text: Sustainability
+      why: Minimizing the workload's environmental impact.
   explanation: Reliability covers fault tolerance, recovery and scaling to demand. Performance efficiency is about choosing and sizing resources well.
 
 - id: fnd-region-choice
@@ -118,8 +125,15 @@
 - id: fnd-wavelength
   domain: performant
   prompt: An augmented-reality game must respond to players' 5G phones with the lowest possible latency. Where should the game servers run?
-  choices: [AWS Wavelength Zones, AWS Outposts in a data centre, CloudFront edge locations, A second AWS Region]
-  answer: A
+  choices:
+    - text: AWS Wavelength Zones
+      correct: true
+    - text: AWS Outposts in a data centre
+      why: Outposts bring AWS into your own data center, not into the 5G network the players use.
+    - text: CloudFront edge locations
+      why: Edge locations cache content and run lightweight functions; they don't host game servers.
+    - text: A second AWS Region
+      why: Still far from the players' mobile network.
   explanation: Wavelength Zones embed AWS compute in telecom providers' 5G networks, so traffic from mobile devices does not leave the carrier network.
 
 - id: fnd-ebs-az
@@ -154,8 +168,15 @@
 - id: fnd-artifact
   domain: secure
   prompt: An auditor asks for evidence that AWS data centres meet ISO 27001 and SOC 2 controls. Where can the company download these reports?
-  choices: [AWS Artifact, AWS Config, AWS Trusted Advisor, AWS Security Hub]
-  answer: A
+  choices:
+    - text: AWS Artifact
+      correct: true
+    - text: AWS Config
+      why: Records your own resources' configurations, not AWS's audit reports.
+    - text: AWS Trusted Advisor
+      why: Recommends improvements to your account; it holds no compliance reports.
+    - text: AWS Security Hub
+      why: Checks your own resources against security standards; it doesn't hold AWS's audit reports.
   explanation: AWS Artifact provides on-demand access to AWS's compliance reports and lets you accept agreements such as a HIPAA BAA.
 
 - id: fnd-shared-ec2
