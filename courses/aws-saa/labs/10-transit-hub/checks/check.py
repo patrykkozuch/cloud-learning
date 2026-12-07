@@ -42,9 +42,9 @@ def attachments(hub_id):
     by_vpc = {v: k for k, v in ids.items()}
     found = {}
     for att in ec2.describe_transit_gateway_vpc_attachments()["TransitGatewayVpcAttachments"]:
-        if att["TransitGatewayId"] == hub_id and att.get("State") not in ("deleting", "deleted", "failed"):
-            if att["VpcId"] in by_vpc:
-                found[by_vpc[att["VpcId"]]] = att
+        live = att.get("State") not in ("deleting", "deleted", "failed")
+        if att["TransitGatewayId"] == hub_id and live and att["VpcId"] in by_vpc:
+            found[by_vpc[att["VpcId"]]] = att
     missing = set(VPCS) - set(found)
     expect(not missing, f"VPC(s) {', '.join(sorted(missing))} are not attached to saa-hub.")
     return found
