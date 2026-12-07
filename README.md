@@ -2,8 +2,10 @@
 
 A self-hosted study app for cloud certifications and infrastructure as code. It comes with a
 full **Terraform** course (14 modules and 18 labs, from your first resource to tested modules,
-pipelines and a capstone, covering the Terraform Associate 004 objectives) and a starter
-course for **AWS Certified Solutions Architect – Associate**. Courses are plain folders, so
+pipelines and a capstone, covering the Terraform Associate 004 objectives) and a full course
+for **AWS Certified Solutions Architect – Associate** (SAA-C03: 21 modules and 27 labs across
+all four exam domains, from IAM and VPC design to resilience, cost optimization and a capstone
+architecture review, with a domain-weighted practice exam). Courses are plain folders, so
 adding one for another exam or tool means adding files, not code.
 
 It also includes a full course for **AWS Certified Machine Learning Engineer – Associate**
