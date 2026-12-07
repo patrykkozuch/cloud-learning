@@ -1,0 +1,33 @@
+- id: c-blk-gp3
+  front: What does a gp3 volume include, and what can you add?
+  back: 3,000 IOPS and 125 MiB/s at any size. You can provision up to 80,000 IOPS and 2,000 MiB/s independently of capacity, on volumes up to 64 TiB.
+- id: c-blk-io2
+  front: When do you choose io2 Block Express?
+  back: For critical, latency-sensitive databases — up to 256,000 IOPS, 4,000 MiB/s and 64 TiB per volume, sub-millisecond latency, 99.999% durability, and Multi-Attach.
+- id: c-blk-hdd
+  front: st1 or sc1?
+  back: st1 (Throughput Optimized HDD, up to 500 MiB/s) for frequently accessed sequential data such as logs and big data. sc1 (Cold HDD, up to 250 MiB/s) for rarely accessed data at the lowest price. Neither can be a boot volume.
+- id: c-blk-instance-store
+  front: When is instance store data lost?
+  back: When the instance stops, hibernates or terminates, or the underlying disk fails. It survives a reboot.
+- id: c-blk-fsr
+  front: What does Fast Snapshot Restore do?
+  back: Volumes created from the snapshot are fully initialized at once, without the first-read latency of lazy loading. It is enabled per snapshot and per AZ, and billed per hour.
+- id: c-blk-snapshot-archive
+  front: EBS Snapshots Archive — trade-offs?
+  back: Up to 75% lower storage cost for snapshots kept 90 days or more; restoring takes 24 to 72 hours; archived snapshots are stored as full copies.
+- id: c-blk-dlm
+  front: What does Amazon Data Lifecycle Manager automate?
+  back: Creating, retaining and deleting EBS snapshots and EBS-backed AMIs on schedules, targeted by tags, including copies to other Regions and accounts.
+- id: c-fs-efs-mount-target
+  front: How do clients reach an EFS file system?
+  back: Through a mount target in their AZ — a network interface in a subnet whose security group must allow NFS (TCP 2049) from the clients. Create one per AZ.
+- id: c-fs-efs-classes
+  front: EFS storage classes and lifecycle?
+  back: Standard, Infrequent Access and Archive. Lifecycle policies move files to IA and Archive after days without access, and back to Standard on access. Archive requires Elastic throughput; reads from IA and Archive cost extra.
+- id: c-fs-efs-encryption
+  front: How is EFS encrypted?
+  back: At rest with KMS, chosen at creation (an existing file system cannot be encrypted later). In transit with TLS through the EFS mount helper, enforced by a file system policy that denies aws:SecureTransport false.
+- id: c-fs-lustre-deploy
+  front: FSx for Lustre — scratch or persistent?
+  back: Scratch for temporary, short-lived processing at the lowest cost (no replication). Persistent for long-running workloads, with data replicated within the AZ.

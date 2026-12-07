@@ -1,0 +1,416 @@
+- id: blk-gp3-iops
+  domain: cost
+  prompt: >-
+    A database runs on a 500 GiB gp2 volume that delivers 1,500 IOPS. It now needs a steady
+    12,000 IOPS, but its data will stay under 500 GiB. What is the MOST cost-effective change?
+  choices:
+    - text: Change the volume to gp3 and provision 12,000 IOPS
+      correct: true
+    - text: Grow the gp2 volume to 4,000 GiB so that it gets 12,000 IOPS
+      why: gp2 ties IOPS to size (3 IOPS per GiB), so you would pay for 3,500 GiB you do not need.
+    - text: Change the volume to io2 Block Express with 12,000 IOPS
+      why: It works, but provisioned IOPS on io2 cost far more than on gp3.
+    - text: Change the volume to st1
+      why: HDD volumes cannot deliver that many random IOPS.
+  explanation: gp3 lets you provision IOPS independently of size, up to 80,000 IOPS, at a lower price per GiB than gp2.
+
+- id: blk-ebs-az
+  domain: resilient
+  prompt: >-
+    An EBS volume in us-east-1a holds data that a new instance in us-east-1b must use. What is the
+    correct way to make the data available to it?
+  choices:
+    - text: Create a snapshot of the volume and create a new volume from it in us-east-1b
+      correct: true
+    - text: Detach the volume and attach it to the instance in us-east-1b
+      why: An EBS volume can attach only to instances in its own AZ.
+    - text: Enable Multi-Attach on the volume
+      why: Multi-Attach also works only within one AZ.
+    - text: Change the volume's AZ with Elastic Volumes
+      why: Elastic Volumes change size, type and performance, not the AZ.
+  explanation: EBS volumes are bound to one AZ; snapshots are regional and can restore a volume into any AZ.
+
+- id: blk-io2-database
+  prompt: >-
+    A mission-critical Oracle database needs 150,000 IOPS with consistent sub-millisecond latency
+    and the highest durability EBS offers. Which volume type should it use?
+  choices:
+    - text: io2 Block Express
+      correct: true
+    - text: gp3
+      why: gp3 tops out at 80,000 IOPS.
+    - text: io1
+      why: io1 tops out at 64,000 IOPS and has lower durability than io2.
+    - text: Several gp3 volumes striped in RAID 0
+      why: Striping adds IOPS, but losing any one volume loses the whole array, and gp3 is less durable than io2.
+  explanation: io2 Block Express provides up to 256,000 IOPS, sub-millisecond latency and 99.999% durability.
+
+- id: blk-hdd-boot
+  type: multi
+  prompt: Which TWO EBS volume types can NOT be used as boot volumes? (Choose TWO.)
+  choices:
+    - text: st1 (Throughput Optimized HDD)
+      correct: true
+    - text: sc1 (Cold HDD)
+      correct: true
+    - text: gp3 (General Purpose SSD)
+      why: gp3 is the usual boot volume type.
+    - text: io2 (Provisioned IOPS SSD)
+      why: io2 volumes can be boot volumes.
+    - text: gp2 (General Purpose SSD)
+      why: gp2 volumes can be boot volumes.
+  explanation: HDD-backed volumes are for large sequential workloads and cannot be boot volumes.
+
+- id: blk-st1-logs
+  domain: cost
+  prompt: >-
+    A log processing cluster reads and writes multi-terabyte files sequentially and needs high
+    throughput. Random I/O performance does not matter. Which EBS volume type is MOST
+    cost-effective?
+  choices:
+    - text: st1 (Throughput Optimized HDD)
+      correct: true
+    - text: io2 Block Express
+      why: Provisioned IOPS are expensive and unnecessary for sequential work.
+    - text: sc1 (Cold HDD)
+      why: Cheaper per GiB but with half the throughput — for data that is rarely accessed.
+    - text: gp3 with 1,000 MiB/s provisioned throughput
+      why: It would work, but SSD storage costs more per GiB for multi-terabyte sequential data.
+  explanation: st1 offers up to 500 MiB/s per volume at a low price for frequently accessed, throughput-heavy data.
+
+- id: blk-multi-attach
+  prompt: >-
+    A clustered application on three EC2 instances in the same AZ needs concurrent block-level
+    access to one shared volume and manages write ordering with a cluster-aware file system. What
+    should be used?
+  choices:
+    - text: An io2 volume with Multi-Attach enabled
+      correct: true
+    - text: A gp3 volume attached to all three instances
+      why: gp3 volumes do not support Multi-Attach.
+    - text: An Amazon EFS file system
+      why: EFS is shared file storage over NFS, not a shared block device.
+    - text: Instance store volumes on each instance
+      why: Instance store is local to each host and cannot be shared.
+  explanation: Multi-Attach (io1 and io2) attaches one volume to up to 16 Nitro instances in the same AZ.
+
+- id: blk-fsr
+  prompt: >-
+    During a disaster recovery test, databases restored from EBS snapshots ran slowly for hours
+    while data was first read. What should be used so restored volumes perform fully at once?
+  choices:
+    - text: Fast Snapshot Restore on the snapshots, in the AZs used for recovery
+      correct: true
+    - text: Copy the snapshots to another Region
+      why: Copies help with regional disasters, not first-read latency.
+    - text: Store the snapshots in the EBS Snapshots Archive tier
+      why: Archived snapshots take 24 to 72 hours to restore.
+    - text: Restore the snapshots to gp2 volumes instead of gp3
+      why: The slowdown comes from lazy loading from snapshot storage, not the volume type.
+  explanation: Volumes created from a snapshot load blocks lazily; Fast Snapshot Restore makes them fully initialized at creation.
+
+- id: blk-snapshot-archive
+  domain: cost
+  prompt: >-
+    Regulations require a company to keep a monthly EBS snapshot of each financial database for
+    seven years. The snapshots are almost never restored, and a restore may take a few days. What
+    is the MOST cost-effective approach?
+  choices:
+    - text: Move the monthly snapshots to the EBS Snapshots Archive tier
+      correct: true
+    - text: Keep the snapshots in the standard tier with Fast Snapshot Restore enabled
+      why: The standard tier costs more, and Fast Snapshot Restore adds an hourly charge.
+    - text: Copy each snapshot to a second Region
+      why: Doubles storage cost without lowering the price.
+    - text: Keep the databases' volumes detached instead of snapshotting them
+      why: Detached volumes are billed in full for their provisioned size.
+  explanation: Snapshot archive storage costs up to 75% less, with 24 to 72 hour restores and a 90-day minimum.
+
+- id: blk-recycle-bin
+  domain: resilient
+  prompt: >-
+    An operator accidentally deleted EBS snapshots that were needed for recovery. How can the
+    company make deleted snapshots recoverable for 30 days in future?
+  choices:
+    - text: Create a Recycle Bin retention rule for EBS snapshots with a 30-day retention period
+      correct: true
+    - text: Enable EBS encryption by default
+      why: Encryption does not prevent deletion.
+    - text: Copy every snapshot to Amazon S3 Glacier
+      why: You cannot copy EBS snapshots into your own S3 buckets or Glacier vaults.
+    - text: Turn on versioning for the EBS snapshot store
+      why: There is no such setting; versioning is an S3 bucket feature.
+  explanation: Recycle Bin keeps deleted snapshots and AMIs for the rule's retention period so they can be restored.
+
+- id: blk-encrypt-existing
+  domain: secure
+  prompt: >-
+    A security audit finds an unencrypted EBS volume attached to a production instance. The volume
+    must be encrypted with a customer managed KMS key. What should a solutions architect do?
+  choices:
+    - text: Snapshot the volume, copy the snapshot with encryption using the key, create a volume from the copy and replace the original
+      correct: true
+    - text: Turn on encryption in the volume's settings
+      why: An existing volume cannot be encrypted in place.
+    - text: Enable EBS encryption by default in the Region
+      why: Affects only new volumes, not existing ones.
+    - text: Use Elastic Volumes to change the volume to an encrypted type
+      why: Encryption is not a volume type, and Elastic Volumes cannot encrypt.
+  explanation: Encryption is set when a volume is created, so you encrypt through a snapshot copy and a new volume.
+
+- id: blk-elastic-volumes
+  prompt: >-
+    A production database on a gp3 volume needs more IOPS and storage during a sales event. The
+    team cannot afford downtime. What should they do?
+  choices:
+    - text: Modify the volume's size and IOPS with Elastic Volumes while it stays attached
+      correct: true
+    - text: Stop the instance, detach the volume, and restore a larger snapshot
+      why: Causes downtime that Elastic Volumes avoid.
+    - text: Add an instance store volume and move the database files to it
+      why: Instance store is ephemeral and wrong for database files.
+    - text: Create a second gp3 volume and enable Multi-Attach
+      why: gp3 does not support Multi-Attach, and a second volume adds no IOPS to the first.
+  explanation: Elastic Volumes change size, type, IOPS and throughput on a live volume; then extend the file system.
+
+- id: blk-instance-limit
+  prompt: >-
+    A team provisions a gp3 volume with 40,000 IOPS, but benchmarks on the instance never exceed
+    about 15,000 IOPS. What is the MOST likely cause?
+  choices:
+    - text: The instance type's maximum EBS IOPS and bandwidth are lower than the volume's
+      correct: true
+    - text: gp3 volumes cannot exceed 16,000 IOPS
+      why: gp3 supports up to 80,000 IOPS.
+    - text: The volume must be at least 13,334 GiB to reach 40,000 IOPS
+      why: gp2 scales IOPS with size; gp3 provisions IOPS separately, at up to 500 IOPS per GiB.
+    - text: The volume has not been encrypted
+      why: Encryption has no noticeable effect on performance.
+  explanation: Every instance type has EBS limits; choose an instance whose EBS bandwidth matches the volume.
+
+- id: blk-snapshot-cross-account
+  domain: resilient
+  prompt: >-
+    To protect backups from a compromise of the production account, a company wants copies of its
+    encrypted EBS snapshots in a separate backup account. The snapshots are encrypted with the
+    default AWS managed key (aws/ebs). What must the company do?
+  choices:
+    - text: Re-encrypt the snapshots with a customer managed KMS key, share that key and the snapshots with the backup account, and copy them there
+      correct: true
+    - text: Share the snapshots with the backup account directly
+      why: Snapshots encrypted with the AWS managed key cannot be shared with other accounts.
+    - text: Make the snapshots public, copy them, then make them private again
+      why: Encrypted snapshots cannot be made public, and public snapshots would leak data.
+    - text: Disable encryption on the snapshots before sharing them
+      why: Snapshot encryption cannot be removed.
+  explanation: >-
+    Cross-account sharing of encrypted snapshots needs a customer managed key that the other
+    account may use. AWS Backup can automate cross-account copies.
+
+- id: blk-gp2-migrate
+  domain: cost
+  prompt: >-
+    A company has hundreds of gp2 volumes. A solutions architect wants to cut EBS costs without
+    reducing performance or causing downtime. What should they do?
+  choices:
+    - text: Modify the volumes to gp3 with Elastic Volumes, provisioning IOPS and throughput where a volume needs more than the gp3 baseline
+      correct: true
+    - text: Snapshot the volumes and delete them
+      why: The volumes are in use.
+    - text: Change the volumes to sc1
+      why: Cold HDD volumes would cut performance drastically and cannot be boot volumes.
+    - text: Buy EC2 Reserved Instances for the attached instances
+      why: Reserved Instances discount instance hours, not EBS storage.
+  explanation: gp3 costs less per GiB than gp2 and includes 3,000 IOPS and 125 MiB/s; the change happens online.
+
+- id: blk-instance-store-persist
+  type: truefalse
+  exam: false
+  prompt: Data on an instance store volume survives when the instance is stopped and started again.
+  answer: false
+  explanation: Instance store data survives a reboot, but is lost when the instance stops, hibernates or terminates.
+
+- id: fs-efs-multi-az
+  domain: resilient
+  prompt: >-
+    Linux web servers in three AZs need a shared file system for user uploads. The data must
+    remain available if an AZ fails, and capacity must grow without planning. What should be used?
+  choices:
+    - text: An Amazon EFS Regional file system with mount targets in all three AZs
+      correct: true
+    - text: An Amazon EFS One Zone file system
+      why: One Zone keeps data in a single AZ.
+    - text: An EBS gp3 volume shared with Multi-Attach
+      why: gp3 does not support Multi-Attach, and Multi-Attach is limited to one AZ.
+    - text: An NFS server on an EC2 instance with a large EBS volume
+      why: A single instance in one AZ is a single point of failure and must be sized manually.
+  explanation: Regional EFS stores data across multiple AZs and scales automatically.
+
+- id: fs-fsx-windows
+  prompt: >-
+    A company is moving Windows file servers to AWS. Users access the shares over SMB with their
+    Active Directory accounts, and the shares rely on NTFS permissions and DFS Namespaces. Which
+    service should it use?
+  choices:
+    - text: Amazon FSx for Windows File Server
+      correct: true
+    - text: Amazon EFS
+      why: EFS is NFS for Linux and does not support SMB or Windows clients.
+    - text: Amazon FSx for Lustre
+      why: Lustre is a Linux file system for HPC.
+    - text: Amazon S3 with Mountpoint for Amazon S3
+      why: Mountpoint is a Linux client without SMB, Active Directory or NTFS permissions.
+  explanation: FSx for Windows File Server provides SMB shares joined to Active Directory, with NTFS ACLs and DFS.
+
+- id: fs-efs-ia-lifecycle
+  domain: cost
+  prompt: >-
+    An EFS file system stores project files. Most files are not read after their first month, but
+    must still be available through the same paths. How can storage costs be reduced with the
+    LEAST effort?
+  choices:
+    - text: Add lifecycle policies that move files to Infrequent Access and then Archive, and back to Standard on access
+      correct: true
+    - text: Write a nightly script that moves old files to an S3 bucket
+      why: Changes the paths the application uses and adds code to maintain.
+    - text: Switch the file system to Provisioned throughput
+      why: Throughput mode does not change storage cost.
+    - text: Recreate the file system with the Max I/O performance mode
+      why: Performance mode does not change storage cost.
+  explanation: EFS lifecycle management tiers cold files automatically while keeping them in the same namespace.
+
+- id: fs-efs-elastic
+  prompt: >-
+    An analytics application on EFS is idle most of the day but needs very high throughput for a
+    few short bursts at unpredictable times. Which throughput mode fits BEST?
+  choices:
+    - text: Elastic throughput
+      correct: true
+    - text: Provisioned throughput set to the peak
+      why: You would pay for peak throughput all day.
+    - text: Bursting throughput
+      why: Throughput scales with storage size and burst credits may run out.
+    - text: Max I/O performance mode
+      why: A performance mode, not a throughput mode; it raises latency.
+  explanation: Elastic throughput scales automatically and charges for the data transferred.
+
+- id: fs-efs-one-zone
+  domain: cost
+  prompt: >-
+    A development team needs a shared NFS file system for test data that can be re-created
+    easily. Their instances all run in one AZ. What is the MOST cost-effective choice?
+  choices:
+    - text: An EFS One Zone file system in that AZ
+      correct: true
+    - text: An EFS Regional file system
+      why: Multi-AZ redundancy costs more and is not needed here.
+    - text: FSx for NetApp ONTAP with Multi-AZ deployment
+      why: Far more capability, and cost, than the team needs.
+    - text: An io2 volume with Multi-Attach
+      why: Expensive block storage that needs a cluster-aware file system.
+  explanation: One Zone storage classes cost less than Regional ones for data that does not need multi-AZ resilience.
+
+- id: fs-lustre-scratch
+  domain: cost
+  prompt: >-
+    A media company renders animation frames in overnight batches on hundreds of Linux instances.
+    Source assets live in S3, and finished frames go back to S3. The file system is needed only
+    during each batch. What is the MOST cost-effective file system?
+  choices:
+    - text: FSx for Lustre scratch file systems linked to the S3 bucket, created per batch
+      correct: true
+    - text: FSx for Lustre persistent file systems kept running all the time
+      why: Persistent file systems cost more and are unnecessary for temporary data.
+    - text: FSx for Windows File Server Multi-AZ
+      why: SMB shares for Windows workloads, and Multi-AZ adds cost.
+    - text: EFS Regional with Provisioned throughput
+      why: Cannot load data from S3 automatically and is not designed for HPC throughput.
+  explanation: Scratch Lustre file systems are the cheapest option for short-lived, high-performance jobs on S3 data.
+
+- id: fs-ontap-multiprotocol
+  prompt: >-
+    A company runs an on-premises NetApp NAS that serves the same volumes to Linux over NFS and to
+    Windows over SMB, and some servers use iSCSI LUNs. It replicates data with SnapMirror. Which
+    AWS service allows a migration with the fewest changes?
+  choices:
+    - text: Amazon FSx for NetApp ONTAP
+      correct: true
+    - text: Amazon EFS
+      why: NFS only, with no SMB, iSCSI or SnapMirror.
+    - text: Amazon FSx for Windows File Server
+      why: SMB only, with no NFS, iSCSI or SnapMirror.
+    - text: Amazon FSx for OpenZFS
+      why: NFS only, with no SMB, iSCSI or SnapMirror.
+  explanation: FSx for NetApp ONTAP supports NFS, SMB and iSCSI on the same file system and replicates with SnapMirror.
+
+- id: fs-openzfs-migrate
+  prompt: >-
+    An on-premises Linux file server built on ZFS serves NFS to build servers. Developers use ZFS
+    snapshots and instant clones to create test environments, and need latency well below a
+    millisecond. Which managed service fits BEST?
+  choices:
+    - text: Amazon FSx for OpenZFS
+      correct: true
+    - text: Amazon EFS
+      why: Has no ZFS snapshots or clones, and its latency is higher.
+    - text: Amazon FSx for Lustre
+      why: A parallel file system for HPC, without ZFS features.
+    - text: Amazon S3 with Mountpoint for Amazon S3
+      why: Object storage without snapshots, clones or full file system semantics.
+  explanation: FSx for OpenZFS provides NFS access, ZFS snapshots and clones, and latency of a few hundred microseconds.
+
+- id: fs-efs-access-point
+  domain: secure
+  prompt: >-
+    Two containerized applications share one EFS file system. Each must see only its own
+    directory and write files as its own POSIX user, whatever user the container runs as. What
+    should be used?
+  choices:
+    - text: One EFS access point per application, each with a root directory and POSIX user, and IAM policies that let each application use only its access point
+      correct: true
+    - text: Separate security groups on the mount targets for each application
+      why: Security groups control network access, not directories or file identity.
+    - text: Linux file permissions set inside the containers
+      why: Containers could still run as other users and see the whole file system.
+    - text: Two One Zone file systems
+      why: Works, but duplicates infrastructure instead of using the built-in feature.
+  explanation: Access points enforce a root directory and POSIX identity; IAM and the file system policy restrict who may use each.
+
+- id: fs-efs-replication
+  domain: resilient
+  prompt: >-
+    A company needs its EFS data available in a second Region within minutes of a regional outage,
+    with minimal operational effort. What should it configure?
+  choices:
+    - text: EFS replication to a file system in the second Region
+      correct: true
+    - text: Daily AWS Backup jobs restored on demand in the second Region
+      why: Daily backups mean up to a day of data loss, and restores take time.
+    - text: An rsync job on an EC2 instance every few minutes
+      why: Custom code to run and monitor.
+    - text: A One Zone file system in each Region
+      why: Two separate file systems do not keep each other in sync.
+  explanation: EFS replication keeps a continuously updated read-only copy, with an RPO and RTO measured in minutes.
+
+- id: fs-efs-fit
+  type: multi
+  prompt: Which TWO workloads are a good fit for Amazon EFS? (Choose TWO.)
+  choices:
+    - text: Shared web content for a fleet of Linux web servers in several AZs
+      correct: true
+    - text: Persistent storage that ECS tasks on Fargate share across AZs
+      correct: true
+    - text: Home directories for Windows users over SMB
+      why: EFS does not support SMB or Windows clients.
+    - text: The boot volume of an EC2 instance
+      why: Instances boot from EBS or instance store.
+    - text: Static assets served to millions of anonymous internet users
+      why: S3 with CloudFront is the fit for public static content.
+  explanation: EFS is shared NFS storage for Linux compute — instances, containers and Lambda functions.
+
+- id: fs-efs-max-io
+  type: truefalse
+  exam: false
+  prompt: The Max I/O performance mode is the recommended default for most EFS file systems.
+  answer: false
+  explanation: General Purpose has the lowest latency and suits nearly every workload. Max I/O is legacy and not available with Elastic throughput.

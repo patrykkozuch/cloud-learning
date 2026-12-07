@@ -1,0 +1,41 @@
+title: Share files between web servers with Amazon EFS
+summary: Give web servers in two AZs one shared, encrypted uploads directory, reachable only from the app tier, tiered to cheaper storage and locked to TLS and an access point.
+difficulty: intermediate
+mode: faded
+minutes: 35
+domain: performant
+modules: [block-file]
+tags: [terraform, efs, storage, encryption]
+objectives:
+  - Create a regional, encrypted EFS file system with a mount target in each AZ
+  - Restrict NFS to the application tier with security group references
+  - Cut storage cost with lifecycle policies to Infrequent Access and Archive
+  - Enforce TLS and an application-specific entry point with an access point and a file system policy
+open: [storage.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The file system is encrypted at rest
+    run: python "$LAB_DIR/checks/check.py" encryption
+  - name: There is a mount target in each AZ
+    run: python "$LAB_DIR/checks/check.py" mount-targets
+    hint: '`for_each = aws_subnet.app` on the mount target, with `subnet_id = each.value.id`.'
+  - name: Only the app servers can reach NFS
+    run: python "$LAB_DIR/checks/check.py" nfs
+    hint: Replace `cidr_ipv4` with `referenced_security_group_id = aws_security_group.app.id`.
+  - name: Files move to cheaper storage classes and back
+    run: python "$LAB_DIR/checks/check.py" lifecycle
+    hint: 'Three `lifecycle_policy` blocks: `transition_to_ia = "AFTER_30_DAYS"`, `transition_to_archive = "AFTER_90_DAYS"`, `transition_to_primary_storage_class = "AFTER_1_ACCESS"`.'
+  - name: Throughput scales with the workload
+    run: python "$LAB_DIR/checks/check.py" throughput
+  - name: The application enters at /uploads as user 1001
+    run: python "$LAB_DIR/checks/check.py" access-point
+    hint: 'An `aws_efs_access_point` with a `posix_user` block and a `root_directory` block that contains `creation_info`.'
+  - name: TLS is required and clients come through the access point
+    run: python "$LAB_DIR/checks/check.py" policy
+    hint: 'Two statements in an `aws_iam_policy_document`: Deny `*` when `aws:SecureTransport` is `"false"` (test `Bool`), and Allow `elasticfilesystem:ClientMount` and `ClientWrite` when `elasticfilesystem:AccessPointArn` equals the access point''s ARN.'
+hints:
+  - Encryption at rest is chosen when a file system is created; changing it makes Terraform replace the file system.
+  - Principals in EFS file system policies are written as `principals { type = "AWS" identifiers = ["*"] }`; the conditions do the limiting.
+  - Without an Allow for `elasticfilesystem:ClientRootAccess`, root on the client is squashed to an unprivileged user — what you want here.

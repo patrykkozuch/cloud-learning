@@ -1,0 +1,7 @@
+title: Block and file storage
+description: EBS volume types, snapshots and encryption, instance store, and shared file systems — Amazon EFS and the four Amazon FSx file systems.
+domain: performant
+objectives:
+  - Choose an EBS volume type and size from IOPS, throughput, latency and cost requirements
+  - Protect and move block data with snapshots, encryption and Data Lifecycle Manager
+  - Choose between EFS, FSx for Windows File Server, FSx for Lustre, FSx for NetApp ONTAP and FSx for OpenZFS
