@@ -1,0 +1,24 @@
+- id: c-composite-alarms
+  front: What are composite alarms for?
+  back: Combining the states of other alarms with AND, OR and NOT, so on-call is paged only when a combination means real impact, and silencing actions during deployments with an action suppressor. The child alarms keep no actions and stay visible on dashboards.
+- id: c-log-destinations
+  front: Metric filter, subscription filter, Logs Insights or export task?
+  back: Metric filter — count or extract values from log lines into a metric to alarm on. Subscription filter — stream lines in near real time to Lambda, Kinesis, Firehose or another account. Logs Insights — interactive queries over past logs. Export task — occasional batch copy to S3.
+- id: c-xray-synthetics-rum
+  front: X-Ray, Synthetics or RUM?
+  back: X-Ray — trace each request through services to find where time and errors come from. Synthetics — scripted canaries test endpoints and user flows from outside on a schedule. RUM — measure what real users experience in the browser.
+- id: c-cloudtrail-events
+  front: Which CloudTrail events are recorded by default?
+  back: Management events — the last 90 days in event history, free. Data events (S3 object reads and writes, Lambda invocations, DynamoDB items) and Insights events must be turned on for a trail. Use an organization, multi-Region trail with log file validation for the full record.
+- id: c-config-rules
+  front: How does AWS Config keep resources compliant?
+  back: The recorder tracks every configuration change; managed or custom rules evaluate resources on change or on a schedule; conformance packs deploy sets of rules across the organization; remediation runs Systems Manager Automation runbooks; aggregators show all accounts and Regions in one place. It detects — it doesn't prevent.
+- id: c-trusted-advisor-health
+  front: Trusted Advisor or AWS Health?
+  back: Trusted Advisor — checks your accounts against best practices (cost, performance, security, fault tolerance, service limits, operational excellence). AWS Health — AWS events that affect your resources, such as scheduled maintenance and retirements, sent to EventBridge for automation.
+- id: c-session-manager
+  front: What does Systems Manager Session Manager replace?
+  back: Bastion hosts, SSH keys and open inbound ports. Access is granted with IAM, sessions go through the SSM Agent (with VPC endpoints in private subnets), and every session can be logged to S3 or CloudWatch Logs and audited in CloudTrail.
+- id: c-stacksets
+  front: When do you use CloudFormation StackSets?
+  back: To deploy the same template to many accounts and Regions — for example baseline IAM roles, Config rules or alarms — and, with service-managed permissions, automatically to every new account in an organizational unit.

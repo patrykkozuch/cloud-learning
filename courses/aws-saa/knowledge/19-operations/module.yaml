@@ -1,0 +1,8 @@
+title: Monitoring, governance and automation
+description: Watch workloads with CloudWatch metrics, logs, alarms and dashboards and trace requests with X-Ray; audit every API call with CloudTrail and every configuration change with AWS Config; and run fleets and infrastructure with Systems Manager, CloudFormation and EventBridge.
+domain: resilient
+objectives:
+  - Monitor workloads with CloudWatch metrics, logs, alarms and dashboards, and trace requests with X-Ray
+  - Audit API activity with CloudTrail and configuration compliance with AWS Config
+  - Pick the right tool among CloudWatch, CloudTrail, Config, Trusted Advisor and AWS Health
+  - Automate operations with Systems Manager, CloudFormation and EventBridge
