@@ -1,0 +1,104 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  A release gate for the churn model. When the training pipeline reports an evaluation, a Step
+  Functions state machine checks the metrics and either queues a deployment request or fails
+  with the named error QualityGateFailed.
+
+Resources:
+  GateRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: churn-quality-gate-sfn
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: queue-deployment-requests
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # TODO 2: least privilege. The state machine only sends messages to the deployment
+              # queue: allow sqs:SendMessage on !ImportValue ml-shared-DeploymentQueueArn.
+              - Effect: Allow
+                Action: "sqs:*"
+                Resource: "*"
+
+  QualityGate:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: churn-quality-gate
+      RoleArn: !GetAtt GateRole.Arn
+      DefinitionSubstitutions:
+        DeploymentQueueUrl: !ImportValue ml-shared-DeploymentQueueUrl
+      Definition:
+        Comment: Release a churn model only if it beats both thresholds
+        StartAt: CheckQuality
+        States:
+          # TODO 3: a model must also find at least 80% of churners. Release it only when
+          # $.metrics.auc >= 0.85 AND $.metrics.recall >= 0.80: wrap two conditions in an And list.
+          CheckQuality:
+            Type: Choice
+            Choices:
+              - Variable: $.metrics.auc
+                NumericGreaterThanEquals: 0.85
+                Next: RequestDeployment
+            Default: QualityGateFailed
+          RequestDeployment:
+            Type: Task
+            Resource: arn:aws:states:::sqs:sendMessage
+            Parameters:
+              QueueUrl: ${DeploymentQueueUrl}
+              MessageBody.$: $
+            # TODO 4: SendMessage can fail for a moment (throttling, a network blip). Add a Retry
+            # for States.TaskFailed (IntervalSeconds 2, MaxAttempts 3, BackoffRate 2), and a
+            # Catch for States.ALL that goes to a new Fail state DeploymentRequestFailed
+            # (Error: DeploymentRequestFailed), so a broken request ends with a clear error.
+            End: true
+          QualityGateFailed:
+            Type: Fail
+            Error: QualityGateFailed
+            Cause: AUC or recall is below the release threshold
+
+  EventsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: churn-quality-gate-events
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: start-quality-gate
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: !Ref QualityGate
+
+  ModelEvaluatedRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: churn-model-evaluated
+      EventPattern:
+        source: [ml.training]
+        detail-type: [Model evaluated]
+        # TODO 5a: other teams publish evaluations too. Only match events whose
+        # detail.model_package_group is churn.
+      Targets:
+        # TODO 5b: the state machine expects {"metrics": {...}, ...}, but the target receives the
+        # whole event, with the evaluation under "detail". Pass only that part: InputPath: $.detail
+        - Id: quality-gate
+          Arn: !Ref QualityGate
+          RoleArn: !GetAtt EventsRole.Arn
+
+Outputs:
+  QualityGateArn:
+    Value: !Ref QualityGate

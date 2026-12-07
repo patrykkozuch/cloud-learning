@@ -1,0 +1,110 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  A release gate for the churn model. When the training pipeline reports an evaluation, a Step
+  Functions state machine checks the metrics and either queues a deployment request or fails
+  with the named error QualityGateFailed.
+
+Resources:
+  GateRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: churn-quality-gate-sfn
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: queue-deployment-requests
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !ImportValue ml-shared-DeploymentQueueArn
+
+  QualityGate:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: churn-quality-gate
+      RoleArn: !GetAtt GateRole.Arn
+      DefinitionSubstitutions:
+        DeploymentQueueUrl: !ImportValue ml-shared-DeploymentQueueUrl
+      Definition:
+        Comment: Release a churn model only if it beats both thresholds
+        StartAt: CheckQuality
+        States:
+          CheckQuality:
+            Type: Choice
+            Choices:
+              - And:
+                  - Variable: $.metrics.auc
+                    NumericGreaterThanEquals: 0.85
+                  - Variable: $.metrics.recall
+                    NumericGreaterThanEquals: 0.80
+                Next: RequestDeployment
+            Default: QualityGateFailed
+          RequestDeployment:
+            Type: Task
+            Resource: arn:aws:states:::sqs:sendMessage
+            Parameters:
+              QueueUrl: ${DeploymentQueueUrl}
+              MessageBody.$: $
+            Retry:
+              - ErrorEquals: [States.TaskFailed]
+                IntervalSeconds: 2
+                MaxAttempts: 3
+                BackoffRate: 2
+            Catch:
+              - ErrorEquals: [States.ALL]
+                Next: DeploymentRequestFailed
+            End: true
+          DeploymentRequestFailed:
+            Type: Fail
+            Error: DeploymentRequestFailed
+            Cause: The deployment request could not be queued
+          QualityGateFailed:
+            Type: Fail
+            Error: QualityGateFailed
+            Cause: AUC or recall is below the release threshold
+
+  EventsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: churn-quality-gate-events
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: start-quality-gate
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: !Ref QualityGate
+
+  ModelEvaluatedRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: churn-model-evaluated
+      EventPattern:
+        source: [ml.training]
+        detail-type: [Model evaluated]
+        detail:
+          model_package_group: [churn]
+      Targets:
+        - Id: quality-gate
+          Arn: !Ref QualityGate
+          RoleArn: !GetAtt EventsRole.Arn
+          InputPath: $.detail
+
+Outputs:
+  QualityGateArn:
+    Value: !Ref QualityGate

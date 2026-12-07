@@ -1,0 +1,386 @@
+- id: pv-deploy-sequence
+  prompt: A script must deploy a trained model artifact to a new SageMaker AI real-time endpoint with boto3. Which sequence of calls is correct?
+  choices:
+    - text: create_model, then create_endpoint_config, then create_endpoint, then wait until the endpoint is InService
+      correct: true
+    - text: create_endpoint, then create_model, then create_endpoint_config
+      why: An endpoint needs an existing endpoint configuration, which needs an existing model.
+    - text: create_training_job, then invoke_endpoint
+    - text: create_endpoint_config with the S3 artifact path, then invoke_endpoint
+      why: The artifact and image belong to the model resource, not the endpoint configuration.
+  explanation: A model points to the image and artifact, an endpoint configuration says how to host one or more models, and an endpoint runs a configuration.
+
+- id: pv-update-endpoint
+  prompt: A live endpoint must switch to a new model version without downtime. What should the deployment script do?
+  choices:
+    - text: Create a new model and endpoint configuration, then call UpdateEndpoint with the new configuration
+      correct: true
+    - text: Edit the existing endpoint configuration in place
+      why: Endpoint configurations are immutable; you create a new one.
+    - text: Delete the endpoint and create it again with the new model
+      why: The endpoint would be unavailable until the new one is InService.
+    - text: Call UpdateEndpointWeightsAndCapacities
+      why: That changes weights and instance counts of existing variants, not the model.
+  explanation: UpdateEndpoint provisions the new configuration and shifts traffic to it (blue/green by default) while the endpoint keeps serving.
+
+- id: pv-endpoint-waiter
+  prompt: A CI job creates an endpoint and immediately sends test requests, which fail because the endpoint isn't ready. What is the most reliable fix?
+  choices:
+    - text: Wait with the endpoint_in_service waiter (or aws sagemaker wait endpoint-in-service) before testing
+      correct: true
+    - text: Sleep for 60 seconds before testing
+      why: Creation time varies with instance type and model size; a fixed sleep is either too short or wasteful.
+    - text: Retry the test requests in a tight loop
+    - text: Use a larger instance type
+  explanation: Waiters poll DescribeEndpoint until the status is InService and fail fast if it becomes Failed.
+
+- id: pv-image-digest
+  prompt: An audit found that two deployments of the "same" inference image behaved differently because the latest tag had been overwritten. How should the team reference images?
+  choices:
+    - text: Pin the image by digest (or immutable version tags) and enable tag immutability on the ECR repository
+      correct: true
+    - text: Keep using latest and redeploy more often
+    - text: Store the image in S3 instead of ECR
+      why: SageMaker AI pulls OCI images from a registry such as ECR, not from S3.
+    - text: Rebuild the image during every deployment
+      why: Rebuilds can pull different dependency versions.
+  explanation: A digest identifies exact image content; immutable tags prevent a tag from being moved to different content.
+
+- id: pv-cross-account-ecr
+  prompt: A SageMaker AI model in a production account uses an image from an ECR repository in a shared tooling account. Endpoint creation fails because the image can't be pulled. What fixes it?
+  choices:
+    - text: A repository policy in the tooling account that lets the production account's SageMaker execution role pull the image, plus ECR pull permissions on that role
+      correct: true
+    - text: Make the ECR repository public
+      why: That exposes the image to everyone.
+    - text: Copy the model artifact to the tooling account
+    - text: Enable network isolation on the model
+      why: Network isolation limits the container's network access; it doesn't grant image access.
+  explanation: Cross-account pulls need permission on both sides - the repository policy and the identity policy of the role that pulls.
+
+- id: pv-model-package-deploy
+  prompt: A model version was approved in SageMaker Model Registry. How can a deployment script create a SageMaker AI model from it without repeating the image URI and artifact path?
+  choices:
+    - text: Call create_model with a container that references the model package ARN (ModelPackageName)
+      correct: true
+    - text: Download the artifact and upload it to a new S3 path
+    - text: Use create_training_job with the package ARN
+    - text: Call invoke_endpoint with the package ARN
+  explanation: A model package already records the inference image, artifact and environment, so the model can point to it directly.
+
+- id: pv-private-registry
+  prompt: A company's security policy requires inference images to be pulled from its own private Docker registry inside a VPC rather than Amazon ECR. How can a real-time endpoint use them?
+  choices:
+    - text: Set the container's ImageConfig RepositoryAccessMode to Vpc, with the model in the VPC and credentials supplied through a Lambda function if the registry needs them
+      correct: true
+    - text: It can't; SageMaker AI only supports ECR
+      why: Real-time inference supports private registries reachable from your VPC.
+    - text: Upload the image tarball to S3 as the model artifact
+    - text: Use a public registry instead
+  explanation: For real-time inference, SageMaker AI can pull OCI images from a private registry through your VPC configuration.
+
+- id: pv-invocations-metric
+  prompt: Which predefined metric is the usual starting point for target tracking scaling of a SageMaker AI real-time endpoint variant?
+  choices:
+    - text: SageMakerVariantInvocationsPerInstance
+      correct: true
+    - text: The endpoint's Invocation4XXErrors
+      why: Client errors don't measure load.
+    - text: The S3 bucket size of the model artifacts
+    - text: ModelSetupTime
+  explanation: Target tracking keeps the average invocations per instance near the target by adding or removing instances.
+
+- id: pv-target-value
+  prompt: How should a team choose the target value for invocations-per-instance target tracking?
+  choices:
+    - text: Load-test one instance to find the highest rate that still meets the latency goal, then set the target below that with headroom for scale-out time
+      correct: true
+    - text: Use the maximum rate the instance handles before errors
+      why: At that point latency is already unacceptable and new instances arrive too late.
+    - text: Use 1 so that every request gets its own instance
+    - text: Copy the target value from another model
+  explanation: Inference Recommender or your own load tests show the sustainable rate; the gap covers the minutes a new instance needs to start.
+
+- id: pv-high-resolution-metric
+  prompt: An LLM endpoint gets bursty traffic and target tracking on invocations per instance reacts too slowly, so requests queue for minutes. Which change helps scale out faster?
+  choices:
+    - text: Track the high-resolution concurrent requests metric (per model or per inference component copy), which is emitted more often
+      correct: true
+    - text: Increase the scale-in cooldown
+      why: That slows scale-in, not scale-out.
+    - text: Switch to scheduled scaling only
+      why: Bursts aren't predictable by schedule.
+    - text: Lower the instance's maximum concurrency
+  explanation: Concurrency metrics reflect long-running LLM requests better than invocation counts, and their higher resolution shortens the time to scale.
+
+- id: pv-scheduled-scaling
+  prompt: A forecasting endpoint gets heavy traffic every weekday from 08:00 to 10:00, and instances take several minutes to become ready. How can the team avoid slow responses at 08:00?
+  choices:
+    - text: Add scheduled scaling actions that raise the minimum capacity before 08:00 and lower it afterwards, keeping target tracking for the rest
+      correct: true
+    - text: Rely on target tracking alone
+      why: It reacts after traffic arrives, and new instances need minutes to start.
+    - text: Use serverless inference with no provisioned concurrency
+    - text: Increase the scale-out cooldown
+  explanation: Scheduled actions handle known peaks ahead of time; target tracking handles the unexpected.
+
+- id: pv-scale-in-cooldown
+  prompt: An endpoint scales in and then immediately back out every few minutes, causing latency spikes. Which setting should the team adjust first?
+  choices:
+    - text: A longer scale-in cooldown in the target tracking policy
+      correct: true
+    - text: A shorter scale-out cooldown
+    - text: A larger model artifact
+    - text: Disabling CloudWatch metrics
+  explanation: The scale-in cooldown makes the policy wait before removing more capacity, which dampens flapping.
+
+- id: pv-instance-pools
+  prompt: Deployments of a GPU endpoint fail with insufficient capacity errors for ml.g6e instances, but the model also runs acceptably on two other GPU instance types. What should the team configure?
+  choices:
+    - text: Instance pools on the production variant, listing the instance types in priority order so SageMaker AI falls back when one is unavailable
+      correct: true
+    - text: Spot instances for the endpoint
+      why: Real-time endpoints don't run on Spot capacity.
+    - text: A larger VPC subnet
+    - text: Serverless inference
+      why: Serverless inference has no GPUs.
+  explanation: Capacity-aware instance pools (2026) let a variant use up to five instance types in priority order, removing fallback instances first when scaling in.
+
+- id: pv-training-plan-capacity
+  prompt: A product launch needs eight ml.p5.48xlarge instances behind an endpoint for two weeks, and the team can't risk GPU capacity being unavailable. What should it do?
+  choices:
+    - text: Reserve the capacity with a SageMaker AI training plan for inference and reference the reservation in the endpoint configuration
+      correct: true
+    - text: Create the endpoint on launch day and hope capacity is available
+    - text: Buy a Compute Savings Plan
+      why: Savings Plans lower the price but don't reserve capacity.
+    - text: Use auto scaling with a high maximum
+      why: Auto scaling can only add instances that are available.
+  explanation: Training plans can reserve GPU capacity for endpoints; the endpoint configuration's capacity reservation settings point to the reservation.
+
+- id: pv-bedrock-throttling
+  prompt: A Bedrock application gets ThrottlingException errors as its user base grows. Which TWO actions address this directly?
+  type: multi
+  choices:
+    - text: Request higher tokens-per-minute and requests-per-minute quotas for the model through Service Quotas, and use a cross-Region inference profile
+      correct: true
+    - text: Retry with exponential backoff and jitter in the client
+      correct: true
+    - text: Increase maxTokens on every request
+      why: More output tokens consume quota faster.
+    - text: Move the knowledge base to a different vector store
+    - text: Switch to the Flex tier for customer-facing requests
+      why: Flex is lower priority, so it can be slower, and it shares the same on-demand quota.
+  explanation: Quotas and cross-Region capacity raise the ceiling; backoff smooths bursts so that retries don't add to the overload.
+
+- id: pv-cfn-blue-green
+  prompt: A CloudFormation stack defines a SageMaker AI model, endpoint configuration and endpoint. A new release changes the model artifact path. How can the update shift traffic gradually and roll back on alarms?
+  choices:
+    - text: Set a DeploymentConfig on the AWS::SageMaker::Endpoint resource with a canary or linear blue/green policy and CloudWatch alarms for automatic rollback
+      correct: true
+    - text: Delete the stack and create it again
+    - text: Use a stack policy
+      why: Stack policies prevent updates to resources; they don't control traffic shifting.
+    - text: Change the endpoint configuration resource in place
+      why: Endpoint configurations can't be changed in place; CloudFormation replaces them.
+  explanation: The endpoint resource accepts the same deployment guardrails as UpdateEndpoint - blue/green with all-at-once, canary or linear traffic shifting and alarm-based rollback.
+
+- id: pv-cdk
+  prompt: An ML platform team wants to define endpoints, roles and alarms in Python, reuse its own higher-level building blocks across projects, and deploy through CloudFormation. Which tool fits?
+  choices:
+    - text: The AWS Cloud Development Kit (AWS CDK)
+      correct: true
+    - text: The SageMaker AI console
+    - text: AWS Config
+      why: Config records and evaluates resource configuration; it doesn't define infrastructure.
+    - text: AWS Systems Manager Run Command
+  explanation: The CDK lets you write infrastructure as code in general-purpose languages with reusable constructs and synthesizes CloudFormation templates.
+
+- id: pv-stacksets
+  prompt: The same baseline for ML teams (KMS key, artifact bucket, SageMaker execution role) must be deployed to 40 accounts in AWS Organizations, including accounts created later. What is the simplest approach?
+  choices:
+    - text: A CloudFormation StackSet with service-managed permissions and automatic deployment to the target organizational units
+      correct: true
+    - text: Run the same template manually in each account
+    - text: Share the resources from one account with AWS RAM
+      why: RAM shares some resource types, but not roles and buckets for each account.
+    - text: Use one stack with 40 copies of each resource
+  explanation: StackSets deploy one template across accounts and Regions, and service-managed StackSets deploy automatically to new accounts in the target OUs.
+
+- id: pv-service-catalog
+  prompt: Data scientists should provision approved ML project environments (pipelines, repositories, roles) on their own, without broad IAM permissions to create those resources. Which service fits?
+  choices:
+    - text: AWS Service Catalog with products and launch constraints
+      correct: true
+    - text: AWS Trusted Advisor
+    - text: Granting the data scientists AdministratorAccess
+      why: That breaks least privilege.
+    - text: Amazon EventBridge
+  explanation: Service Catalog publishes governed templates; a launch constraint provisions them with a role the user doesn't need to hold.
+
+- id: pv-cfn-exports
+  prompt: A shared CloudFormation stack creates the artifact bucket and KMS key that several pipeline stacks use. How should the pipeline stacks reference them?
+  choices:
+    - text: Export the values as stack outputs and read them with Fn::ImportValue
+      correct: true
+    - text: Hard-code the bucket name in each template
+      why: Hard-coded names break when the shared stack changes and hide the dependency.
+    - text: Create the bucket again in every pipeline stack
+    - text: Use a nested stack in each pipeline stack
+      why: Nested stacks would create separate copies of the resources.
+  explanation: Exports make cross-stack dependencies explicit, and CloudFormation prevents deleting an export that another stack still imports.
+
+- id: pv-change-sets
+  prompt: Before updating a production stack that hosts an endpoint, the team wants to see exactly which resources will be modified or replaced. What should it use?
+  choices:
+    - text: A CloudFormation change set
+      correct: true
+    - text: Drift detection
+      why: Drift detection compares resources with the current template, not with a proposed one.
+    - text: AWS CloudTrail
+    - text: The validate-template command
+      why: That checks syntax only.
+  explanation: A change set lists the actions, including replacements, that an update would perform, and is executed only after review.
+
+- id: pv-s3-gateway-endpoint
+  prompt: A training job configured with private subnets that have no NAT gateway fails because it can't read the training data from Amazon S3. What is the most cost-effective fix?
+  choices:
+    - text: Add an S3 gateway VPC endpoint to the subnets' route tables
+      correct: true
+    - text: Add a NAT gateway
+      why: That works, but costs more and sends traffic towards the internet path.
+    - text: Make the bucket public
+    - text: Disable the VPC configuration
+      why: That removes the network controls the company wanted.
+  explanation: A gateway endpoint gives private subnets a route to S3 at no extra charge, and its endpoint policy can restrict which buckets are reachable.
+
+- id: pv-runtime-interface-endpoint
+  prompt: An application in private subnets without internet access must call a SageMaker AI real-time endpoint. What should be created?
+  choices:
+    - text: An interface VPC endpoint for the SageMaker Runtime service (com.amazonaws.region.sagemaker.runtime) with private DNS
+      correct: true
+    - text: An S3 gateway endpoint
+    - text: An interface endpoint for the SageMaker API only
+      why: The API endpoint serves control-plane calls such as CreateEndpoint, not InvokeEndpoint.
+    - text: A public IP address on the endpoint
+  explanation: Invocations go to the runtime service; AWS PrivateLink keeps them on the AWS network from the VPC.
+
+- id: pv-bedrock-privatelink
+  prompt: A Lambda function in a VPC calls Bedrock models and knowledge bases, and traffic must not leave the AWS network. Which interface endpoints are needed?
+  choices:
+    - text: bedrock-runtime for model inference and bedrock-agent-runtime for knowledge base retrieval
+      correct: true
+    - text: Only the bedrock control-plane endpoint
+      why: The control plane manages resources; inference and retrieval use the runtime services.
+    - text: An S3 gateway endpoint only
+    - text: None; Lambda functions can't use VPC endpoints
+  explanation: Each Bedrock API family has its own PrivateLink service, so create endpoints for the runtimes your code calls.
+
+- id: pv-sg-self-reference
+  prompt: A distributed training job with four instances in a VPC starts but hangs because the instances can't communicate. What is the likely fix?
+  choices:
+    - text: Allow traffic between members of the job's security group with a self-referencing rule
+      correct: true
+    - text: Add an internet gateway
+    - text: Increase the instance volume size
+    - text: Use a larger batch size
+  explanation: Training instances in a VPC talk to each other through their network interfaces, so the security group must allow traffic from itself.
+
+- id: pv-subnet-ips
+  prompt: A large processing job in a VPC fails to start with an error about insufficient free IP addresses. What should the team change?
+  choices:
+    - text: Use subnets with more free IP addresses, across several Availability Zones
+      correct: true
+    - text: Remove the security group
+    - text: Use a smaller model artifact
+    - text: Turn off encryption
+  explanation: Each instance gets network interfaces in your subnets, so large jobs need subnets with enough free addresses.
+
+- id: pv-managed-kb
+  prompt: A team wants retrieval-augmented generation over documents in Amazon S3 and SharePoint with the least operational work - no vector database to choose or run. What should it create?
+  choices:
+    - text: An Amazon Bedrock managed knowledge base
+      correct: true
+    - text: A customer-managed knowledge base on an OpenSearch managed cluster
+      why: That works, but the team must provision and operate the vector store.
+    - text: An Amazon Kendra index
+      why: Kendra stopped accepting new customers in July 2026.
+    - text: A SageMaker AI endpoint for embeddings and a self-managed vector database
+  explanation: Managed knowledge bases (June 2026) handle vector storage, ingestion, hybrid search and reranking, with connectors for common document sources.
+
+- id: pv-s3-vectors-store
+  prompt: A knowledge base must hold hundreds of millions of embeddings that are queried occasionally, and sub-100-millisecond latency isn't required. Which vector store keeps cost lowest?
+  choices:
+    - text: Amazon S3 Vectors
+      correct: true
+    - text: An in-memory vector store in Amazon MemoryDB
+      why: In-memory stores give the lowest latency at a much higher cost per vector.
+    - text: OpenSearch Serverless with many idle compute units
+    - text: Amazon RDS for MySQL without a vector index
+  explanation: S3 Vectors stores and queries vectors in purpose-built S3 buckets at low cost, trading some latency for price.
+
+- id: pv-hierarchical-chunking
+  prompt: Answers from a knowledge base over long policy manuals miss context because the retrieved chunks are short, but larger chunks make the search less precise. Which chunking strategy helps?
+  choices:
+    - text: Hierarchical chunking, which searches small child chunks and returns their larger parent chunks
+      correct: true
+    - text: No chunking
+      why: Whole documents make retrieval imprecise and can exceed the context.
+    - text: Fixed-size chunking with smaller chunks
+    - text: A higher temperature
+  explanation: Hierarchical chunking matches on precise small chunks and gives the model the surrounding parent text.
+
+- id: pv-kb-metadata
+  prompt: A knowledge base over S3 documents must return only documents from the asker's department. How should the team prepare this?
+  choices:
+    - text: Add a metadata file (document name plus .metadata.json) with a department attribute next to each document, then filter on it at retrieval time
+      correct: true
+    - text: Create one knowledge base per user
+    - text: Put the department in the prompt and trust the model
+      why: Prompts don't restrict which documents are retrieved.
+    - text: Increase the number of retrieved results
+  explanation: Metadata attributes are ingested with the chunks, and retrieval filters restrict results before they reach the model.
+
+- id: pv-kb-ingestion
+  prompt: New documents uploaded to the S3 data source of a customer-managed knowledge base don't appear in answers. What is missing?
+  choices:
+    - text: An ingestion job (sync) for the data source, or direct ingestion of the documents through the API
+      correct: true
+    - text: A larger embedding model
+    - text: A new knowledge base
+    - text: Prompt caching
+      why: Caching reuses prompts; it doesn't index documents.
+  explanation: Customer-managed knowledge bases index S3 changes when a sync runs; IngestKnowledgeBaseDocuments adds or updates specific documents directly.
+
+- id: pv-structured-kb
+  prompt: Business users want to ask natural-language questions about sales figures stored in Amazon Redshift and get accurate totals. Which knowledge base type fits?
+  choices:
+    - text: A structured data knowledge base that turns questions into SQL queries against Redshift
+      correct: true
+    - text: A vector knowledge base over CSV exports of the tables
+      why: Semantic search over text chunks can't compute exact aggregations.
+    - text: A fine-tuned model trained on the sales tables
+    - text: Amazon Comprehend
+  explanation: Structured retrieval generates and runs SQL, so answers come from the database rather than from similar-looking text.
+
+- id: pv-agent-state
+  prompt: A claims agent must keep each claim's workflow status, approvals and documents durable and queryable for months, across many conversations. Where should this state live?
+  choices:
+    - text: In a database such as Amazon DynamoDB keyed by claim, with AgentCore Memory for conversational context
+      correct: true
+    - text: In the model's context window
+      why: The context disappears when the session ends.
+    - text: In the agent runtime session's local disk
+      why: Sessions end after idle time or their maximum lifetime.
+    - text: In CloudWatch Logs
+  explanation: Business state belongs in a durable store the agent reads and writes through tools; memory services keep conversational context and preferences.
+
+- id: pv-documentdb-vector
+  prompt: An application already stores product documents in Amazon DocumentDB and wants semantic search over embeddings stored next to those documents, without another database. What fits?
+  choices:
+    - text: DocumentDB vector search with a vector index on the embedding field
+      correct: true
+    - text: Amazon Neptune
+    - text: Amazon Athena
+    - text: Amazon ElastiCache without vector support
+  explanation: DocumentDB supports vector indexes and similarity queries, so embeddings can live with the operational documents.

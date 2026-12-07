@@ -1,0 +1,508 @@
+- id: ex-streaming-features
+  domain: data
+  prompt: An online retailer wants a recommendation model to use each shopper's click counts over the last 5 minutes. Features must be available to the real-time endpoint within seconds of each click, with as little infrastructure to manage as possible. Which design fits?
+  choices:
+    - text: Stream clicks into Kinesis Data Streams, compute windowed aggregates in Amazon Managed Service for Apache Flink, and write them to the SageMaker Feature Store online store
+      correct: true
+    - text: Deliver clicks with Firehose to S3 and run a nightly Glue job to compute the features
+      why: Nightly batches are hours late for a 5-minute window.
+    - text: Query the raw click files in S3 with Athena on every prediction request
+      why: Per-request Athena queries take seconds or more and cost per scan.
+    - text: Use Kinesis Data Analytics for SQL applications
+      why: That service was discontinued in January 2026; Managed Service for Apache Flink replaces it.
+  explanation: Stream processing computes the windowed features continuously, and the online store serves the latest values with low latency; the offline store keeps history for training.
+
+- id: ex-datasync-migration
+  domain: data
+  prompt: A research lab must move 80 TB of labeled images from an on-premises NFS server to Amazon S3 for training, then copy the few gigabytes of new images added each day. The transfer must verify data integrity and run on a schedule with minimal scripting. What should be used?
+  choices:
+    - text: AWS DataSync with an agent on premises, an initial full transfer and a scheduled incremental task
+      correct: true
+    - text: AWS Storage Gateway File Gateway
+      why: File Gateway gives on-premises applications ongoing file access backed by S3; it is not the simplest tool for a verified bulk migration plus scheduled sync.
+    - text: A cron job that runs aws s3 cp for each folder
+      why: This works but needs custom scripting for retries, verification and incremental logic.
+    - text: Amazon Kinesis Video Streams
+  explanation: DataSync moves data online with built-in integrity verification, scheduling and incremental transfers.
+
+- id: ex-columnar-partitions
+  domain: data
+  prompt: Analysts build training sets with Athena from 3 TB of daily CSV files in one S3 prefix. Most queries filter on event date and read 6 of 180 columns, and they are slow and expensive. What change helps most?
+  choices:
+    - text: Convert the data to compressed Parquet partitioned by event date with a Glue job, and update the Data Catalog table
+      correct: true
+    - text: Increase the Athena workgroup's query timeout
+    - text: Store the CSV files in S3 Glacier Flexible Retrieval
+      why: Archived objects must be restored before Athena can read them.
+    - text: Split each CSV into smaller files
+      why: Many small files usually make Athena slower.
+  explanation: Columnar formats read only the needed columns, and partitions let queries skip days that are not needed, cutting both scan cost and time.
+
+- id: ex-finetune-data-prep
+  domain: data
+  prompt: A company wants to fine-tune a Bedrock model on two years of support chat transcripts stored in S3. Which TWO preparation steps are required?
+  type: multi
+  choices:
+    - text: Convert the conversations into the JSON Lines format the model's customization job expects (for example prompt and completion, or messages)
+      correct: true
+    - text: Find and remove or mask customer personal data before the data is used for training
+      correct: true
+    - text: Convert the transcripts to Parquet
+      why: Bedrock customization reads JSON Lines, not Parquet.
+    - text: Copy the data to Amazon EFS
+    - text: Label every transcript with Amazon Rekognition
+  explanation: Customization jobs need records in the model's JSONL schema, and personal data must not be memorized by the model.
+
+- id: ex-accuracy-trap
+  domain: data
+  prompt: In a payments dataset, 0.4% of transactions are fraud. A first model reports 99.6% accuracy on the test set but catches almost no fraud. Which change gives a meaningful evaluation and a better model?
+  choices:
+    - text: Use a stratified split, judge the model with precision, recall and PR AUC, and rebalance only the training data (class weights or resampling)
+      correct: true
+    - text: Report accuracy on more test data
+      why: Predicting "not fraud" for everything already gives 99.6% accuracy.
+    - text: Oversample fraud in the whole dataset before splitting
+      why: Duplicated fraud rows leak into the test set and inflate scores.
+    - text: Remove the fraud cases as outliers
+  explanation: With heavy imbalance, accuracy hides failure; metrics on the minority class and training-only rebalancing reflect real performance.
+
+- id: ex-target-leakage
+  domain: data
+  prompt: A model predicting whether a loan will default scores 0.99 AUC in validation but performs poorly in production. One feature, collections_contacted, is filled in by the collections team after a payment is missed. What is the most likely cause and fix?
+  choices:
+    - text: Target leakage - remove features that are not known at prediction time, and validate on a time-based split
+      correct: true
+    - text: Underfitting - train for more epochs
+    - text: Too little data - collect more rows with the same features
+      why: More data with the same leaking feature keeps the problem.
+    - text: Wrong instance type for inference
+  explanation: A feature recorded after the outcome encodes the label; it isn't available when predictions are made, so production performance collapses.
+
+- id: ex-point-in-time
+  domain: data
+  prompt: A churn model's training set joins customer events with feature values that change over time. The team must make sure each training example only uses feature values that existed at the event's time. What should it use?
+  choices:
+    - text: The SageMaker Feature Store offline store with event times, building the dataset with a point-in-time (as-of) join
+      correct: true
+    - text: The latest value of each feature from the online store
+      why: Latest values leak future information into past examples.
+    - text: A random split of the joined data
+    - text: A larger training instance
+  explanation: Point-in-time joins pick, for each event, the newest feature record whose event time is not later than the event, avoiding leakage.
+
+- id: ex-quality-gate
+  domain: data
+  prompt: A daily Glue ETL job prepares training data. The pipeline must stop and alert the team if more than 1% of customer_id values are missing or any amount is negative, with minimal custom code. What should be added?
+  choices:
+    - text: A Glue Data Quality ruleset in the job (for example Completeness "customer_id" > 0.99 and ColumnValues "amount" >= 0) that fails the job, with an EventBridge rule notifying an SNS topic
+      correct: true
+    - text: A CloudWatch dashboard of row counts
+      why: Dashboards don't stop a pipeline.
+    - text: A weekly manual review in a notebook
+    - text: Amazon Macie
+      why: Macie finds sensitive data, not data quality violations.
+  explanation: Data Quality rules written in DQDL evaluate each run, can stop bad data before training, and publish results for alerts.
+
+- id: ex-kb-tables
+  domain: data
+  prompt: A knowledge base built from scanned PDF manuals answers prose questions well but misses values in tables and figures. Which TWO changes are most likely to improve answers?
+  type: multi
+  choices:
+    - text: Use an advanced parser (a foundation model or Bedrock Data Automation) that extracts text, tables and figures from scanned pages
+      correct: true
+    - text: Use a chunking strategy that keeps related content together, such as hierarchical or semantic chunking, and test it on a retrieval evaluation set
+      correct: true
+    - text: Increase the model's temperature
+    - text: Return only the top 1 result
+      why: Fewer results lowers recall; the tables were never extracted properly.
+    - text: Switch to a 256-dimension embedding to save storage
+  explanation: Default parsing extracts plain text; advanced parsing captures layout and tables, and better chunking keeps them retrievable.
+
+- id: ex-vector-cold
+  domain: data
+  prompt: A legal team needs semantic search over 60 million document embeddings that are queried a few hundred times a day. Query latency of a few hundred milliseconds is fine, and the lowest storage cost is the priority. Which vector store fits best?
+  choices:
+    - text: Amazon S3 Vectors
+      correct: true
+    - text: An OpenSearch Serverless collection sized for peak traffic
+      why: It offers lower latency and rich search features, but has a minimum capacity cost that doesn't suit rare queries.
+    - text: Amazon ElastiCache vector search
+      why: In-memory vector search is built for very low latency, at a much higher storage cost.
+    - text: A single DynamoDB table with a scan per query
+  explanation: S3 Vectors stores very large vector sets cheaply with subsecond queries, and works as a Bedrock knowledge base store.
+
+- id: ex-high-cardinality
+  domain: data
+  prompt: A fraud model uses merchant_id, which has 60,000 distinct values, as a feature for XGBoost. One-hot encoding makes the dataset huge and sparse. Which approach is better?
+  choices:
+    - text: Replace the ID with target or frequency encoding computed on the training data (or feature hashing)
+      correct: true
+    - text: Label-encode the IDs as 1 to 60,000 and treat them as a numeric magnitude
+      why: Arbitrary integers imply an order and distances that don't exist.
+    - text: Drop all categorical features
+    - text: One-hot encode and add more memory
+  explanation: Target, frequency and hashing encodings keep the information in a compact form; compute target statistics on training folds only to avoid leakage.
+
+- id: ex-firehose-parquet
+  domain: data
+  prompt: Thousands of sensors send JSON readings. Data scientists want the readings in S3 as Parquet, partitioned by hour, within a few minutes of arrival, without managing servers or writing conversion code. What should be used?
+  choices:
+    - text: Amazon Data Firehose with record format conversion to Parquet using a Glue Data Catalog schema, and time-based S3 prefixes
+      correct: true
+    - text: Kinesis Data Streams with a custom consumer on EC2 that writes Parquet
+      why: It works but requires servers and code.
+    - text: AWS DataSync
+    - text: Amazon SQS with a nightly batch job
+  explanation: Firehose buffers, converts JSON to Parquet or ORC, compresses and writes partitioned prefixes as a fully managed service.
+
+- id: ex-invoices
+  domain: develop
+  prompt: An accounts payable team wants to extract vendor names, totals and line items from scanned invoices in many layouts. The team has no ML experience and wants the least effort. Which approach fits?
+  choices:
+    - text: Amazon Textract AnalyzeExpense
+      correct: true
+    - text: Train a custom object detection model on SageMaker AI
+      why: Possible, but it needs labeled data and ML expertise the team doesn't have.
+    - text: Amazon Comprehend sentiment analysis
+    - text: Amazon Rekognition label detection
+      why: Rekognition labels objects and scenes, not invoice fields.
+  explanation: Textract's expense analysis extracts normalized fields and line items from invoices and receipts without training.
+
+- id: ex-rag-or-finetune
+  domain: develop
+  prompt: An internal assistant must answer questions about HR policies that change every week and must cite the policy section it used. Which approach fits best?
+  choices:
+    - text: Retrieval augmented generation with a Bedrock knowledge base over the policy documents, synchronized when documents change
+      correct: true
+    - text: Fine-tune a model on the policies every week
+      why: Fine-tuning is slow and costly for weekly changes and doesn't provide citations.
+    - text: Continued pre-training on the company's documents
+    - text: Prompt engineering alone with a longer system prompt
+      why: Policies change and are too large to paste into every prompt reliably.
+  explanation: RAG grounds answers in the current documents and returns source references for citations.
+
+- id: ex-finetune-format
+  domain: develop
+  prompt: A team needs a model to produce insurance claim summaries in a strict house style. Prompt engineering with examples works but uses 4,000 tokens of examples per request, and quality still varies. They have 5,000 high-quality example summaries. What should they try next?
+  choices:
+    - text: Supervised fine-tuning of a suitable Bedrock model on the examples, then evaluate it against the prompt-based baseline
+      correct: true
+    - text: Retrieval augmented generation over the examples
+      why: RAG adds knowledge; it is not the best tool for teaching a consistent style.
+    - text: Increase temperature to vary the style
+    - text: Train a model from scratch
+  explanation: Fine-tuning teaches format and style from many examples and removes long example prompts from every request.
+
+- id: ex-overfit-curve
+  domain: develop
+  prompt: During training, the training loss keeps falling while the validation loss starts rising after epoch 8 of 30. What should the engineer do?
+  choices:
+    - text: Use early stopping around the best validation epoch and add regularization (for example dropout or weight decay)
+      correct: true
+    - text: Train for 60 epochs
+      why: The model is already overfitting; more epochs make it worse.
+    - text: Raise the learning rate
+    - text: Remove the validation set
+  explanation: Diverging training and validation loss signals overfitting; stop at the best validation point and constrain the model.
+
+- id: ex-tuning-budget
+  domain: develop
+  prompt: A team must tune six hyperparameters of a model whose training takes 40 minutes, with a budget of 50 training jobs. Which SageMaker AI automatic model tuning setup uses the budget best?
+  choices:
+    - text: Bayesian optimization (or Hyperband) with early stopping of poor training jobs
+      correct: true
+    - text: Grid search over all combinations
+      why: Six parameters on a grid explode far beyond 50 jobs.
+    - text: One training job with default values
+    - text: Random search with early stopping disabled
+      why: Random search works but learns nothing from earlier results, and disabled early stopping wastes budget.
+  explanation: Bayesian search learns from completed jobs, and early stopping ends unpromising jobs, so more of the budget goes to good regions.
+
+- id: ex-forgetting
+  domain: develop
+  prompt: After fine-tuning a model on medical notes, it summarizes notes well but now handles general instructions poorly. Which change addresses this?
+  choices:
+    - text: Mix general instruction data into the fine-tuning set, lower the learning rate or epochs, or use a parameter-efficient method, and evaluate general tasks too
+      correct: true
+    - text: Fine-tune for more epochs on medical notes only
+      why: More domain-only training increases forgetting.
+    - text: Increase the batch size to the maximum
+    - text: Raise the temperature at inference
+  explanation: Catastrophic forgetting is reduced by keeping general examples in the mix, gentler training and adapters such as LoRA.
+
+- id: ex-judge-eval
+  domain: develop
+  prompt: A team wants to compare two summarization prompts on 2,000 documents for faithfulness and completeness, at low cost and without building an evaluation framework. Which approach fits?
+  choices:
+    - text: A Bedrock model evaluation job with an LLM-as-a-judge evaluator and built-in quality metrics, plus human review of a sample
+      correct: true
+    - text: Compute accuracy against a single reference summary
+      why: Accuracy doesn't apply to free text.
+    - text: Ask a few users which one they like
+      why: Useful later, but too small and unstructured for 2,000 documents.
+    - text: Measure only the number of output tokens
+  explanation: Judge models score open-ended qualities at scale; human review of a sample calibrates the judge.
+
+- id: ex-rag-metrics
+  domain: develop
+  prompt: A RAG assistant sometimes answers from the wrong documents. The team wants to measure retrieval and generation quality separately before tuning chunking and prompts. What should it use?
+  choices:
+    - text: Bedrock knowledge base evaluations - retrieve-only jobs for context relevance and coverage, and retrieve-and-generate jobs for correctness and faithfulness
+      correct: true
+    - text: BLEU on the final answers only
+      why: BLEU doesn't separate retrieval failures from generation failures.
+    - text: CloudWatch latency metrics
+    - text: Training loss of the embedding model
+  explanation: Separate retrieval and end-to-end evaluations show whether to fix the retriever or the generator.
+
+- id: ex-experiment-tracking
+  domain: develop
+  prompt: Data scientists run hundreds of training experiments with different parameters and want to compare metrics across runs, keep artifacts and register the best model for deployment. Which SageMaker AI capability fits?
+  choices:
+    - text: Managed MLflow on SageMaker AI for experiment tracking, registering the chosen model in the Model Registry
+      correct: true
+    - text: CloudTrail
+    - text: A spreadsheet of results
+    - text: SageMaker Ground Truth
+  explanation: MLflow tracks parameters, metrics and artifacts per run and integrates with the Model Registry for promotion.
+
+- id: ex-local-explanations
+  domain: develop
+  prompt: A lender must explain to each rejected applicant which factors most influenced their individual credit decision. Which technique provides this?
+  choices:
+    - text: SHAP feature attributions for each prediction (with SageMaker Clarify or the open-source SHAP library)
+      correct: true
+    - text: Overall model accuracy
+    - text: A confusion matrix
+      why: A confusion matrix summarizes errors across the test set, not one decision.
+    - text: The learning rate schedule
+  explanation: SHAP values attribute an individual prediction to its features, which supports adverse action explanations.
+
+- id: ex-async-choice
+  domain: deploy
+  prompt: A video analytics model processes uploads of up to 500 MB, and each request takes about 10 minutes. Users accept results within an hour. Traffic arrives in bursts with long idle periods. Which inference option fits?
+  choices:
+    - text: SageMaker AI asynchronous inference, with auto scaling that scales to zero when the queue is empty
+      correct: true
+    - text: A real-time endpoint
+      why: Real-time requests time out long before 10 minutes and payloads are limited.
+    - text: Serverless inference
+      why: Serverless has small payload limits and short timeouts.
+    - text: A multi-model endpoint
+  explanation: Asynchronous inference queues large, long-running requests, writes results to S3 and can scale to zero instances between bursts.
+
+- id: ex-many-models
+  domain: deploy
+  prompt: A SaaS company has 3,000 small per-customer models built with the same framework. Each model gets only a few requests a day, but each must answer in real time. What minimizes cost?
+  choices:
+    - text: A multi-model endpoint that loads models from S3 on demand
+      correct: true
+    - text: 3,000 real-time endpoints
+      why: Each endpoint bills for its instance all the time.
+    - text: Batch transform once a day
+      why: Requests need real-time answers.
+    - text: A shadow variant per customer
+  explanation: Multi-model endpoints share instances across many models of the same framework, caching the frequently used ones.
+
+- id: ex-import-model
+  domain: deploy
+  prompt: A team fine-tuned an open-weight Llama model outside AWS and wants to serve it with Bedrock's APIs, without managing instances, paying only while it is in use. Which option fits?
+  choices:
+    - text: Bedrock Custom Model Import
+      correct: true
+    - text: A SageMaker AI real-time endpoint on a GPU instance
+      why: That works, but the team manages instance capacity and pays while it is idle.
+    - text: Bedrock batch inference with a base model
+      why: Batch inference uses existing models; it doesn't import yours.
+    - text: Amazon Comprehend custom classification
+  explanation: Imported models are served on demand through Bedrock's runtime APIs, billed for active model copies, and scale down when idle.
+
+- id: ex-safe-rollout
+  domain: deploy
+  prompt: A team updates a production SageMaker AI endpoint with a new model version. It wants 10% of traffic on the new model first, the rest after 30 minutes, and an automatic rollback if the 5XX error alarm fires. What should it configure?
+  choices:
+    - text: A blue/green deployment with a canary traffic routing configuration and auto-rollback alarms in the UpdateEndpoint deployment configuration
+      correct: true
+    - text: A shadow test
+      why: Shadow traffic never serves users, so it can't complete a rollout.
+    - text: Delete and recreate the endpoint
+    - text: Change the instance type
+  explanation: Deployment guardrails shift traffic in steps, watch CloudWatch alarms during baking periods and roll back automatically.
+
+- id: ex-retraining-pipeline
+  domain: deploy
+  prompt: A model must retrain every Sunday and whenever a drift alarm fires. Each run should evaluate the new model, register it only if it beats the current one, and deploy only after a human approves it. Which design fits with the least custom code?
+  choices:
+    - text: A SageMaker Pipeline with a condition step and a model registration step, started by an EventBridge schedule and by the drift alarm's event; approval in the Model Registry triggers the deployment
+      correct: true
+    - text: A cron job on an EC2 instance that runs a notebook
+      why: Hard to audit, no lineage and a single point of failure.
+    - text: Manual retraining from Studio when someone notices drift
+    - text: AWS Glue workflows
+      why: Glue workflows orchestrate ETL, not model evaluation, registration and approval.
+  explanation: Pipelines provide steps, conditions, lineage and registry integration; EventBridge starts runs and reacts to approval status changes.
+
+- id: ex-cicd-crossaccount
+  domain: deploy
+  prompt: Model code lives in GitHub. On every merge, the team wants to build and test the inference container, deploy it to a staging account, wait for a manual approval and deploy it to a production account. Which services fit?
+  choices:
+    - text: CodePipeline with a CodeConnections source, CodeBuild for build and tests, a manual approval action and cross-account CloudFormation deploy actions
+      correct: true
+    - text: AWS DataSync and Amazon SNS
+    - text: SageMaker Ground Truth
+    - text: Amazon Inspector alone
+      why: Inspector scans the image but doesn't build or deploy it.
+  explanation: CodePipeline orchestrates the stages, CodeConnections links GitHub, CodeBuild builds and tests, and deploy actions assume roles in each account.
+
+- id: ex-ic-scaling
+  domain: deploy
+  prompt: An endpoint hosts a large language model as an inference component on GPU instances. Request durations vary widely, so invocation counts are a poor load signal. How should the team scale it?
+  choices:
+    - text: Target tracking on the inference component's concurrent requests per copy (high-resolution metric) to scale copies, with managed instance scaling adding instances as copies need them
+      correct: true
+    - text: Target tracking on CPU utilization of the endpoint
+      why: CPU doesn't reflect GPU-bound LLM load.
+    - text: A fixed count of copies sized for the busiest hour
+      why: That pays for peak capacity all day.
+    - text: Scheduled scaling only
+  explanation: Concurrency per copy tracks LLM load better than invocation counts, and instances follow the number of copies.
+
+- id: ex-agent-runtime
+  domain: deploy
+  prompt: A team built an agent with an open-source framework. It needs isolated sessions per user, tasks that run for up to two hours, and access to tools in private subnets. Where should it run with the least infrastructure to manage?
+  choices:
+    - text: Amazon Bedrock AgentCore Runtime in VPC network mode
+      correct: true
+    - text: An AWS Lambda function
+      why: Lambda invocations are limited to 15 minutes.
+    - text: A SageMaker AI batch transform job
+    - text: Amazon Bedrock Agents Classic
+      why: Agents Classic is in maintenance and doesn't host your own framework's code.
+  explanation: AgentCore Runtime hosts agents from any framework in isolated sessions that can run for hours, and can reach private resources in your VPC.
+
+- id: ex-kb-freshness
+  domain: deploy
+  prompt: Product documents in S3 change throughout the day, and the Bedrock knowledge base must reflect each change within minutes. A full sync of the data source takes an hour. What should the team do?
+  choices:
+    - text: Use S3 event notifications to trigger a Lambda function that calls the knowledge base's document ingestion (and deletion) API for the changed files
+      correct: true
+    - text: Run a full sync every five minutes
+      why: Overlapping hour-long syncs are wasteful and can't keep up.
+    - text: Recreate the knowledge base daily
+    - text: Increase the number of results retrieved
+  explanation: Direct ingestion updates only the changed documents, so the index stays current without full syncs.
+
+- id: ex-drift-no-labels
+  domain: operate
+  prompt: Ground truth for a credit model arrives 60 days after each prediction. The team wants early warning when the model may be degrading. What should it monitor now?
+  choices:
+    - text: Data quality and input drift (for example PSI per feature against the training baseline) and prediction drift on captured requests, with alarms; add model quality once labels arrive
+      correct: true
+    - text: Accuracy computed on today's predictions
+      why: Accuracy needs labels that don't exist yet.
+    - text: Only CPU utilization
+    - text: Nothing until the labels arrive
+  explanation: Input and prediction drift are leading indicators available immediately; quality metrics are lagging indicators.
+
+- id: ex-ab-variants
+  domain: operate
+  prompt: Two production variants each receive 50% of traffic. The business wants to know which one leads to more purchases. What does the team need?
+  choices:
+    - text: Log which variant served each request (the InvokedProductionVariant response field) with the request ID, join it with purchase outcomes and compare the conversion rates with a statistical test
+      correct: true
+    - text: Compare ModelLatency between the variants
+      why: Latency says nothing about purchases.
+    - text: Compare the variants' CPU utilization
+    - text: Pick the variant with more invocations
+      why: Both get the same share of traffic by design.
+  explanation: Business outcomes must be attributed to the variant that served each user, then compared for significance.
+
+- id: ex-idle-gpu
+  domain: operate
+  prompt: An LLM endpoint on GPU instances averages 6% utilization because it is used only during office hours. Requests outside office hours are rare and can wait a few minutes. What reduces cost most?
+  choices:
+    - text: Host the model as an inference component that can scale to zero copies (or use scheduled scaling), so GPU instances are released outside office hours
+      correct: true
+    - text: Buy a SageMaker AI Savings Plan for the current usage
+      why: A discount on idle capacity still pays for idle capacity.
+    - text: Switch to a larger GPU instance
+    - text: Enable data capture
+  explanation: Removing idle capacity saves more than discounting it; commit to Savings Plans only for the steady baseline that remains.
+
+- id: ex-rag-tokens
+  domain: operate
+  prompt: A RAG assistant sends a 3,000-token system prompt and 20 retrieved chunks with every request, and input tokens dominate its bill. Which TWO changes reduce cost with the least effect on quality?
+  type: multi
+  choices:
+    - text: Rerank the retrieved results and send only the best few chunks
+      correct: true
+    - text: Use prompt caching for the static system prompt
+      correct: true
+    - text: Raise maxTokens
+      why: maxTokens limits output length; raising it never saves money.
+    - text: Switch to the Priority service tier
+      why: Priority costs more, in exchange for faster processing.
+    - text: Remove the system prompt
+  explanation: Fewer, better chunks cut input tokens per request, and cached prefixes are billed at a large discount on supported models.
+
+- id: ex-agent-tracing
+  domain: operate
+  prompt: An agent sometimes takes 40 seconds to answer. Engineers need to see each reasoning step, every tool call with its latency and errors, and token usage per session. What should they use?
+  choices:
+    - text: AgentCore Observability with OpenTelemetry traces in CloudWatch generative AI observability
+      correct: true
+    - text: AWS Config
+    - text: Amazon Macie
+    - text: CloudTrail management events only
+      why: CloudTrail records API calls, not the agent's internal steps and timings.
+  explanation: Traces and spans show the agent's steps, model calls and tool latency per session, with dashboards for tokens and errors.
+
+- id: ex-invoke-least-privilege
+  domain: operate
+  prompt: A web application's role must call one SageMaker AI endpoint and nothing else in SageMaker AI. Which policy fits least privilege?
+  choices:
+    - text: Allow sagemaker:InvokeEndpoint on that endpoint's ARN only
+      correct: true
+    - text: Attach AmazonSageMakerFullAccess
+      why: That grants control of every SageMaker AI resource.
+    - text: Allow sagemaker:* on the endpoint ARN
+      why: That includes deleting and updating the endpoint.
+    - text: Allow sagemaker:InvokeEndpoint on all resources
+  explanation: Grant only the action the application needs, on only the resource it uses.
+
+- id: ex-private-bedrock
+  domain: operate
+  prompt: A bank's applications in private subnets with no internet access must call Amazon Bedrock models, only through approved paths, with every call auditable. What should be set up?
+  choices:
+    - text: An interface VPC endpoint for bedrock-runtime with private DNS and an endpoint policy, IAM policies that require that endpoint (aws:SourceVpce), and CloudTrail for the API calls
+      correct: true
+    - text: A NAT gateway to the public Bedrock endpoint
+      why: That sends traffic toward the internet path the bank wants to avoid.
+    - text: A public subnet for the applications
+    - text: Bedrock batch inference only
+  explanation: PrivateLink keeps traffic on the AWS network, policies enforce the path, and CloudTrail records who invoked which model.
+
+- id: ex-guardrail-selfhosted
+  domain: operate
+  prompt: A company serves an open-weight model on a SageMaker AI endpoint and must block jailbreak attempts and prevent the model from returning national ID numbers. What fits with the least custom code?
+  choices:
+    - text: Call the Bedrock ApplyGuardrail API with a guardrail that has a prompt attack filter and sensitive information filters, on the input before and the output after the endpoint call
+      correct: true
+    - text: Write regular expressions in the application for every jailbreak pattern
+      why: Jailbreaks vary endlessly; hand-written patterns miss most of them.
+    - text: Enable network isolation on the model
+      why: Isolation limits the container's network access, not what the model says.
+    - text: Increase the instance size
+  explanation: ApplyGuardrail evaluates text from any model, so the same guardrail protects self-hosted and Bedrock models.
+
+- id: ex-app-cost-allocation
+  domain: operate
+  prompt: Five teams share one AWS account and call the same Bedrock model. Finance wants each team's monthly model spend in Cost Explorer. What should be set up?
+  choices:
+    - text: An application inference profile per team with a team tag, activated as a cost allocation tag, and each team calling its own profile
+      correct: true
+    - text: CloudWatch dashboards of invocation counts
+      why: Counts aren't costs, and dashboards don't feed Cost Explorer.
+    - text: One IAM user per team
+    - text: Separate Regions per team
+  explanation: Application inference profiles carry tags into billing, so Cost Explorer and Budgets can group model spend per team.

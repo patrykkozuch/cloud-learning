@@ -1,0 +1,64 @@
+title: "Challenge: lock down a training dataset"
+summary: Secure the fraud team's training data end to end - a rotating KMS key, a private bucket that refuses insecure or wrongly encrypted requests, a least-privilege training role, a VPC whose S3 endpoint reaches only that bucket, and a data scientist role that can start only isolated, encrypted training jobs. Requirements only; the checks test your policies with the IAM policy simulator.
+difficulty: advanced
+mode: challenge
+minutes: 60
+domain: operate
+modules: [security]
+tags: [terraform, iam, kms, s3, vpc, security]
+objectives:
+  - Encrypt a dataset with a customer managed key, S3 default encryption and an S3 Bucket Key
+  - Enforce TLS and SSE-KMS with deny statements in a bucket policy
+  - Write a least-privilege SageMaker AI execution role scoped to prefixes and one key
+  - Limit what a VPC can reach with a gateway endpoint policy
+  - Turn security standards into IAM conditions with SageMaker AI condition keys and iam:PassedToService
+  - Test policies with the IAM policy simulator
+open: [main.tf]
+actions:
+  - label: Init
+    command: terraform init
+  - label: Plan
+    command: terraform plan
+  - label: Apply
+    command: terraform apply -auto-approve
+  - label: Test the training role
+    command: >-
+      aws iam simulate-principal-policy
+      --policy-source-arn "arn:aws:iam::$(aws sts get-caller-identity --query Account --output text):role/fraud-training"
+      --action-names s3:GetObject s3:PutObject s3:DeleteObject
+      --resource-arns arn:aws:s3:::fraud-training-data/training/2026-11.csv
+      --query 'EvaluationResults[].[EvalActionName,EvalDecision]' --output table
+  - label: Test a job without isolation
+    command: >-
+      aws iam simulate-principal-policy
+      --policy-source-arn "arn:aws:iam::$(aws sts get-caller-identity --query Account --output text):role/fraud-data-scientist"
+      --action-names sagemaker:CreateTrainingJob
+      --context-entries ContextKeyName=sagemaker:NetworkIsolation,ContextKeyValues=false,ContextKeyType=boolean
+      --query 'EvaluationResults[].[EvalActionName,EvalDecision]' --output table
+  - label: Destroy
+    command: terraform destroy -auto-approve
+    confirm: true
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: 1. The key is customer managed and rotates
+    run: python "$LAB_DIR/checks/check.py" key
+    hint: Did you click **Apply**?
+  - name: 2. The bucket is encrypted with the key, private and versioned
+    run: python "$LAB_DIR/checks/check.py" bucket
+  - name: 3. The bucket policy refuses insecure and wrongly encrypted requests
+    run: python "$LAB_DIR/checks/check.py" bucket-policy
+  - name: 4. The training role can do what a training job needs, and nothing more
+    run: python "$LAB_DIR/checks/check.py" training-role
+  - name: 5. The network is private, and its S3 endpoint reaches only the training bucket
+    run: python "$LAB_DIR/checks/check.py" network
+  - name: 6. Data scientists can start only isolated, encrypted jobs in the private subnets
+    run: python "$LAB_DIR/checks/check.py" data-scientist
+hints:
+  - "Default encryption is an `aws_s3_bucket_server_side_encryption_configuration` with `sse_algorithm = \"aws:kms\"`, `kms_master_key_id` and `bucket_key_enabled = true`."
+  - "Write policies with `data \"aws_iam_policy_document\"`. Each `statement` has `actions`, `resources`, optional `principals` (bucket and endpoint policies use `type = \"*\"` and `identifiers = [\"*\"]`) and `condition` blocks with `test`, `variable` and `values`."
+  - "No TLS: `test = \"Bool\"`, `variable = \"aws:SecureTransport\"`, `values = [\"false\"]`. Wrong encryption: `test = \"StringNotEquals\"`, `variable = \"s3:x-amz-server-side-encryption\"`, `values = [\"aws:kms\"]`. Denies need both the bucket ARN and `<bucket ARN>/*`."
+  - "`s3:ListBucket` applies to the bucket ARN; limit it with `test = \"StringLike\"`, `variable = \"s3:prefix\"`, `values = [\"training/*\"]`. Object actions use `<bucket ARN>/training/*` and `<bucket ARN>/models/*`."
+  - "All `condition` blocks in a statement must hold. `sagemaker:VpcSubnets` has several values, so compare it with `ForAllValues:StringEquals` and add a `Null` test with `values = [\"false\"]`, so that a job without subnets doesn't pass."
+  - "A gateway endpoint is an `aws_vpc_endpoint` with `vpc_endpoint_type = \"Gateway\"`, `service_name = \"com.amazonaws.us-east-1.s3\"`, `route_table_ids` and a `policy`."

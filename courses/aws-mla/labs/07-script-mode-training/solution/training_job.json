@@ -1,0 +1,51 @@
+{
+  "TrainingJobName": "churn-logreg-001",
+  "AlgorithmSpecification": {
+    "TrainingImage": "683313688378.dkr.ecr.us-east-1.amazonaws.com/sagemaker-scikit-learn:1.2-1-cpu-py3",
+    "TrainingInputMode": "File",
+    "MetricDefinitions": [
+      {"Name": "validation:auc", "Regex": "validation:auc=([0-9\\.]+)"},
+      {"Name": "validation:loss", "Regex": "validation:loss=([0-9\\.]+)"}
+    ]
+  },
+  "RoleArn": "arn:aws:iam::111122223333:role/SageMakerTrainingRole",
+  "HyperParameters": {
+    "epochs": "100",
+    "learning-rate": "0.05",
+    "patience": "5",
+    "sagemaker_program": "train.py",
+    "sagemaker_submit_directory": "s3://ml-artifacts-111122223333/code/churn/sourcedir.tar.gz"
+  },
+  "InputDataConfig": [
+    {
+      "ChannelName": "train",
+      "DataSource": {
+        "S3DataSource": {
+          "S3DataType": "S3Prefix",
+          "S3Uri": "s3://ml-feature-prep-111122223333/churn/train/",
+          "S3DataDistributionType": "FullyReplicated"
+        }
+      },
+      "ContentType": "text/csv"
+    },
+    {
+      "ChannelName": "validation",
+      "DataSource": {
+        "S3DataSource": {
+          "S3DataType": "S3Prefix",
+          "S3Uri": "s3://ml-feature-prep-111122223333/churn/validation/",
+          "S3DataDistributionType": "FullyReplicated"
+        }
+      },
+      "ContentType": "text/csv"
+    }
+  ],
+  "OutputDataConfig": {"S3OutputPath": "s3://ml-artifacts-111122223333/models/churn/"},
+  "ResourceConfig": {"InstanceType": "ml.m5.xlarge", "InstanceCount": 1, "VolumeSizeInGB": 10},
+  "StoppingCondition": {"MaxRuntimeInSeconds": 3600, "MaxWaitTimeInSeconds": 7200},
+  "EnableManagedSpotTraining": true,
+  "CheckpointConfig": {
+    "S3Uri": "s3://ml-artifacts-111122223333/checkpoints/churn/",
+    "LocalPath": "/opt/ml/checkpoints"
+  }
+}

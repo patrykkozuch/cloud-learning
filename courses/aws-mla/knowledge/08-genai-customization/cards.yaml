@@ -1,0 +1,63 @@
+- id: gc-c-zero-few-shot
+  front: Zero-shot or few-shot prompting?
+  back: Zero-shot gives instructions only and suits simple, common tasks. Few-shot adds input-output examples and fixes format, style and borderline judgments.
+- id: gc-c-delimiters
+  front: Why wrap user input or documents in delimiters such as XML tags?
+  back: They separate data from instructions, make long prompts easier for the model to follow, and reduce (but don't eliminate) prompt injection; combine with guardrails.
+- id: gc-c-cot
+  front: When does step-by-step (chain-of-thought) reasoning help?
+  back: For multi-step logic, math and planning. Ask for the final answer in a separate field so it can be parsed; use tools for exact calculations.
+- id: gc-c-prompt-chaining
+  front: What is prompt chaining?
+  back: Splitting a complex task into a sequence of focused prompts whose outputs feed the next step; Amazon Bedrock Flows can orchestrate the chain.
+- id: gc-c-structured-outputs
+  front: How do you guarantee JSON output from a model on Bedrock?
+  back: Use structured outputs (a JSON schema in the Converse outputConfig, with additionalProperties false) or strict tool use; otherwise validate and retry in code.
+- id: gc-c-converse
+  front: Why use the Bedrock Converse API?
+  back: One request and response format for all models (system prompt, messages, inference config, tools, guardrails), so switching models is a change of modelId.
+- id: gc-c-prompt-management
+  front: What does Amazon Bedrock Prompt Management provide?
+  back: Prompt templates with variables, immutable versions, side-by-side variant comparison, and direct invocation of a version by ARN with prompt variables.
+- id: gc-c-prompt-caching
+  front: When does prompt caching pay off?
+  back: When many requests share a long identical prefix (instructions, documents, tool definitions); mark it with a cache point and later requests read it faster and cheaper.
+- id: gc-c-temperature-tasks
+  front: Which temperature suits extraction, and which brainstorming?
+  back: Near 0 for extraction, classification and code (consistent output); higher (0.7-1.0) for brainstorming and creative variety.
+- id: gc-c-customization-job
+  front: What does a Bedrock model customization job need?
+  back: Training (and optional validation) JSONL in S3, a service role with access to the data, output location and KMS keys, a base model, hyperparameters, and an output S3 location for metrics.
+- id: gc-c-ft-overfit
+  front: How do you spot overfitting in a fine-tuning job?
+  back: Training loss keeps falling while validation loss starts rising; reduce epochs or the learning rate, or add more varied data.
+- id: gc-c-warmup-small-data
+  front: Why keep learning rate warmup small for small fine-tuning datasets?
+  back: With few total steps, a long warmup means the learning rate never reaches its target, so the model barely learns.
+- id: gc-c-dpo
+  front: What data does Direct Preference Optimization (DPO) use?
+  back: Prompts each paired with a chosen (preferred) and a rejected response; the model learns to make the chosen response more likely.
+- id: gc-c-rft-rewards
+  front: What kinds of reward functions does reinforcement fine-tuning use?
+  back: Verifiable rules (tests pass, SQL returns the right rows, valid JSON) or a model as judge with a rubric, run in AWS Lambda for Bedrock.
+- id: gc-c-invocation-logging
+  front: Why turn on Bedrock model invocation logging before customizing?
+  back: Logged production prompts and responses (in S3) can feed distillation and reinforcement fine-tuning jobs, and support auditing and evaluation.
+- id: gc-c-three-eval-sets
+  front: Which evaluation sets should a customized model pass before release?
+  back: The target task set, a general set (to catch catastrophic forgetting) and a safety set, compared with the base model plus your best prompt and RAG.
+- id: gc-c-retrieval-vs-generation
+  front: How do you tell a retrieval failure from a generation failure in RAG?
+  back: Check whether a relevant chunk was in the retrieved context. If not, fix retrieval; if it was but the answer is wrong, fix the prompt, context assembly or model.
+- id: gc-c-hybrid-search
+  front: When does hybrid search beat pure vector search?
+  back: When queries contain exact terms such as product codes, names or error numbers that embeddings don't match reliably.
+- id: gc-c-query-transformation
+  front: Name three query transformation techniques for RAG.
+  back: Query rewriting (clarify or expand the query), decomposition into sub-queries for multi-part questions, and hypothetical answer embeddings (HyDE).
+- id: gc-c-hnsw-tuning
+  front: Which HNSW settings trade recall against latency and memory?
+  back: m (graph connections) and ef_construction at build time, ef_search at query time; higher values give better recall at more memory or latency.
+- id: gc-c-context-assembly
+  front: How should retrieved chunks be assembled into the prompt?
+  back: Pass a few of the best chunks, most relevant first, deduplicated and with source metadata for citations, and instruct the model to answer only from them.

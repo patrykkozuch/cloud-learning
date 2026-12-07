@@ -1,0 +1,8 @@
+title: Collecting and storing data
+description: Data formats and how to choose them, storage and extraction for ML on Amazon S3, file systems and databases, the data lake with AWS Glue and Lake Formation, and streaming ingestion with Kinesis, Firehose, Apache Flink and Apache Kafka.
+domain: data
+objectives:
+  - Choose a data format for an access pattern and for the tools that read it
+  - Choose and configure storage for ML data based on cost, performance, structure and compliance
+  - Extract and merge data from S3, databases and streams into training-ready datasets
+  - Build and troubleshoot streaming ingestion with Kinesis Data Streams, Amazon Data Firehose, Managed Service for Apache Flink and Amazon MSK

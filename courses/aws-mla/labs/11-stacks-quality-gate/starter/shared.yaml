@@ -1,0 +1,24 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Shared MLOps resources that several stacks use. Other stacks import the exported values with
+  Fn::ImportValue, so they never hard-code names or ARNs.
+
+Resources:
+  DeploymentQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: model-deployment-requests
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 1209600 # 14 days: approvers may be on holiday
+
+# TODO 1: the quality gate stack imports these two values with Fn::ImportValue, which only
+# works for exported outputs. Give each output an Export block with the names
+# ml-shared-DeploymentQueueUrl and ml-shared-DeploymentQueueArn:
+#     Export:
+#       Name: ml-shared-DeploymentQueueUrl
+Outputs:
+  DeploymentQueueUrl:
+    Description: Where approved models wait for a deployment decision
+    Value: !Ref DeploymentQueue
+  DeploymentQueueArn:
+    Value: !GetAtt DeploymentQueue.Arn

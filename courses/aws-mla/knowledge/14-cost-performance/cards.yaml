@@ -1,0 +1,66 @@
+- id: cp-c-latency-metrics
+  front: ModelLatency versus OverheadLatency on a SageMaker AI endpoint?
+  back: ModelLatency is the time the model container takes to respond; OverheadLatency is the time SageMaker AI adds around it (routing, authentication, payload handling). Both are reported in microseconds.
+- id: cp-c-utilization-scale
+  front: Why can CPUUtilization on an endpoint read 380%?
+  back: Instance metrics in /aws/sagemaker/Endpoints are summed across cores or devices, so a 4-vCPU instance ranges from 0% to 400% (GPU metrics likewise across GPUs). Divide by the core or device count before comparing with a threshold.
+- id: cp-c-latency-outside
+  front: Clients see 2-second responses, but ModelLatency and OverheadLatency are low. Where do you look?
+  back: Outside SageMaker AI - client retries, network, API Gateway or Lambda in front of the endpoint. Trace the request end to end (AWS X-Ray or OpenTelemetry) and compare each hop.
+- id: cp-c-training-starved
+  front: A GPU training job shows 30% GPU utilization and high CPU usage. What is the likely fix?
+  back: The input pipeline can't keep up. Use more data loader workers, FastFile or sharded and preprocessed data, larger batches, or move preprocessing out of the training loop; check with the profiler or the job's system metrics.
+- id: cp-c-logs-insights
+  front: How do you find the slowest requests in an endpoint's container logs?
+  back: Log a latency field per request and query /aws/sagemaker/Endpoints/<name> with CloudWatch Logs Insights (filter, sort desc, limit); metric filters turn log patterns into metrics for alarms.
+- id: cp-c-graviton
+  front: When do Graviton (Arm) instances fit ML workloads?
+  back: CPU inference, processing and classic ML training, usually with better price-performance than comparable x86 instances. The container image must be built for arm64.
+- id: cp-c-neuron
+  front: Inferentia versus Trainium?
+  back: Inferentia2 (ml.inf2) is built for low-cost, high-throughput inference; Trainium (ml.trn1, ml.trn2) for lower-cost training and also inference. Both need models compiled with the AWS Neuron SDK, so check architecture support first.
+- id: cp-c-inference-recommender
+  front: How do you choose an endpoint instance type with evidence instead of guesses?
+  back: SageMaker AI Inference Recommender - a default job benchmarks candidate instance types for a registered model; an advanced job load-tests your own traffic pattern and latency or throughput targets and reports cost per inference.
+- id: cp-c-serverless-breakeven
+  front: When is a serverless endpoint cheaper than a real-time endpoint?
+  back: At low or intermittent traffic, because serverless bills per request duration and memory while an instance bills every hour. As steady traffic grows, the per-request cost passes the fixed instance cost; compute the break-even and remember cold starts.
+- id: cp-c-idle-resources
+  front: Where do ML teams commonly waste money on idle resources?
+  back: Endpoints left running after tests, oversized development endpoints, notebooks and Studio apps left on (use idle shutdown settings), warm pools kept alive too long, and unused EBS volumes, snapshots and old S3 data. Compute Optimizer and Cost Optimization Hub flag idle endpoints.
+- id: cp-c-studio-idle-shutdown
+  front: How can administrators stop idle SageMaker Studio JupyterLab and Code Editor apps automatically?
+  back: Enable idle shutdown in the domain or user profile app settings (AppLifecycleManagement IdleSettings with LifecycleManagement ENABLED and IdleTimeoutInMinutes, 60 minutes or more), optionally letting users choose within a minimum and maximum.
+- id: cp-c-spot-training
+  front: Which settings does managed spot training need?
+  back: EnableManagedSpotTraining true, StoppingCondition MaxWaitTimeInSeconds greater than or equal to MaxRuntimeInSeconds, and a CheckpointConfig S3 URI so the script can save to and resume from /opt/ml/checkpoints.
+- id: cp-c-activate-tags
+  front: You tagged every SageMaker AI resource with project, but Cost Explorer can't group by it. Why?
+  back: User-defined tags must be activated as cost allocation tags in the Billing console (by the management account in an organization); data appears only from activation onward, after up to 24 hours.
+- id: cp-c-budget-actions
+  front: What can an AWS Budgets action do when a threshold is crossed?
+  back: Apply an IAM policy or a service control policy (for example denying new SageMaker AI endpoints or training jobs), or stop specific EC2 or RDS instances - automatically or after approval.
+- id: cp-c-cost-anomaly
+  front: Budgets or Cost Anomaly Detection?
+  back: Budgets alert on fixed thresholds you set (actual or forecast). Cost Anomaly Detection learns normal spend per service, account, tag or cost category and alerts on unexpected increases, with likely root causes.
+- id: cp-c-cur
+  front: How do you analyze ML costs per resource and per hour?
+  back: AWS Data Exports (Cost and Usage Report 2.0) delivers hourly line items with resource IDs and tags to S3; query with Athena and visualize in QuickSight (AWS Quick Sight).
+- id: cp-c-no-spot-endpoints
+  front: Can SageMaker AI real-time endpoints run on Spot capacity?
+  back: No. Spot savings apply to training (managed spot training) and to self-managed batch work; endpoints save through rightsizing, auto scaling, serverless or asynchronous inference, multi-model hosting and SageMaker AI Savings Plans.
+- id: cp-c-bedrock-pricing-options
+  front: Match the workload to the Bedrock pricing option.
+  back: Spiky interactive - on-demand Standard (Priority for latency-critical paths). Steady high volume - Reserved tier or Provisioned Throughput. Can wait a little - Flex tier. Bulk offline - batch inference (up to 50% less). Customized models - on-demand custom model deployment where supported, otherwise Provisioned Throughput.
+- id: cp-c-prompt-caching
+  front: How does Bedrock prompt caching save money, and when doesn't it?
+  back: Repeated prompt prefixes (system prompt, documents, tool definitions) are read from a cache at a large discount (up to 90% on supported models) and with lower latency. It doesn't help when prefixes change between calls or are reused less often than the cache lifetime, typically 5 minutes.
+- id: cp-c-routing-distillation
+  front: Intelligent prompt routing versus model distillation?
+  back: Prompt routing sends each request to a larger or smaller model in the same family based on predicted difficulty (AWS cites up to 30% savings), with no training. Distillation trains a smaller student model on a larger teacher's answers for a specific task (up to 75% cheaper and faster to run).
+- id: cp-c-embedding-storage
+  front: How can you cut vector storage costs without changing the vector store?
+  back: Use fewer dimensions (Titan Text Embeddings V2 offers 256, 512 or 1,024) or binary embeddings, avoid duplicate chunks, and re-embed only changed documents - after checking retrieval quality on your test set.
+- id: cp-c-pt-break-even
+  front: How do you decide whether Provisioned Throughput or a reserved commitment pays off?
+  back: Compare the committed price for the capacity you need with on-demand cost at your measured, steady token rate. Commit only when utilization stays high; spiky traffic is usually cheaper on demand, and some customized models require Provisioned Throughput regardless.

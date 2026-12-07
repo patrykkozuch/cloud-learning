@@ -1,0 +1,57 @@
+- id: dq-c-dimensions
+  front: Name six dimensions of data quality.
+  back: Completeness, validity (type, range, format), uniqueness, consistency, accuracy and freshness; volume and distribution checks catch silent changes.
+- id: dq-c-dqdl
+  front: What is DQDL?
+  back: The Data Quality Definition Language of AWS Glue Data Quality, with rules such as IsComplete, IsUnique, Completeness > 0.95, ColumnValues between, RowCount, DataFreshness and CustomSql.
+- id: dq-c-glue-dq-modes
+  front: Where can AWS Glue Data Quality evaluate rules?
+  back: At rest on Data Catalog tables (on demand or scheduled) and in transit inside Glue ETL jobs with the Evaluate Data Quality transform.
+- id: dq-c-dq-actions
+  front: What can a pipeline do when data quality rules fail?
+  back: Fail the job before writing, route failing rows to a quarantine location, and publish results to CloudWatch and EventBridge to alert or stop downstream steps.
+- id: dq-c-dq-anomaly
+  front: How does Glue Data Quality catch a change that every row-level rule accepts?
+  back: Anomaly detection learns the normal range of statistics (row count, mean, distinct values) over past runs and flags unusual values.
+- id: dq-c-databrew-profile
+  front: What does a Glue DataBrew profile job produce?
+  back: Per-column statistics (missing, distinct, min, max, mean, distribution, outliers, correlations) without code, and validation of attached data quality rulesets.
+- id: dq-c-automated-labeling
+  front: How does Ground Truth automated data labeling reduce cost?
+  back: Active learning trains a model on human labels, auto-labels the items it is confident about and sends only uncertain items to people. It pays off on large datasets.
+- id: dq-c-consolidation
+  front: What is annotation consolidation?
+  back: Merging the answers of several workers for the same item into one label, for example a confidence-weighted vote, to reduce individual mistakes.
+- id: dq-c-labeling-availability
+  front: Which labeling services stopped accepting new customers in 2026?
+  back: SageMaker Ground Truth, Amazon A2I and the Mechanical Turk workforce (30 July 2026; existing customers keep access). Ground Truth Plus ended on 30 June 2026.
+- id: dq-c-a2i-builtin
+  front: Which services have built-in Amazon A2I integrations?
+  back: Amazon Textract (key-value extraction) and Amazon Rekognition (content moderation); any other model uses a custom task type and StartHumanLoop.
+- id: dq-c-genai-human-data
+  front: What is the difference between demonstration data and preference data?
+  back: Demonstrations are ideal responses written for prompts (for supervised fine-tuning); preferences rank or choose between responses (for RLHF, DPO and reward models).
+- id: dq-c-facets
+  front: In SageMaker Clarify, what are facet a and facet d?
+  back: Facet d is the sensitive group you select (for example age < 25); facet a is everyone else.
+- id: dq-c-distribution-metrics
+  front: Which Clarify pre-training metrics compare the label distributions of two facets?
+  back: KL and JS divergence, the Lp-norm (LP), total variation distance (TVD) and Kolmogorov-Smirnov (KS).
+- id: dq-c-clarify-where
+  front: Where can a SageMaker Clarify bias analysis run?
+  back: As a processing job, from Data Wrangler (bias report), in SageMaker Pipelines as a ClarifyCheckStep, and in production through Model Monitor bias drift monitoring.
+- id: dq-c-proxy
+  front: Why isn't dropping the sensitive attribute enough to remove bias?
+  back: Other features (postal code, name, school) act as proxies. Keep the attribute for measurement and evaluate outcomes per group.
+- id: dq-c-imbalance-metrics
+  front: Which metrics should you use for a rare positive class?
+  back: Recall, precision, F1 and PR AUC (and the business cost of errors), not accuracy.
+- id: dq-c-scale-pos-weight
+  front: How do you set XGBoost scale_pos_weight for imbalanced data?
+  back: Roughly the number of negative examples divided by the number of positive examples.
+- id: dq-c-resample-train-only
+  front: Which split may you oversample or augment?
+  back: Only the training set, after splitting; validation and test keep the real class distribution.
+- id: dq-c-kfold
+  front: When is k-fold cross-validation worth its cost?
+  back: On small datasets, where one holdout split gives a noisy estimate; each of k folds serves once as the validation set.

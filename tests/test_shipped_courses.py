@@ -24,7 +24,7 @@ def shipped() -> Catalog:
 
 def test_shipped_courses_load_without_errors(shipped: Catalog):
     assert not shipped.errors, "\n".join(str(error) for error in shipped.errors)
-    assert {"terraform", "aws-saa"} <= set(shipped.courses)
+    assert {"terraform", "aws-saa", "aws-mla"} <= set(shipped.courses)
 
 
 def test_shipped_lessons_and_lab_instructions_render(shipped: Catalog):

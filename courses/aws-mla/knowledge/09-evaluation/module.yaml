@@ -1,0 +1,8 @@
+title: Evaluating models and AI systems
+description: Measure classic models with classification, regression, forecasting and ranking metrics against baselines; explain predictions with SHAP and check post-training bias; debug convergence; track experiments with managed MLflow and compare candidates with shadow tests; and evaluate generative AI with NLP metrics, LLM-as-a-judge, human review, RAG and agent evaluations.
+domain: develop
+objectives:
+  - Choose and compute the right metric for classification, regression, forecasting, ranking and clustering, and pick decision thresholds
+  - Explain models globally and per prediction with SHAP and partial dependence, and compute post-training bias metrics
+  - Track experiments reproducibly with SageMaker AI managed MLflow and compare candidates with production using baselines and shadow tests
+  - Evaluate foundation models, RAG systems and agents with NLP metrics, LLM-as-a-judge, human evaluation and Amazon Bedrock evaluations

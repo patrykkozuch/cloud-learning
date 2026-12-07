@@ -1,0 +1,43 @@
+title: Clean data and engineer features
+summary: Turn a messy customer export into features a model can learn from - fix spellings and impossible values, drop duplicates, impute, cap, log-transform, scale and encode, fit every statistic on the training split only, and write the CSV layout SageMaker AI built-in algorithms read.
+difficulty: intermediate
+mode: faded
+minutes: 40
+domain: data
+modules: [transform-features, quality-bias]
+tags: [python, s3, feature-engineering, data-leakage]
+objectives:
+  - Fix inconsistent categories, treat impossible values as missing and remove duplicates before splitting
+  - Impute with training medians and add a missing-value indicator
+  - Cap outliers with the 1.5 x IQR rule, log-transform and standardize a skewed feature
+  - Encode ordered, nominal and cyclical features
+  - Fit preprocessing statistics on the training split only and save them for inference
+  - Write CSV training data with the label first and no header, one S3 prefix per channel
+open: [prepare.py, customers.csv]
+actions:
+  - label: Run preparation
+    command: python prepare.py
+  - label: List outputs
+    command: aws s3 ls s3://ml-feature-prep --recursive
+  - label: Peek at train.csv
+    command: aws s3 cp s3://ml-feature-prep/churn/train/train.csv - | head -5
+  - label: Show statistics
+    command: aws s3 cp s3://ml-feature-prep/churn/preprocessing.json -
+checks:
+  - name: clean() fixes spellings, impossible ages and duplicates
+    run: python "$LAB_DIR/checks/check.py" clean
+  - name: fit() learns the spend cap and scaling statistics
+    run: python "$LAB_DIR/checks/check.py" fit
+  - name: transform() imputes, caps, scales and encodes
+    run: python "$LAB_DIR/checks/check.py" transform
+  - name: to_csv() writes the label first and no header
+    run: python "$LAB_DIR/checks/check.py" csv
+  - name: Training-only statistics and both channels are in S3
+    run: python "$LAB_DIR/checks/check.py" output
+    hint: Click **Run preparation** after finishing the TODOs, then run the checks again.
+hints:
+  - "A set of IDs you've already seen makes deduplication a one-pass loop: skip a row whose `customer_id` is in the set."
+  - "`dict(row)` copies a row, so you can change the copy: `fixed = dict(row); fixed[\"region\"] = row[\"region\"].strip().lower()`."
+  - "Fitting on `rows` lets validation rows shape the medians and the scaling. That leak makes validation scores look better than production will be."
+  - "Apply the same steps in fit() and transform(): `math.log1p(min(spend_median if s is None else s, spend_cap))` for every training row, then `statistics.fmean` and `statistics.pstdev`."
+  - "In to_csv(), drop the header line and write `[row[\"churned\"], *features]`."

@@ -1,0 +1,54 @@
+title: A release gate with CloudFormation and Step Functions
+summary: Deploy two CloudFormation stacks that share values through exports, and build an event-driven quality gate - an EventBridge rule starts a Step Functions state machine that checks a model's metrics, queues a deployment request or fails with a named error, and retries with backoff.
+difficulty: intermediate
+mode: faded
+minutes: 45
+domain: deploy
+modules: [provisioning, mlops]
+tags: [cloudformation, step-functions, eventbridge, sqs, iam]
+objectives:
+  - Share values between stacks with Export and Fn::ImportValue
+  - Grant a state machine only the action and resource it needs
+  - Branch on several metrics with a Choice state and end failures with a named error
+  - Handle transient errors with Retry and Catch
+  - Start a workflow from matching events only, passing just the event detail
+open: [shared.yaml, quality-gate.yaml]
+actions:
+  - label: Deploy shared stack
+    command: aws cloudformation deploy --stack-name ml-shared --template-file shared.yaml
+  - label: Deploy quality gate
+    command: s=$(aws cloudformation describe-stacks --stack-name churn-quality-gate --query 'Stacks[0].StackStatus' --output text 2>/dev/null); if [ "$s" = ROLLBACK_COMPLETE ]; then aws cloudformation delete-stack --stack-name churn-quality-gate && aws cloudformation wait stack-delete-complete --stack-name churn-quality-gate; fi; aws cloudformation deploy --stack-name churn-quality-gate --template-file quality-gate.yaml --capabilities CAPABILITY_NAMED_IAM
+  - label: Send churn evaluation
+    command: aws events put-events --entries file://events/churn-good.json
+  - label: Send low-recall evaluation
+    command: aws events put-events --entries file://events/churn-low-recall.json
+  - label: Send fraud evaluation
+    command: aws events put-events --entries file://events/fraud-good.json
+  - label: List executions
+    command: aws stepfunctions list-executions --state-machine-arn "$(aws stepfunctions list-state-machines --query "stateMachines[?name=='churn-quality-gate'].stateMachineArn" --output text)" --query 'executions[].[startDate,status]' --output table
+  - label: Read deployment queue
+    command: aws sqs receive-message --queue-url "$(aws sqs get-queue-url --queue-name model-deployment-requests --query QueueUrl --output text)" --max-number-of-messages 10 --query 'Messages[].Body'
+  - label: Delete stacks
+    command: aws cloudformation delete-stack --stack-name churn-quality-gate && aws cloudformation wait stack-delete-complete --stack-name churn-quality-gate; aws cloudformation delete-stack --stack-name ml-shared
+    confirm: true
+checks:
+  - name: Both templates are valid
+    run: python "$LAB_DIR/checks/check.py" templates
+  - name: The shared stack exports the queue
+    run: python "$LAB_DIR/checks/check.py" exports
+    hint: Click **Deploy shared stack** after TODO 1.
+  - name: The state machine role is least privilege
+    run: python "$LAB_DIR/checks/check.py" role
+    hint: Click **Deploy quality gate** after each change to quality-gate.yaml.
+  - name: The gate checks AUC and recall
+    run: python "$LAB_DIR/checks/check.py" gate
+  - name: Queueing retries and catches errors
+    run: python "$LAB_DIR/checks/check.py" errors
+  - name: Only churn evaluations start the gate
+    run: python "$LAB_DIR/checks/check.py" events
+hints:
+  - "An export: `Export:` with `Name: ml-shared-DeploymentQueueUrl` under the output. Deploy the shared stack before the gate stack, which imports it."
+  - "`Action: sqs:SendMessage` and `Resource: !ImportValue ml-shared-DeploymentQueueArn`."
+  - "Choice with two conditions: `- And: [{Variable: $.metrics.auc, NumericGreaterThanEquals: 0.85}, {Variable: $.metrics.recall, NumericGreaterThanEquals: 0.80}]` plus `Next: RequestDeployment`."
+  - "Content filtering in the pattern: `detail: {model_package_group: [churn]}`."
+  - "If the gate stack fails to create, the deploy button deletes the rolled-back stack and tries again; read the failure reason in the check output."

@@ -1,0 +1,7 @@
+{
+  "note": "Hypothetical rates in USD per 1,000 tokens, as in the lesson's worked example. Real rates are on the Amazon Bedrock pricing page.",
+  "input": 0.0003,
+  "output": 0.0025,
+  "cache_read": 0.00003,
+  "cache_write": 0.000375
+}

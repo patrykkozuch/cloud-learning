@@ -1,0 +1,273 @@
+- id: fnd-lifecycle-order
+  prompt: A team has a business goal and access to historical data. Which sequence of activities follows the ML lifecycle?
+  choices:
+    - text: Frame the problem and agree a success metric, prepare the data and features, train and evaluate, deploy, then monitor and retrain
+      correct: true
+    - text: Train a model, deploy it, then decide which business metric it should improve
+      why: Without an agreed metric and baseline there is no way to tell whether the model is good enough to deploy.
+    - text: Deploy an endpoint, collect predictions, then label the data that came in
+      why: You need a trained model before there is anything to deploy.
+    - text: Prepare the data, deploy it to an endpoint, then train on the endpoint's traffic
+  explanation: The lifecycle is a loop. Monitoring in production feeds new data and evidence of drift back into data preparation and retraining.
+
+- id: fnd-business-metric
+  prompt: A payments team asks for "the most accurate fraud model possible". Fraud is 0.2% of transactions. What should the ML engineer do first?
+  choices:
+    - text: Agree a business-aligned metric and a baseline with the team, such as the share of fraud caught at an acceptable false-positive rate
+      correct: true
+    - text: Optimize accuracy, as requested
+      why: A model that says "not fraud" for every transaction is 99.8% accurate and catches nothing.
+    - text: Start hyperparameter tuning with accuracy as the objective metric
+      why: Tuning toward the wrong metric only finds a better version of the wrong model.
+    - text: Collect more data before talking about metrics
+  explanation: With rare positives, accuracy hides failure. Precision, recall or a cost-weighted metric tied to the business outcome is what the model should be judged on.
+
+- id: fnd-when-not-ml
+  prompt: Which task is the WORST fit for machine learning?
+  choices:
+    - text: Calculating sales tax from a published rate table
+      correct: true
+      why: The rule is known and exact. Code that applies the table is cheaper, explainable and always right.
+    - text: Predicting which customers are likely to cancel next month
+    - text: Flagging unusual login patterns that may be account takeovers
+    - text: Routing free-text support tickets to the right team
+  explanation: Use ML when the rule is too complex to write down but can be learned from examples. When an exact rule exists, write the rule.
+
+- id: fnd-mlops-why
+  type: multi
+  domain: deploy
+  prompt: Which TWO are reasons an ML system needs MLOps practices beyond ordinary application CI/CD?
+  choices:
+    - text: The model's behavior depends on data, and production data changes over time
+      correct: true
+    - text: A model is only reproducible if the code, data version, hyperparameters and environment are all recorded
+      correct: true
+    - text: ML code cannot be stored in Git
+    - text: Models never need automated tests
+    - text: CI/CD tools cannot build containers for ML frameworks
+  explanation: A trained model is the product of code and data. MLOps versions both, automates training and deployment, and monitors the model for drift so it can be retrained.
+
+- id: fnd-genai-lifecycle
+  prompt: How does building an application on a foundation model in Amazon Bedrock usually differ from building a classic custom model?
+  choices:
+    - text: The work shifts from training a model from scratch to selecting a model, writing prompts, grounding it with your data and evaluating its output
+      correct: true
+    - text: Data preparation is no longer needed
+      why: RAG documents, fine-tuning datasets and evaluation sets all need careful preparation.
+    - text: Monitoring is no longer needed, because the provider maintains the model
+      why: You still monitor quality, cost, latency, safety and drift in your own inputs.
+    - text: Foundation models cannot be customized, so there is no model development step
+      why: Bedrock supports supervised fine-tuning, reinforcement fine-tuning and distillation for supported models, and can import customized open-weight models.
+  explanation: The lifecycle stays the same loop, but the effort moves to model selection, prompt and retrieval design, customization when needed, and evaluation.
+
+- id: fnd-textract-invoices
+  prompt: A company wants to pull text, form fields and tables out of scanned invoices. The team has no ML experience and wants the least development effort. What should it use?
+  choices:
+    - text: Amazon Textract
+      correct: true
+    - text: An object detection model trained with SageMaker AI
+      why: "Possible, but it needs labeled data, training and hosting: the most effort, not the least."
+    - text: Amazon Rekognition text detection
+      why: Rekognition finds short text in images, such as signs. It does not understand forms or tables.
+    - text: Amazon Comprehend
+      why: Comprehend analyzes text that you already have. It cannot read scanned images.
+  explanation: When a managed AI service covers the task, it is almost always the lowest-effort answer. Textract adds forms, tables, queries and expense analysis on top of OCR.
+
+- id: fnd-full-control
+  prompt: "A team needs full control over its training code, the framework version and the instance type, and will host the resulting model behind its own endpoint. Which service fits best?"
+  choices:
+    - text: Amazon SageMaker AI
+      correct: true
+    - text: Amazon Comprehend custom classification
+      why: Comprehend trains the model for you; you control neither the code nor the instances.
+    - text: Amazon Bedrock on-demand inference
+      why: Bedrock serves foundation models through an API; you don't choose instances or training code.
+    - text: Amazon Personalize
+      why: Personalize is a managed recommendation service with predefined recipes.
+  explanation: SageMaker AI is the managed ML platform for custom training and hosting. You bring the code or pick a built-in algorithm and choose the instances.
+
+- id: fnd-bedrock-what
+  prompt: What does Amazon Bedrock provide?
+  choices:
+    - text: Serverless API access to foundation models from Amazon and other providers, with tools to customize them, ground them in your data, build agents and apply guardrails
+      correct: true
+    - text: Managed Jupyter notebooks for training any model on GPU instances
+      why: That describes SageMaker AI Studio and training jobs.
+    - text: A managed vector database
+      why: Bedrock Knowledge Bases use a vector store such as OpenSearch Serverless or S3 Vectors; Bedrock itself is not one.
+    - text: Bare-metal GPU instances that you patch and scale yourself
+  explanation: Bedrock is serverless. You call a model by ID and pay per token, or buy Provisioned Throughput for steady high-volume workloads.
+
+- id: fnd-jumpstart
+  prompt: A team wants to deploy an open-weight LLM on instances it chooses, inside its own VPC, and later fine-tune it with its own data. What is the most direct starting point?
+  choices:
+    - text: SageMaker JumpStart
+      correct: true
+    - text: Amazon Bedrock on-demand inference
+      why: On-demand Bedrock models are serverless; you can't choose the instances they run on.
+    - text: Amazon Comprehend
+    - text: Amazon Rekognition Custom Labels
+  explanation: JumpStart is a hub of pre-trained models and solution templates that deploy to SageMaker AI endpoints you control, with fine-tuning recipes for many of them.
+
+- id: fnd-inferentia
+  domain: operate
+  prompt: Which SageMaker AI instance family uses chips designed by AWS for low-cost, high-throughput deep learning inference?
+  choices:
+    - text: ml.inf2 (AWS Inferentia2)
+      correct: true
+    - text: ml.trn1 (AWS Trainium)
+      why: Trainium is designed for training.
+    - text: ml.c7g (AWS Graviton)
+      why: Graviton is a general-purpose Arm CPU. It is cost-effective for CPU inference but has no ML accelerator.
+    - text: ml.r6i
+      why: R instances are memory-optimized CPUs.
+  explanation: Inferentia instances run models compiled with the AWS Neuron SDK and are a cost-optimized alternative to GPUs for many inference workloads.
+
+- id: fnd-trainium-inferentia
+  type: truefalse
+  domain: operate
+  prompt: AWS Trainium is designed for training deep learning models, and AWS Inferentia is designed for inference.
+  answer: true
+  explanation: Both use the AWS Neuron SDK. Choose them when the model's framework and operators are supported and price-performance matters.
+
+- id: fnd-model-dir
+  prompt: Where must a SageMaker AI training script save the trained model so that SageMaker uploads it to Amazon S3 when the job ends?
+  choices:
+    - text: "`/opt/ml/model`, also available as the `SM_MODEL_DIR` environment variable"
+      correct: true
+    - text: "`/opt/ml/input/data/train`"
+      why: That is where the `train` input channel is downloaded.
+    - text: "`/opt/ml/output/failure`"
+      why: Write an error message there when training fails; SageMaker shows it as the failure reason.
+    - text: Any folder, because SageMaker uploads the whole file system
+  explanation: SageMaker packs `/opt/ml/model` into `model.tar.gz` under the job's S3 output path. Anything written elsewhere is lost when the instance is released.
+
+- id: fnd-channel-path
+  prompt: A training job defines input channels named `train` and `validation` and uses File mode. Where does the container find the validation data?
+  choices:
+    - text: "In `/opt/ml/input/data/validation`, also given as `SM_CHANNEL_VALIDATION`"
+      correct: true
+    - text: In the S3 bucket; the script must download it with boto3
+      why: In File mode SageMaker downloads each channel before the script starts.
+    - text: "In `/opt/ml/model/validation`"
+    - text: In `/tmp`, under a random name
+  explanation: Each channel name becomes a folder under `/opt/ml/input/data/` and an environment variable `SM_CHANNEL_<NAME>`.
+
+- id: fnd-execution-role
+  domain: operate
+  prompt: A SageMaker AI training job fails with AccessDenied when it reads `s3://data-bucket/train/`. The engineer who started the job has full access to that bucket. What is the most likely cause?
+  choices:
+    - text: The execution role passed to the job lacks read access to the bucket; the job runs with that role, not with the caller's permissions
+      correct: true
+    - text: The bucket must be public for SageMaker AI to read it
+      why: Never make training data public. Grant the execution role access instead.
+    - text: SageMaker AI can only read buckets in another account
+    - text: The engineer must use the root user to start training jobs
+  explanation: The role in `RoleArn` is what SageMaker assumes to read data, pull images, write the model and send logs. Give it least-privilege access to exactly those resources.
+
+- id: fnd-passrole
+  domain: operate
+  prompt: Besides `sagemaker:CreateTrainingJob`, which permission does a user need to start a training job that uses an execution role?
+  choices:
+    - text: "`iam:PassRole` on that role"
+      correct: true
+    - text: "`sts:AssumeRole` on that role"
+      why: SageMaker assumes the role, not the user. The user only passes it.
+    - text: "`iam:CreateRole`"
+    - text: "`sagemaker:AssumeRole`"
+  explanation: "`iam:PassRole` stops users from handing a service a role more powerful than their own. Scope it to specific role ARNs, optionally with the `iam:PassedToService` condition."
+
+- id: fnd-model-artifact
+  prompt: What does a successful SageMaker AI training job leave in Amazon S3?
+  choices:
+    - text: A `model.tar.gz` archive of `/opt/ml/model` under the job's output path
+      correct: true
+    - text: A running endpoint that serves the model
+      why: Training and hosting are separate. You create a model and an endpoint from the artifact afterwards.
+    - text: A snapshot of the training instance's EBS volume
+    - text: Nothing; the model stays on the training instance
+  explanation: The artifact plus an inference container image is what you register in the Model Registry or deploy with CreateModel.
+
+- id: fnd-ephemeral-instances
+  type: truefalse
+  prompt: The instances of a SageMaker AI training job keep running, and billing, after the job finishes until you stop them.
+  answer: false
+  explanation: Training instances are released when the job ends, and billing stops. The exception is a warm pool, which you configure explicitly with `KeepAlivePeriodInSeconds` to reuse instances for the next job.
+
+- id: fnd-hyperparameters
+  prompt: How does SageMaker AI pass hyperparameters to a script-mode training script?
+  choices:
+    - text: As command-line arguments to the entry point, and in `/opt/ml/input/config/hyperparameters.json`
+      correct: true
+    - text: Only as environment variables named after each hyperparameter
+      why: The full set is also in the `SM_HPS` environment variable as JSON, but each one arrives as a command-line argument.
+    - text: In a file inside the training data channel
+    - text: SageMaker AI does not pass hyperparameters; they must be hard-coded
+  explanation: Script-mode scripts typically read them with `argparse`, for example `--epochs 20 --learning-rate 0.1`.
+
+- id: fnd-serving-contract
+  domain: deploy
+  prompt: Which requests must a custom inference container answer for SageMaker AI real-time hosting?
+  choices:
+    - text: "`GET /ping` for health checks and `POST /invocations` for predictions, on port 8080"
+      correct: true
+    - text: "`GET /health` and `POST /predict` on port 80"
+    - text: Any paths, as long as they are listed in the endpoint configuration
+    - text: gRPC calls on port 443
+  explanation: SageMaker sends health checks to `/ping` and forwards `InvokeEndpoint` payloads to `/invocations`. The prebuilt framework containers already implement this contract.
+
+- id: fnd-studio
+  prompt: Which SageMaker AI capability gives data scientists and ML engineers a web-based environment with JupyterLab and Code Editor to work on ML projects?
+  choices:
+    - text: SageMaker Studio
+      correct: true
+    - text: SageMaker Canvas
+      why: Canvas is a no-code workspace for analysts.
+    - text: SageMaker Ground Truth
+      why: Ground Truth labels data.
+    - text: SageMaker Model Monitor
+  explanation: Studio is the IDE for SageMaker AI, with spaces for JupyterLab and Code Editor and views of jobs, pipelines, models and endpoints.
+
+- id: fnd-canvas
+  prompt: A business analyst with no coding experience wants to predict customer churn from a CSV export and share the predictions. What should they use?
+  choices:
+    - text: SageMaker Canvas
+      correct: true
+    - text: A SageMaker AI training job with the built-in XGBoost algorithm
+      why: That works, but it requires code or API calls the analyst can't write.
+    - text: Amazon Personalize
+      why: Personalize recommends items; it does not predict churn from tabular data.
+    - text: Amazon Comprehend
+  explanation: Canvas is no-code ML. It prepares data (Data Wrangler is built in), trains models with AutoML and makes predictions in a point-and-click interface.
+
+- id: fnd-processing-job
+  domain: data
+  prompt: Which SageMaker AI job type should run a scikit-learn script that cleans raw data and splits it into training and test sets before training?
+  choices:
+    - text: A processing job
+      correct: true
+    - text: A training job
+      why: A training job could run the code, but processing jobs are built for data preparation, evaluation and other non-training steps.
+    - text: A batch transform job
+      why: Batch transform runs inference with a trained model.
+    - text: A Ground Truth labeling job
+  explanation: Processing jobs run a container with inputs mapped to `/opt/ml/processing/input` and outputs uploaded from `/opt/ml/processing/output`. SageMaker provides scikit-learn and Spark processors.
+
+- id: fnd-nightly-batch
+  domain: deploy
+  prompt: A retailer needs predictions for 50 million records once a night. Nothing calls the model during the day. Which way of serving the model is the most cost-effective?
+  choices:
+    - text: A batch transform job that runs each night
+      correct: true
+    - text: A real-time endpoint that runs all day
+      why: You would pay for instances 24 hours a day to use them for one hour.
+    - text: A serverless endpoint invoked 50 million times
+      why: Serverless suits intermittent, small requests; one large offline job is cheaper as batch.
+    - text: An asynchronous endpoint with one request per record
+  explanation: Batch transform starts instances, runs the whole dataset from S3 and shuts down. There is no endpoint to keep running.
+
+- id: fnd-out-of-scope
+  type: truefalse
+  prompt: According to the MLA-C02 exam guide, designing complete end-to-end ML architectures and setting an organization's ML strategy are out of scope for the exam.
+  answer: true
+  explanation: The exam targets the engineer who builds, deploys and operates ML and AI workloads. Architecture and strategy decisions belong to other roles and certifications.

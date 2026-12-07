@@ -1,0 +1,23 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Shared MLOps resources that several stacks use. Other stacks import the exported values with
+  Fn::ImportValue, so they never hard-code names or ARNs.
+
+Resources:
+  DeploymentQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: model-deployment-requests
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 1209600 # 14 days: approvers may be on holiday
+
+Outputs:
+  DeploymentQueueUrl:
+    Description: Where approved models wait for a deployment decision
+    Value: !Ref DeploymentQueue
+    Export:
+      Name: ml-shared-DeploymentQueueUrl
+  DeploymentQueueArn:
+    Value: !GetAtt DeploymentQueue.Arn
+    Export:
+      Name: ml-shared-DeploymentQueueArn

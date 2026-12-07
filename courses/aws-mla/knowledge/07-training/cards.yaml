@@ -1,0 +1,63 @@
+- id: tr-c-training-loop
+  front: What happens in one training step?
+  back: A forward pass on a batch produces predictions, the loss measures the error, a backward pass computes gradients, and the optimizer updates the weights by learning rate × gradient.
+- id: tr-c-losses
+  front: Which loss functions go with regression, binary and multiclass classification?
+  back: Mean squared error (or MAE/Huber) for regression, binary cross-entropy (log loss) for binary classification, categorical cross-entropy for multiclass.
+- id: tr-c-adam
+  front: Why are Adam and AdamW the default optimizers for deep learning?
+  back: They adapt the step size per weight using running averages of gradients, which converges reliably with little tuning; AdamW adds decoupled weight decay.
+- id: tr-c-warmup-decay
+  front: What do learning rate warmup and decay do?
+  back: Warmup raises the learning rate gradually at the start (protecting pre-trained weights and early stability); decay lowers it later so the model settles into a minimum.
+- id: tr-c-grad-accumulation
+  front: What is gradient accumulation?
+  back: Summing gradients over several small batches before one weight update, to get the effect of a larger batch within limited GPU memory.
+- id: tr-c-vanishing-exploding
+  front: How do you fix vanishing and exploding gradients?
+  back: "Vanishing: ReLU-type activations, normalization, residual connections, good initialization. Exploding: gradient clipping, a lower learning rate, normalization."
+- id: tr-c-input-modes
+  front: How do File, FastFile and Pipe input modes differ?
+  back: File downloads everything before training; FastFile exposes S3 objects as files and streams them on read; Pipe streams data through a FIFO that the script reads as a stream.
+- id: tr-c-warm-pools
+  front: What do SageMaker AI warm pools do?
+  back: Keep a training job's instances alive for KeepAlivePeriodInSeconds after it ends, so the next job with a matching configuration starts without provisioning delay.
+- id: tr-c-local-mode
+  front: What is SageMaker AI local mode for?
+  back: Running the same training (or inference) container on your own machine to catch script and container errors quickly, before paying for managed instances.
+- id: tr-c-metric-definitions
+  front: What are metric definitions in a training job?
+  back: Name and regex pairs that SageMaker AI applies to the job's logs to publish metrics to CloudWatch; tuning jobs use one as their objective.
+- id: tr-c-gpu-starved
+  front: GPU utilization is low and CPU utilization is high during training. What is the bottleneck?
+  back: The input pipeline (loading, decoding, augmentation). Add data loader workers, preprocess ahead of time, use faster formats or more CPU per GPU before adding GPUs.
+- id: tr-c-fsdp
+  front: What does sharded data parallelism (FSDP) do?
+  back: Splits parameters, gradients and optimizer states across GPUs and gathers them when needed, so models larger than one GPU's memory can be trained with data-parallel simplicity.
+- id: tr-c-trainium
+  front: Which AWS accelerator is built for training, and which SDK does it use?
+  back: AWS Trainium (Trn1, Trn2 instances), programmed through the AWS Neuron SDK with PyTorch or JAX. Inferentia is the inference counterpart.
+- id: tr-c-efa
+  front: Why does multi-node GPU training need Elastic Fabric Adapter (EFA)?
+  back: Gradient synchronization between nodes needs low-latency, high-bandwidth networking; EFA provides it on instance types such as P4d and P5.
+- id: tr-c-training-plans
+  front: What are SageMaker AI training plans?
+  back: Reservations of accelerator capacity for a future period, used by training jobs or HyperPod clusters, so planned large runs get the instances they need.
+- id: tr-c-bias-variance
+  front: How do you tell underfitting from overfitting?
+  back: Underfitting - training and validation errors both high. Overfitting - training error low, validation error much higher.
+- id: tr-c-bagging-boosting
+  front: Bagging or boosting?
+  back: Bagging trains independent models on bootstrap samples and averages them (reduces variance, e.g. random forest). Boosting trains models sequentially on previous errors (reduces bias, e.g. XGBoost).
+- id: tr-c-stacking
+  front: What is stacking, and what must you avoid?
+  back: A meta-model that learns to combine base models' predictions. Train it on out-of-fold predictions, or it learns from leaked training labels.
+- id: tr-c-transfer-learning
+  front: How do you use transfer learning with a small labeled dataset?
+  back: Start from a pre-trained model, freeze most early layers, train the final layers on your data with a low learning rate, and add augmentation.
+- id: tr-c-hyperband
+  front: What makes Hyperband different from other tuning strategies?
+  back: It starts many configurations with small budgets and keeps only the best, using intermediate metrics; it has its own early stopping.
+- id: tr-c-warm-start
+  front: What are the two warm start types for tuning jobs?
+  back: IdenticalDataAndAlgorithm (same data and algorithm, new ranges or limits) and TransferLearning (data or algorithm version changed). Up to five parent jobs.

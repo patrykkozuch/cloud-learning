@@ -1,0 +1,37 @@
+title: Prepare fine-tuning data without personal data
+summary: Turn raw support chats into a fine-tuning dataset for Amazon Bedrock - redact emails, phone numbers and card numbers (with a Luhn check, so order numbers survive), convert chats to the Bedrock conversation schema, and store the JSONL files encrypted with a customer managed KMS key.
+difficulty: intermediate
+mode: faded
+minutes: 35
+domain: data
+modules: [genai-data, genai-customization]
+tags: [python, generative-ai, bedrock, pii, kms, s3]
+objectives:
+  - Redact structured personal data with patterns, and avoid false positives with a checksum
+  - Write fine-tuning records in the Bedrock conversation schema, with alternating roles
+  - Drop records a customization job would reject or that teach nothing
+  - Encrypt training data with a customer managed KMS key
+open: [prepare_finetune.py, support_chats.jsonl]
+actions:
+  - label: Prepare data
+    command: python prepare_finetune.py
+  - label: Show first records
+    command: aws s3 cp s3://ml-finetune-data/support-assistant/train.jsonl - | head -3
+  - label: Show encryption
+    command: aws s3api head-object --bucket ml-finetune-data --key support-assistant/train.jsonl
+checks:
+  - name: redact() replaces emails and phone numbers
+    run: python "$LAB_DIR/checks/check.py" patterns
+  - name: Card numbers are redacted, order numbers are not
+    run: python "$LAB_DIR/checks/check.py" cards
+  - name: to_record() writes valid conversation records
+    run: python "$LAB_DIR/checks/check.py" records
+  - name: Clean, valid, encrypted JSONL files are in S3
+    run: python "$LAB_DIR/checks/check.py" output
+    hint: Click **Prepare data** after finishing the TODOs, then run the checks again.
+hints:
+  - "An email pattern that's good enough here: `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}`."
+  - "For phones, build it from parts: an optional `(?:\\+1[\\s.-]?)?`, an area code `\\(?\\d{3}\\)?`, then `[\\s.-]?\\d{3}[\\s.-]?\\d{4}`, wrapped in `(?<!\\d)` and `(?!\\d)`."
+  - "Luhn: `for position, digit in enumerate(reversed(digits))`, and double the digit when `position % 2 == 1`."
+  - "`CARD_CANDIDATE.sub(lambda m: \"[CARD]\" if luhn_valid(m.group()) else m.group(), text)` keeps order numbers."
+  - "In to_record(), build `messages` in a loop: skip an assistant turn while `messages` is empty, and append to `messages[-1]` when the role repeats. Then pop trailing user messages."

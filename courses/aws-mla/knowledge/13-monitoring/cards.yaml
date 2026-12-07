@@ -1,0 +1,66 @@
+- id: mn-c-drift-statistics
+  front: Which drift statistic fits which feature type?
+  back: Numeric - Kolmogorov-Smirnov statistic, Wasserstein distance or PSI on quantile bins. Categorical - chi-square test, Jensen-Shannon or L-infinity distance, or PSI on categories. Many features at once - a domain classifier.
+- id: mn-c-pvalues
+  front: Why are p-values a poor drift alarm on high-volume endpoints?
+  back: With millions of rows, tiny and harmless differences become statistically significant, so alarms fire constantly. Alert on effect sizes (PSI, KS statistic, Wasserstein) with thresholds tuned on history.
+- id: mn-c-baselines
+  front: Which baseline should drift be measured against?
+  back: Training data by default; a recent known-good production window when production preprocessing differs; the same period last year for seasonal patterns.
+- id: mn-c-leading-lagging
+  front: Leading or lagging indicators of model health?
+  back: Leading - data quality, input drift, prediction drift, attribution drift (available immediately). Lagging - accuracy, precision, recall, RMSE and business KPIs (need ground truth, often delayed).
+- id: mn-c-domain-classifier
+  front: How can you detect multivariate drift that per-feature tests miss?
+  back: Train a classifier to distinguish baseline rows from current rows; an AUC well above 0.5 means the joint distribution changed, and its feature importances show where.
+- id: mn-c-drift-alert-design
+  front: How do you keep drift alerts actionable?
+  back: Require persistence (for example two of three windows), weigh features by importance, tune thresholds by backtesting on history, and check data quality before considering retraining.
+- id: mn-c-data-capture
+  front: What does endpoint data capture record, and where?
+  back: A sampled percentage of requests and/or responses, as JSON Lines in S3 partitioned by endpoint, variant and hour, with event and inference IDs; optionally encrypted with KMS. Batch transform supports it too; serverless endpoints don't.
+- id: mn-c-inference-id
+  front: How are ground truth labels matched to captured predictions?
+  back: Clients send an InferenceId with each request; labels are stored later with the same ID, and model quality jobs join the two.
+- id: mn-c-baseline-files
+  front: What does a Model Monitor baselining job produce?
+  back: statistics.json (per-feature statistics and distributions of the baseline data) and constraints.json (suggested rules for types, completeness and ranges), which you review and edit.
+- id: mn-c-monitoring-status
+  front: How does a Model Monitor execution report its result?
+  back: The execution ends as Completed, CompletedWithViolations or Failed, writes a constraint violations report to S3, and can publish per-feature CloudWatch metrics for alarms.
+- id: mn-c-evidently
+  front: How does Evidently fit into AWS monitoring?
+  back: It is an open-source library that AWS references as a Model Monitor alternative; its drift presets choose tests such as KS, PSI, Wasserstein or chi-square per column, and its reports and metrics can be published to S3 and CloudWatch from scheduled jobs.
+- id: mn-c-anomaly-detection
+  front: When should an alarm use CloudWatch anomaly detection instead of a fixed threshold?
+  back: When the metric has daily or weekly patterns (mean scores, traffic, token use); anomaly detection learns the expected band and alarms when values leave it.
+- id: mn-c-variant-dimension
+  front: How do you see endpoint health per production variant?
+  back: SageMaker AI endpoint metrics such as Invocations, ModelLatency and Invocation5XXErrors have EndpointName and VariantName dimensions.
+- id: mn-c-ab-pitfalls
+  front: What are common A/B testing mistakes?
+  back: Stopping early when a variant looks better, letting users switch between variants, ignoring novelty effects, judging by one metric only, and reporting averages that hide harm to segments.
+- id: mn-c-pipeline-events
+  front: How do you get notified about failed ML jobs and pipelines?
+  back: EventBridge rules on state change events (SageMaker AI training, processing and transform jobs, pipeline executions, Glue jobs, Batch jobs) with status Failed, targeting SNS; CloudWatch alarms on Step Functions ExecutionsFailed.
+- id: mn-c-devops-guru
+  front: What does Amazon DevOps Guru do?
+  back: Uses ML on operational metrics, events and logs of an application's resources to detect anomalies, group them into insights and suggest remediation, with notifications through SNS and EventBridge.
+- id: mn-c-invocation-logging
+  front: What does Bedrock model invocation logging capture, and what doesn't CloudTrail capture?
+  back: Invocation logging captures request and response bodies with model ID, identity and token counts to S3 or CloudWatch Logs. CloudTrail records the API call and caller but not prompts or responses.
+- id: mn-c-request-metadata
+  front: How can Bedrock usage be attributed to applications or tenants that share a role?
+  back: Pass requestMetadata key-value pairs (such as application and tenant) on Converse calls and aggregate the invocation logs, or give each application its own tagged application inference profile.
+- id: mn-c-genai-observability
+  front: What does CloudWatch generative AI observability provide?
+  back: Curated views of model invocations and of agents (sessions, traces and spans from AgentCore or OpenTelemetry-instrumented frameworks), with latency, token use and errors per step.
+- id: mn-c-guardrail-metrics
+  front: How do you monitor what a Bedrock guardrail is doing?
+  back: CloudWatch metrics in AWS/Bedrock/Guardrails such as InvocationsIntervened, broken down by policy type and by input or output, plus guardrail traces in responses and logs.
+- id: mn-c-grounding-monitoring
+  front: How can hallucinations in a RAG application be monitored?
+  back: Contextual grounding checks score each response against retrieved sources (block or log below thresholds), judge-based faithfulness scoring runs on samples, and the resulting rates feed alarms.
+- id: mn-c-online-evaluations
+  front: What are online evaluations for agents?
+  back: AgentCore Evaluations scores a sample of live sessions continuously with built-in or custom evaluators and reports results to CloudWatch, so quality changes are visible without a release.

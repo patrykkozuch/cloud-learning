@@ -1,0 +1,349 @@
+- id: ap-regression
+  prompt: An insurer wants to predict the cost of each new claim in dollars, from claim details and the customer's history. Which type of ML problem is this?
+  choices:
+    - text: Regression
+      correct: true
+    - text: Binary classification
+      why: Classification predicts a category, such as "expensive" or "cheap", not an amount.
+    - text: Clustering
+      why: Clustering finds groups without a label; here the label (claim cost) is known for past claims.
+    - text: Multi-label classification
+  explanation: Predicting a continuous number from labeled examples is supervised regression.
+
+- id: ap-multilabel
+  prompt: Each support ticket can be about billing, a technical fault and a cancellation at the same time. The model must return every topic that applies. Which problem type fits?
+  choices:
+    - text: Multi-label classification
+      correct: true
+    - text: Multiclass classification
+      why: Multiclass assigns exactly one class per item.
+    - text: Regression
+    - text: Topic modeling with no labels
+      why: The topics are known and labeled, so this is supervised.
+  explanation: Multi-label models output an independent yes/no decision for each label, so one item can carry several labels.
+
+- id: ap-clustering
+  prompt: Marketing wants to discover groups of customers with similar purchase behavior. There are no predefined segments or labels. Which SageMaker AI built-in algorithm fits best?
+  choices:
+    - text: K-Means
+      correct: true
+    - text: XGBoost
+      why: XGBoost is supervised and needs a label to learn.
+    - text: Linear Learner
+      why: Linear Learner is supervised (regression or classification).
+    - text: DeepAR
+      why: DeepAR forecasts time series.
+  explanation: K-Means is unsupervised clustering; you choose k and interpret the resulting groups.
+
+- id: ap-rcf
+  prompt: An operations team wants to flag unusual spikes in streaming sensor readings. Nobody has labeled past anomalies. Which SageMaker AI built-in algorithm is designed for this?
+  choices:
+    - text: Random Cut Forest
+      correct: true
+    - text: XGBoost
+      why: A supervised classifier needs labeled anomalies.
+    - text: Factorization Machines
+    - text: BlazingText
+  explanation: Random Cut Forest assigns an anomaly score to each data point without labels; high scores indicate outliers.
+
+- id: ap-forecast-canvas
+  prompt: A retailer's analysts want to forecast weekly demand for 20,000 products, using prices and promotions as related data, without writing code. Their AWS account has never used Amazon Forecast. What does AWS recommend?
+  choices:
+    - text: Time-series forecasting in Amazon SageMaker Canvas
+      correct: true
+    - text: Amazon Forecast
+      why: Amazon Forecast stopped accepting new customers in 2024; AWS recommends SageMaker Canvas instead.
+    - text: Amazon Personalize
+      why: Personalize builds recommendations, not demand forecasts.
+    - text: SageMaker AI script mode with a custom PyTorch model
+      why: That works, but it requires code, which the analysts want to avoid.
+  explanation: Canvas offers no-code time-series forecasting with AutoML, and is the migration path AWS documents for Amazon Forecast users.
+
+- id: ap-deepar
+  prompt: An ML team needs one model trained across thousands of related time series, with probabilistic forecasts (for example the 10th, 50th and 90th percentiles). Which SageMaker AI built-in algorithm fits?
+  choices:
+    - text: DeepAR
+      correct: true
+    - text: Linear Learner
+    - text: K-Means
+    - text: Object2Vec
+  explanation: DeepAR is a recurrent neural network that learns across many related series and outputs quantile forecasts, which also helps cold-start items with little history.
+
+- id: ap-factorization-machines
+  prompt: A click-prediction dataset has millions of rows of one-hot encoded user IDs and item IDs, so almost every value is zero. Which SageMaker AI built-in algorithm is designed for this kind of sparse data?
+  choices:
+    - text: Factorization Machines
+      correct: true
+    - text: Principal Component Analysis
+    - text: Semantic Segmentation
+    - text: Random Cut Forest
+  explanation: Factorization Machines model interactions between features in high-dimensional sparse data, the classic case being click prediction and recommendations.
+
+- id: ap-personalize
+  prompt: An online store wants real-time product recommendations based on users' clicks and purchases. The team has no ML specialists and wants a managed service. Which service fits?
+  choices:
+    - text: Amazon Personalize
+      correct: true
+    - text: A custom Factorization Machines model on SageMaker AI
+      why: That works but requires ML expertise to build, tune and host.
+    - text: Amazon Comprehend
+    - text: Amazon Rekognition
+  explanation: Personalize trains and hosts recommendation models from interaction, item and user data, with real-time and batch recommendations.
+
+- id: ap-xgboost-tabular
+  prompt: A churn dataset has 40 numeric and categorical columns and a yes/no label. The team wants strong accuracy quickly with a SageMaker AI built-in algorithm. Which is the usual first choice?
+  choices:
+    - text: XGBoost (or another gradient-boosted tree algorithm such as LightGBM or CatBoost)
+      correct: true
+    - text: Image Classification
+    - text: Sequence-to-Sequence
+    - text: K-Means
+      why: K-Means is unsupervised and ignores the label.
+  explanation: Gradient-boosted trees are the strongest general-purpose choice for tabular data; they handle mixed feature types and missing values and need little scaling.
+
+- id: ap-blazingtext
+  prompt: An ML team must classify tens of millions of short product titles into categories, and wants a SageMaker AI built-in algorithm that trains in minutes. Which one fits?
+  choices:
+    - text: BlazingText in text classification mode
+      correct: true
+    - text: DeepAR
+    - text: Random Cut Forest
+    - text: IP Insights
+  explanation: BlazingText provides fast Word2Vec embeddings and supervised text classification that scale to very large corpora.
+
+- id: ap-object-detection
+  prompt: A parking operator wants to count and locate every car in camera images. Which computer vision task type is this?
+  choices:
+    - text: Object detection
+      correct: true
+    - text: Image classification
+      why: Classification assigns labels to the whole image; it doesn't locate or count objects.
+    - text: Semantic segmentation
+      why: Segmentation labels pixels by class, but does not separate one car from the next.
+    - text: Optical character recognition
+  explanation: Object detection returns a class and a bounding box for each object, which makes counting and locating possible.
+
+- id: ap-transcribe-call-analytics
+  prompt: A contact center wants transcripts of recorded calls, with the agent and customer separated, sentiment, and card numbers redacted. The team has no ML expertise. Which service fits?
+  choices:
+    - text: Amazon Transcribe Call Analytics
+      correct: true
+    - text: Amazon Polly
+      why: Polly converts text to speech.
+    - text: Amazon Lex
+      why: Lex builds conversational bots.
+    - text: A speech model trained from scratch on SageMaker AI
+  explanation: Transcribe Call Analytics adds speaker separation, sentiment, issue detection, summaries and PII redaction to call transcription.
+
+- id: ap-translate-terminology
+  prompt: A company uses Amazon Translate for product manuals. Brand and product names must always be translated the same way, or not at all. What is the simplest fix?
+  choices:
+    - text: Add a custom terminology to the translation requests
+      correct: true
+    - text: Fine-tune a foundation model on Amazon Bedrock
+      why: Possible, but far more effort than a terminology file.
+    - text: Use Amazon Comprehend to detect the names first
+    - text: Use Amazon Polly lexicons
+      why: Polly lexicons control pronunciation in speech, not translation.
+  explanation: Custom terminology tells Translate exactly how to render specific terms; parallel data can adapt the style further.
+
+- id: ap-rekognition-custom-labels
+  prompt: A manufacturer wants to recognize its own product models in photos. It has about 1,000 labeled images and no ML expertise. Which option needs the least effort?
+  choices:
+    - text: Amazon Rekognition Custom Labels
+      correct: true
+    - text: Amazon Rekognition label detection without customization
+      why: The pre-trained labels know "bottle" or "shoe", not your specific product models.
+    - text: A custom PyTorch model trained on SageMaker AI
+      why: Works, but needs ML expertise and more effort.
+    - text: Amazon Textract
+  explanation: Custom Labels trains an image classifier or object detector from a small labeled set, without ML expertise.
+
+- id: ap-comprehend-custom
+  prompt: A bank wants to route customer emails into 12 bank-specific categories. It has 5,000 labeled examples and no ML team. Which option fits?
+  choices:
+    - text: Amazon Comprehend custom classification
+      correct: true
+    - text: Amazon Comprehend sentiment analysis
+      why: Sentiment returns positive, negative, neutral or mixed, not your categories.
+    - text: Amazon Translate
+    - text: Amazon Textract
+  explanation: Comprehend custom classification trains a model on your labeled documents and serves it through an endpoint or batch jobs.
+
+- id: ap-bda
+  prompt: An insurer receives claims as PDFs, photos, voicemails and short videos. It wants structured information extracted from all of them by one managed service, with as little custom code as possible. Which service fits?
+  choices:
+    - text: Amazon Bedrock Data Automation with blueprints
+      correct: true
+    - text: Amazon Textract only
+      why: Textract handles documents and images of text, not audio or video.
+    - text: Amazon Transcribe only
+    - text: Amazon Rekognition only
+  explanation: Bedrock Data Automation turns documents, images, audio and video into structured output; blueprints define custom fields to extract.
+
+- id: ap-canvas
+  prompt: Business analysts with a CSV of past loan outcomes want to build and use a prediction model without writing code. Which SageMaker AI capability fits?
+  choices:
+    - text: SageMaker Canvas
+      correct: true
+    - text: SageMaker HyperPod
+      why: HyperPod runs large distributed training clusters.
+    - text: Script mode in a SageMaker training job
+    - text: SageMaker JumpStart
+      why: JumpStart offers pre-trained models and notebooks, mostly for code-first users.
+  explanation: Canvas imports data, prepares it, trains with AutoML and generates predictions through a visual interface.
+
+- id: ap-interpretable
+  prompt: A lender must explain every credit decision to regulators in terms of the applicant's features. A logistic regression model and a deep neural network have nearly the same accuracy. What should the ML engineer choose?
+  choices:
+    - text: The logistic regression model, because its coefficients explain each decision directly at almost no accuracy cost
+      correct: true
+    - text: The deep neural network, because it is the most advanced model
+    - text: An ensemble of both models, to gain a little accuracy
+      why: Ensembles are even harder to explain.
+    - text: A foundation model that writes an explanation for each decision
+      why: Generated text is not a faithful explanation of how a model decided.
+  explanation: When accuracy is similar, prefer the interpretable model. If a complex model is needed, add feature attributions such as SHAP values.
+
+- id: ap-ai-service-fit
+  type: multi
+  prompt: Which TWO conditions favor using a managed AI service such as Amazon Comprehend or Amazon Rekognition over training a custom model?
+  choices:
+    - text: The task is a common one (OCR, sentiment, speech to text) that the service already performs well
+      correct: true
+    - text: The team has little ML expertise and needs results quickly
+      correct: true
+    - text: The problem needs full control over the model architecture and training code
+      why: That calls for SageMaker AI.
+    - text: The data uses a proprietary sensor format that no service understands
+    - text: Interpretability requires inspecting every model weight
+  explanation: AI services trade control for speed and simplicity. When they fit the task, they are usually the cheapest and fastest path.
+
+- id: ap-context-window
+  prompt: A team wants a foundation model to summarize contracts of about 250,000 tokens each in a single request. What must it check first when choosing a model?
+  choices:
+    - text: That the model's context window can hold the whole contract plus the prompt and the summary, or else plan to split the contract and combine partial summaries
+      correct: true
+    - text: That the model supports image generation
+    - text: That the model has the most parameters available
+      why: Size doesn't decide how much text fits in one request.
+    - text: That the model supports fine-tuning
+  explanation: Input and output tokens must fit into the context window. Long documents need a long-context model or a chunk-and-combine approach.
+
+- id: ap-small-model
+  prompt: A company will classify 50 million short messages a day with a foundation model. In its evaluation, a small model is as accurate as a large one. Which choice is best?
+  choices:
+    - text: Use the small model, which costs less per token and responds faster at the same quality
+      correct: true
+    - text: Use the large model, because larger models are always safer
+    - text: Fine-tune the large model first
+      why: There's no quality gap to close.
+    - text: Use the large model with Provisioned Throughput
+      why: That pays for capacity the task doesn't need.
+  explanation: Pick the smallest model that meets the quality bar on your own evaluation; at this volume, price and latency per request dominate.
+
+- id: ap-multimodal-model
+  prompt: Users want to ask questions about charts and scanned tables inside PDF reports. Which kind of foundation model is needed?
+  choices:
+    - text: A multimodal model that accepts images or documents as input
+      correct: true
+    - text: A text embedding model
+      why: Embedding models return vectors, not answers.
+    - text: A text-only model given the PDF's file name
+    - text: A speech-to-speech model
+  explanation: Modality is the first filter when choosing a model; charts and scanned pages need a model that reads images, or a parsing step that turns them into text first.
+
+- id: ap-evaluate-candidates
+  prompt: Three foundation models on Amazon Bedrock could work for a support assistant. How should the team choose?
+  choices:
+    - text: Evaluate all three on a representative dataset of its own prompts, comparing quality (with automatic metrics, an LLM judge or human review), latency and cost
+      correct: true
+    - text: Choose the model that ranks highest on public leaderboards
+      why: Public benchmarks may not reflect your task, data or style.
+    - text: Choose the newest model
+    - text: Choose the model with the largest context window
+  explanation: Amazon Bedrock model evaluation supports automatic, LLM-as-a-judge and human evaluations on your own datasets, which makes the comparison repeatable.
+
+- id: ap-rag-changing-docs
+  prompt: A support assistant must answer questions from product documentation that changes every week, and cite its sources. Which approach fits best?
+  choices:
+    - text: Retrieval-augmented generation (RAG), for example with an Amazon Bedrock knowledge base
+      correct: true
+    - text: Fine-tune the model every week on the documentation
+      why: Fine-tuning is slow and costly to repeat, doesn't reliably memorize facts, and gives no citations.
+    - text: Continued pre-training on the documentation
+    - text: A larger model with a longer context window, without retrieval
+      why: Putting all the documentation in every prompt is expensive and slow.
+  explanation: RAG retrieves current passages at question time, so updates only require re-ingesting the documents, and answers can cite their sources.
+
+- id: ap-finetune-format
+  prompt: Responses must always follow a strict JSON structure and the company's tone. Few-shot prompts achieve this, but they add 3,000 tokens to every request. What should the team consider?
+  choices:
+    - text: Supervised fine-tuning on examples of correct responses, so the model learns the format without long prompts
+      correct: true
+    - text: RAG over the company's style guide
+      why: RAG adds knowledge, and retrieved text also adds tokens; it doesn't teach a format reliably.
+    - text: Raising the temperature
+    - text: Continued pre-training on unlabeled company text
+      why: That teaches domain language, not an output format.
+  explanation: Fine-tuning changes behavior (format, tone, task skill) and can replace long few-shot prompts, cutting tokens and latency per request.
+
+- id: ap-distillation
+  prompt: A large model gives excellent answers for a narrow use case, but it is too slow and expensive at production volume. The team wants similar accuracy for this use case from a smaller, faster model, and has many example prompts but few written answers. Which Bedrock feature fits?
+  choices:
+    - text: Model distillation, where the large model (teacher) generates responses used to fine-tune a smaller model (student)
+      correct: true
+    - text: Provisioned Throughput for the large model
+      why: That guarantees capacity, but doesn't reduce cost per request or latency.
+    - text: Continued pre-training of the large model
+    - text: Prompt caching
+      why: Caching helps repeated prompt prefixes, but the large model still generates every answer.
+  explanation: Distillation needs only prompts (or invocation logs); Bedrock generates the teacher's responses and fine-tunes the student.
+
+- id: ap-custom-model-import
+  prompt: A team fine-tuned an open-weight Llama model on SageMaker AI. It wants to call the model on demand through the Amazon Bedrock API, next to other Bedrock models, without managing endpoints. What should it use?
+  choices:
+    - text: Amazon Bedrock Custom Model Import, with the weights in Hugging Face safetensors format in Amazon S3
+      correct: true
+    - text: A SageMaker AI real-time endpoint
+      why: That works, but the team must manage the endpoint and its instances.
+    - text: Bedrock fine-tuning of the base Llama model
+      why: The model is already fine-tuned; this would repeat the work.
+    - text: Amazon Personalize
+  explanation: Custom Model Import brings supported open-weight architectures (such as Llama, Mistral, Qwen and GPT-OSS) into Bedrock for on-demand invocation.
+
+- id: ap-reinforcement-ft
+  prompt: A team wants a model to get better at writing SQL that returns the right results. It has thousands of questions and a way to run each generated query and check the result automatically, but no hand-written ideal answers. Which customization fits best?
+  choices:
+    - text: Reinforcement fine-tuning, with a reward function that runs the query and scores the result
+      correct: true
+    - text: Supervised fine-tuning
+      why: Supervised fine-tuning needs labeled ideal responses.
+    - text: Continued pre-training on SQL documentation
+    - text: RAG over the database schema only
+      why: RAG can help the prompt, but it doesn't train the model to improve from feedback.
+  explanation: Reinforcement fine-tuning learns from scores rather than examples, which suits tasks whose answers can be checked automatically.
+
+- id: ap-jumpstart-control
+  prompt: A team needs an open-weight foundation model running on instances it chooses, inside its own VPC, with full control over the serving container and its own fine-tuning scripts. Which option fits?
+  choices:
+    - text: SageMaker JumpStart, deploying the model to a SageMaker AI endpoint
+      correct: true
+    - text: On-demand inference in Amazon Bedrock
+      why: Bedrock is serverless; you don't choose instances or containers.
+    - text: Amazon Comprehend
+    - text: Amazon Bedrock Custom Model Import
+      why: Imported models also run serverlessly in Bedrock, without control over instances.
+  explanation: JumpStart gives you the model on SageMaker AI infrastructure that you configure, at the cost of managing endpoints and scaling yourself.
+
+- id: ap-rag-structured
+  prompt: Managers ask questions such as "What were last quarter's sales in Germany?". The answers live in tables in Amazon Redshift. Which retrieval approach fits?
+  choices:
+    - text: A knowledge base that queries the structured data store by turning the question into SQL
+      correct: true
+    - text: Embedding every table row and using vector search
+      why: Vector search finds similar text; it can't sum or filter numbers reliably.
+    - text: Fine-tuning a model on the sales data
+      why: The model would memorize stale numbers and couldn't compute new aggregates.
+    - text: Uploading the tables as CSV files to a vector store
+  explanation: Amazon Bedrock Knowledge Bases can connect to structured stores such as Amazon Redshift and generate SQL queries from natural language, so answers are computed from current data.

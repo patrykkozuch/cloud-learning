@@ -1,0 +1,39 @@
+title: Measure bias and fix class imbalance
+summary: Compute the pre-training bias metrics SageMaker Clarify reports (CI, DPL and CDD) for a loan dataset, uncover Simpson's paradox, then build a stratified split and oversample only the training data.
+difficulty: intermediate
+mode: faded
+minutes: 35
+domain: data
+modules: [quality-bias]
+tags: [python, s3, bias, clarify-metrics, imbalance]
+objectives:
+  - Compute class imbalance (CI) and difference in proportions of labels (DPL) for a facet
+  - Use conditional demographic disparity (CDD) to tell a real disparity from a group-mix effect
+  - Split data into train, validation and test sets that keep the real class ratio
+  - Oversample the minority class in the training split only, and compute scale_pos_weight
+open: [analyze.py, applications.csv]
+actions:
+  - label: Run analysis
+    command: python analyze.py
+  - label: Show bias report
+    command: aws s3 cp s3://ml-bias-reports/loans/report.json -
+  - label: List outputs
+    command: aws s3 ls s3://ml-bias-reports --recursive
+checks:
+  - name: bias_metrics() computes CI and DPL
+    run: python "$LAB_DIR/checks/check.py" metrics
+  - name: cdd() conditions the disparity on the loan product
+    run: python "$LAB_DIR/checks/check.py" cdd
+  - name: stratified_split() keeps the class ratio in every split
+    run: python "$LAB_DIR/checks/check.py" split
+  - name: oversample() balances only what it is given
+    run: python "$LAB_DIR/checks/check.py" oversample
+  - name: The report and leak-free splits are in S3
+    run: python "$LAB_DIR/checks/check.py" output
+    hint: Click **Run analysis** after finishing the TODOs, then run the checks again.
+hints:
+  - "`q_a = sum(r[LABEL] for r in facet_a) / len(facet_a)`: the share of facet a's rows with the favorable label."
+  - "For CDD, build `groups = {}` with `groups.setdefault(row[GROUP], []).append(row)`, then sum `len(group) * demographic_disparity(group)` and divide by `len(rows)`."
+  - "Stratify by looping over the label values: shuffle each label's rows separately and cut each list at 70% and 85%."
+  - "Oversampling: `extra = [dict(rng.choice(positives)) for _ in range(negatives - len(positives))]`, then return `train + extra`."
+  - "In main(), call stratified_split(rows) first, then scale_pos_weight(train) and oversample(train)."

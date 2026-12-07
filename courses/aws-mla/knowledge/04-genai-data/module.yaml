@@ -1,0 +1,8 @@
+title: Preparing data for generative AI
+description: Tokens and embeddings, vector stores on AWS (OpenSearch, pgvector, S3 Vectors and more), preparing documents for retrieval-augmented generation (parsing, chunking, metadata), and preparing, validating and protecting data for fine-tuning, continued pre-training and distillation.
+domain: data
+objectives:
+  - Explain tokens and embeddings, and choose and configure an embedding model for text and images
+  - Choose and configure a vector store for an AI application based on scale, latency, cost and features
+  - Prepare documents for RAG with the right parsing, chunking strategy and metadata
+  - Prepare and validate datasets for FM fine-tuning, continued pre-training and distillation, with PII masked, redacted or anonymized

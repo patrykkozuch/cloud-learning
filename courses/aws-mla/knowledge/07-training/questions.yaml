@@ -1,0 +1,340 @@
+- id: tr-epochs-steps
+  prompt: A training set has 50,000 examples. The batch size is 500 and the model trains for 10 epochs. How many gradient update steps does training perform?
+  choices:
+    - text: "1,000"
+      correct: true
+    - text: "100"
+      why: That is the number of steps in one epoch.
+    - text: "5,000"
+    - text: "500,000"
+      why: That multiplies examples by epochs, as if each example were its own step.
+  explanation: One epoch is 50,000 / 500 = 100 steps (batches); 10 epochs make 1,000 steps.
+
+- id: tr-learning-rate-high
+  prompt: During training, the loss jumps up and down by large amounts from step to step and finally becomes NaN. What is the most likely cause?
+  choices:
+    - text: The learning rate is too high
+      correct: true
+    - text: The learning rate is too low
+      why: A low learning rate makes the loss fall slowly and smoothly, not explode.
+    - text: The training set is too large
+    - text: There are too few epochs
+  explanation: Steps that are too large overshoot the minimum and can make the weights diverge. Lower the learning rate, add warmup, or clip gradients.
+
+- id: tr-batch-memory
+  prompt: Fine-tuning a model with a batch size of 64 runs out of GPU memory, but the team wants to keep the same effective batch size for stable training. What should it do?
+  choices:
+    - text: Use a per-device batch size of 16 with gradient accumulation over 4 steps
+      correct: true
+    - text: Increase the learning rate
+    - text: Reduce the number of epochs
+      why: Epochs don't change memory per step.
+    - text: Switch to a CPU instance with more RAM
+      why: That avoids the memory error but makes training far slower.
+  explanation: Gradient accumulation sums gradients over several small batches before one update, giving the effect of a larger batch within the memory limit. Mixed precision also reduces memory.
+
+- id: tr-loss-function
+  prompt: Which loss function is standard for training a binary classifier that outputs a probability?
+  choices:
+    - text: Binary cross-entropy (log loss)
+      correct: true
+    - text: Mean squared error
+      why: MSE is the usual loss for regression.
+    - text: Mean absolute error
+    - text: Hinge loss on the raw probability
+  explanation: Log loss heavily penalizes confident wrong probabilities, which makes it the natural loss for probabilistic classifiers such as logistic regression and XGBoost with binary:logistic.
+
+- id: tr-vanishing-gradients
+  prompt: In a very deep network, the weights of the early layers barely change during training, while later layers learn normally. Which TWO measures address this?
+  type: multi
+  choices:
+    - text: Use ReLU-family activations instead of sigmoid in hidden layers
+      correct: true
+    - text: Add residual (skip) connections or batch normalization
+      correct: true
+    - text: Increase the number of layers
+      why: More depth makes the problem worse.
+    - text: Use a larger batch size
+    - text: Remove the validation set
+  explanation: Gradients shrink as they are multiplied back through many saturating layers. Non-saturating activations, skip connections, normalization and good initialization keep them healthy.
+
+- id: tr-warmup
+  prompt: When fine-tuning a pre-trained transformer, the loss spikes during the first few hundred steps and the model loses quality. Which change is most likely to help?
+  choices:
+    - text: Use a lower peak learning rate with a warmup period at the start of training
+      correct: true
+    - text: Use a higher learning rate to escape the spike faster
+    - text: Remove the pre-trained weights and train from scratch
+      why: That discards what the model already knows.
+    - text: Train for more epochs
+  explanation: Large updates at the start can destroy useful pre-trained weights. Warmup increases the learning rate gradually, and fine-tuning generally needs lower learning rates than training from scratch.
+
+- id: tr-spot-checkpoints
+  prompt: A team runs 12-hour training jobs that can tolerate interruptions and wants to cut compute cost substantially. Which configuration fits?
+  choices:
+    - text: Managed spot training with checkpoints saved to Amazon S3, and MaxWaitTimeInSeconds greater than or equal to MaxRuntimeInSeconds
+      correct: true
+    - text: On-Demand instances with a Savings Plan only
+      why: Savings Plans reduce cost too, but much less than Spot for interruptible work.
+    - text: Managed spot training without checkpoints
+      why: Every interruption would restart training from the beginning.
+    - text: A larger instance type
+  explanation: Spot capacity can be much cheaper than On-Demand. Checkpoints in S3 let the job resume where it stopped after an interruption.
+
+- id: tr-maxwait
+  type: truefalse
+  prompt: For managed spot training, MaxWaitTimeInSeconds may be shorter than MaxRuntimeInSeconds.
+  answer: false
+  explanation: MaxWaitTimeInSeconds covers the whole job, including time waiting for Spot capacity, so it must be equal to or greater than MaxRuntimeInSeconds.
+
+- id: tr-warm-pools
+  prompt: Data scientists run dozens of short training jobs with the same instance type while iterating, and each job waits several minutes for instances to start. What reduces this wait?
+  choices:
+    - text: SageMaker AI warm pools, by setting KeepAlivePeriodInSeconds so the next matching job reuses the instances
+      correct: true
+    - text: Managed spot training
+      why: Spot reduces cost and can increase waiting time.
+    - text: Pipe input mode
+      why: Pipe mode changes how data is read, not how instances start.
+    - text: A larger volume size
+  explanation: Warm pools keep the provisioned infrastructure alive for a period after a job ends, so jobs with matching configurations start much faster.
+
+- id: tr-metric-definitions
+  prompt: A custom script-mode training script prints lines such as "epoch=3 val_f1=0.82". The team wants val_f1 as a CloudWatch metric and as the objective of a tuning job. What must it configure?
+  choices:
+    - text: A metric definition with a regular expression that captures the value, for example val_f1=([0-9\.]+)
+      correct: true
+    - text: A CloudWatch Logs subscription filter to Lambda
+      why: Possible, but SageMaker AI already parses logs with metric definitions.
+    - text: Nothing; SageMaker AI detects all printed numbers automatically
+    - text: An SNS topic
+  explanation: Metric definitions tell SageMaker AI how to extract metrics from the training logs; they appear in CloudWatch and can be the tuning objective.
+
+- id: tr-local-mode
+  prompt: An engineer wants to test a new training script and its container setup several times an hour without paying for, and waiting on, managed training instances. What should they use?
+  choices:
+    - text: SageMaker AI local mode, which runs the same training container on the local machine or notebook instance
+      correct: true
+    - text: Managed spot training
+    - text: SageMaker HyperPod
+      why: HyperPod is for large, long-running clusters.
+    - text: A larger instance type
+  explanation: Local mode catches script and container errors in seconds; switch back to managed instances for real training runs.
+
+- id: tr-fastfile
+  prompt: A training job spends 20 minutes downloading a large dataset from S3 before training starts. The script reads files sequentially and should not change. Which input mode shortens the start-up time?
+  choices:
+    - text: FastFile mode, which streams S3 objects on demand while exposing them as local files
+      correct: true
+    - text: File mode with a larger EBS volume
+      why: File mode still downloads everything before training starts.
+    - text: Pipe mode with no script change
+      why: Pipe mode requires the script to read from a FIFO stream instead of files.
+    - text: Moving the data to S3 Glacier
+  explanation: FastFile mode lets training start immediately and reads data as the script opens the files, with no code change.
+
+- id: tr-checkpoint-resume
+  prompt: A spot training job is interrupted and restarts. What must the training script do so that no work is lost?
+  choices:
+    - text: At start-up, look for the latest checkpoint in the local checkpoint directory (synced from S3) and resume from it, and save checkpoints regularly during training
+      correct: true
+    - text: Nothing; SageMaker AI saves the model's state automatically
+      why: SageMaker AI syncs the checkpoint directory, but the script must write and load the checkpoints.
+    - text: Restart from epoch 0 with a new random seed
+    - text: Write the model to /opt/ml/model after every batch
+      why: That directory is uploaded only at the end of the job.
+  explanation: SageMaker AI copies /opt/ml/checkpoints to and from the S3 checkpoint location; resuming is the script's job.
+
+- id: tr-data-parallel
+  prompt: A model fits easily into one GPU's memory, but one epoch over 3 TB of training data takes far too long. Which approach speeds up training?
+  choices:
+    - text: Data parallelism, with a copy of the model on each GPU processing different batches and gradients averaged across GPUs
+      correct: true
+    - text: Model parallelism
+      why: Splitting the model helps when it does not fit in memory, which isn't the case here.
+    - text: A smaller batch size on a single GPU
+    - text: Hyperparameter tuning
+  explanation: Data parallelism scales throughput across GPUs and instances; libraries such as PyTorch DDP and the SageMaker AI distributed data parallel library handle the gradient synchronization.
+
+- id: tr-model-parallel
+  prompt: A team wants to fine-tune a model whose parameters, gradients and optimizer states don't fit in the memory of a single GPU. Which technique is required?
+  choices:
+    - text: Sharding the model across GPUs with model parallelism (tensor or pipeline parallelism) or fully sharded data parallelism
+      correct: true
+    - text: Data parallelism with a full model copy on each GPU
+      why: Each GPU would still need to hold the whole model.
+    - text: Increasing the batch size
+    - text: Using more epochs
+  explanation: Model parallelism and sharded data parallelism split the model state across devices; the SageMaker AI model parallelism library builds on PyTorch FSDP.
+
+- id: tr-hyperpod
+  prompt: A company trains a foundation model for weeks on hundreds of GPUs. Hardware failures must not lose days of work, and researchers want a persistent cluster managed with Slurm or Amazon EKS. Which service fits?
+  choices:
+    - text: Amazon SageMaker HyperPod
+      correct: true
+    - text: Ephemeral SageMaker AI training jobs with On-Demand instances
+      why: Training jobs work for many cases but are not a persistent cluster with Slurm or EKS.
+    - text: AWS Lambda
+    - text: Amazon EMR
+  explanation: HyperPod provides resilient, persistent clusters that detect faulty nodes, replace them and resume from checkpoints automatically.
+
+- id: tr-gpu-starved
+  prompt: During training, GPU utilization stays around 30% while the instance's CPUs are at 100%, busy decoding and augmenting images. What should the engineer do first?
+  choices:
+    - text: Fix the input pipeline - more data loader workers, preprocessing done ahead of time, or an instance with more CPU per GPU
+      correct: true
+    - text: Use an instance with more GPUs
+      why: More GPUs would be idle too.
+    - text: Increase the learning rate
+    - text: Add dropout
+  explanation: The GPUs wait for data. Training is only as fast as its slowest stage, so remove the data loading bottleneck first.
+
+- id: tr-trainium
+  prompt: A team wants to lower the cost of training large deep learning models on AWS-designed accelerators. Which instances and toolkit fit?
+  choices:
+    - text: Trn1 or Trn2 instances (AWS Trainium) with the AWS Neuron SDK
+      correct: true
+    - text: Inf2 instances (AWS Inferentia2)
+      why: Inferentia is designed for inference, Trainium for training.
+    - text: Graviton CPU instances
+    - text: T3 burstable instances
+  explanation: Trainium chips are built for training and support PyTorch and JAX through the Neuron SDK, often at lower cost than comparable GPU instances.
+
+- id: tr-overfitting-signs
+  prompt: A model reaches 99% accuracy on the training set but only 78% on the validation set. What does this indicate, and what helps?
+  choices:
+    - text: Overfitting; add regularization, simplify the model, use early stopping or get more training data
+      correct: true
+    - text: Underfitting; train a bigger model for more epochs
+      why: Training accuracy is already very high.
+    - text: Data leakage into the training set; the model is fine
+    - text: A learning rate that is too high
+  explanation: A large gap between training and validation performance is the classic sign of high variance (overfitting).
+
+- id: tr-underfitting
+  prompt: Training and validation errors are both high and close to each other. Which actions are appropriate?
+  type: multi
+  choices:
+    - text: Add more informative features or use a more complex model
+      correct: true
+    - text: Reduce the strength of regularization
+      correct: true
+    - text: Add more dropout
+      why: More regularization makes underfitting worse.
+    - text: Stop training earlier
+    - text: Remove features to simplify the model
+  explanation: High bias (underfitting) means the model can't capture the pattern; it needs more capacity, better features or less constraint.
+
+- id: tr-early-stopping
+  prompt: How does early stopping reduce overfitting?
+  choices:
+    - text: It stops training when the validation metric stops improving for a set number of rounds or epochs, and keeps the best model
+      correct: true
+    - text: It stops training when the training loss reaches zero
+      why: Training loss keeps falling while the model overfits.
+    - text: It removes the slowest training instances
+    - text: It reduces the size of the training set
+  explanation: Validation performance peaks before the model starts memorizing noise; early stopping keeps the model from that point.
+
+- id: tr-nn-regularization
+  type: multi
+  prompt: A neural network image classifier overfits a small training set. Which TWO techniques are most appropriate?
+  choices:
+    - text: Data augmentation (flips, crops, color changes)
+      correct: true
+    - text: Dropout and L2 weight decay
+      correct: true
+    - text: Training for more epochs
+    - text: Removing the validation set to have more training data
+      why: Without validation data you can't detect overfitting or choose a model.
+    - text: Increasing the number of layers
+  explanation: Augmentation creates more varied training data; dropout and weight decay constrain the network. Transfer learning from a pre-trained model also helps with small datasets.
+
+- id: tr-bagging-boosting
+  prompt: How do bagging (as in random forests) and boosting (as in XGBoost) differ?
+  choices:
+    - text: Bagging trains models independently on bootstrap samples and averages them, mainly reducing variance; boosting trains models sequentially, each correcting the errors of the previous ones, mainly reducing bias
+      correct: true
+    - text: Bagging trains models sequentially; boosting trains them in parallel
+    - text: Both average independently trained models; they differ only in tree depth
+    - text: Boosting can only be used for regression
+  explanation: Both are ensembles of trees. Boosting usually gives higher accuracy on tabular data but needs more care against overfitting (learning rate, depth, early stopping).
+
+- id: tr-stacking
+  prompt: A team has an XGBoost model, a neural network and a linear model with similar accuracy but different errors. It trains a final model that takes their predictions as input. What is this technique called?
+  choices:
+    - text: Stacking
+      correct: true
+    - text: Bagging
+    - text: Boosting
+    - text: Pruning
+  explanation: Stacking learns how to combine diverse models; it must be trained on out-of-fold predictions so it doesn't learn from leaked training labels.
+
+- id: tr-catastrophic-forgetting
+  prompt: After fine-tuning a model on thousands of legal question-answer pairs, it answers legal questions well but has become noticeably worse at general writing tasks it handled before. Which TWO measures limit this effect?
+  type: multi
+  choices:
+    - text: Use parameter-efficient fine-tuning such as LoRA, which leaves the base weights frozen
+      correct: true
+    - text: Mix general-purpose examples into the training data and use a lower learning rate or fewer epochs
+      correct: true
+    - text: Train for more epochs on the legal data only
+      why: More narrow training makes forgetting worse.
+    - text: Raise the learning rate
+    - text: Remove the validation set
+  explanation: Catastrophic forgetting happens when narrow training overwrites general knowledge. Constrain the updates and keep general data in the mix, and evaluate on a general benchmark as well as the task.
+
+- id: tr-bayesian
+  prompt: A tuning budget allows only 40 training jobs. Which SageMaker AI automatic model tuning strategy uses the results of completed jobs to choose the next hyperparameters?
+  choices:
+    - text: Bayesian optimization
+      correct: true
+    - text: Random search
+      why: Random search picks each combination independently of earlier results.
+    - text: Grid search
+    - text: Manual search
+  explanation: Bayesian optimization builds a model of how hyperparameters affect the objective and picks promising combinations, which usually needs fewer jobs.
+
+- id: tr-log-scale
+  prompt: A learning rate will be tuned over the range 0.0001 to 0.1. Which scaling type should the parameter range use?
+  choices:
+    - text: Logarithmic
+      correct: true
+    - text: Linear
+      why: Linear sampling would spend almost all trials between 0.01 and 0.1.
+    - text: Reverse logarithmic
+      why: Reverse logarithmic suits ranges close to 1, such as a momentum of 0.9 to 0.999.
+    - text: Categorical
+  explanation: Values that span several orders of magnitude should be sampled evenly in log space.
+
+- id: tr-hyperband
+  prompt: A team tunes a deep learning model with hundreds of candidate configurations. It wants to stop poor configurations early, based on intermediate results, and give more resources to promising ones. Which strategy is designed for this?
+  choices:
+    - text: Hyperband
+      correct: true
+    - text: Grid search
+    - text: Bayesian optimization with one parallel job
+    - text: Random search without early stopping
+  explanation: Hyperband allocates training budget dynamically and stops underperforming jobs early, using the metrics the jobs emit during training.
+
+- id: tr-parallel-jobs
+  prompt: Why should a Bayesian tuning job not run all of its training jobs in parallel?
+  choices:
+    - text: Bayesian optimization improves by learning from completed jobs; if all jobs run at once, none can use earlier results
+      correct: true
+    - text: Parallel jobs cost more per job
+      why: The cost per job is the same; the search is just less efficient.
+    - text: SageMaker AI does not allow parallel tuning jobs
+    - text: Parallel jobs cannot report metrics
+  explanation: More parallelism finishes sooner but makes the search closer to random. Balance time against search quality.
+
+- id: tr-warm-start
+  prompt: A model was tuned last month with 100 training jobs. New data has been added and the team wants to tune again without starting from scratch. What should it use?
+  choices:
+    - text: A warm start tuning job with the previous tuning job as parent (type TransferLearning, because the data changed)
+      correct: true
+    - text: A new tuning job with the same ranges and no parent
+      why: That ignores everything learned in the previous job.
+    - text: Grid search over the previous best values
+    - text: Managed spot training
+  explanation: Warm start reuses the results of up to five parent tuning jobs. IdenticalDataAndAlgorithm applies when only the ranges or limits change.

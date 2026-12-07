@@ -1,0 +1,9 @@
+title: MLOps and CI/CD for ML
+description: Orchestrate processing, training, evaluation and registration with SageMaker Pipelines, Step Functions and Airflow; build CI/CD with CodePipeline, CodeBuild, CodeDeploy, CodeCommit and CodeConnections; release models safely with canary, linear, rolling and shadow deployments; and operate generative AI releases with versioned prompts, evaluation gates, knowledge base refreshes and agent deployments.
+domain: deploy
+objectives:
+  - Build SageMaker Pipelines with parameters, conditions, caching and model registration, and trigger them on schedules and events
+  - Choose between SageMaker Pipelines, Step Functions, Amazon MWAA and AWS Batch for orchestration
+  - Design CI/CD pipelines for ML code, containers, models and infrastructure with the AWS developer tools, including automated tests and approvals
+  - Release models with blue/green, canary, linear, rolling and shadow deployments and automatic rollback
+  - Version prompts and models, gate releases on evaluations, refresh knowledge bases and deploy foundation models and agents automatically

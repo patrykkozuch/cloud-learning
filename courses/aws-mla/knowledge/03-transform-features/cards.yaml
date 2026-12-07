@@ -1,0 +1,54 @@
+- id: fe-c-median-skew
+  front: Which imputation suits a skewed numeric feature?
+  back: The median (computed on training data), often with a missing-indicator feature.
+- id: fe-c-missing-indicator
+  front: Why add a "value was missing" feature when imputing?
+  back: Because missingness itself can be predictive, and imputation would otherwise hide it.
+- id: fe-c-winsorize
+  front: What is winsorizing?
+  back: Capping extreme values at chosen percentiles (for example the 1st and 99th) instead of removing them.
+- id: fe-c-dedup-split
+  front: When should duplicates be removed relative to the train/test split?
+  back: Before splitting, so copies of training rows don't appear in the test set.
+- id: fe-c-findmatches
+  front: Which AWS Glue feature finds fuzzy (near) duplicate records?
+  back: The FindMatches ML transform.
+- id: fe-c-standardization
+  front: What does standardization do to a feature?
+  back: Subtracts the mean and divides by the standard deviation, giving mean 0 and standard deviation 1.
+- id: fe-c-normalization
+  front: What does min-max normalization do to a feature?
+  back: Rescales it to the range [0, 1] using (x − min) / (max − min).
+- id: fe-c-scaling-needed
+  front: Which algorithms need scaled features, and which don't?
+  back: Distance- and gradient-based models (KNN, k-means, SVM, linear models, neural networks, PCA) need scaling; tree-based models don't.
+- id: fe-c-cyclical
+  front: How do you encode a cyclical feature such as hour of day?
+  back: With sine and cosine of 2π·hour/24, so that 23:00 and 00:00 are close.
+- id: fe-c-binning
+  front: Why bin a numeric feature for a linear model?
+  back: So the model can learn a different effect for each range, capturing non-linear relationships and damping noise.
+- id: fe-c-target-encoding
+  front: What is target encoding and its main risk?
+  back: Replacing a category with the mean label for that category; it leaks the label unless computed out of fold, with smoothing.
+- id: fe-c-tfidf
+  front: What does TF-IDF measure?
+  back: How often a term appears in a document, weighted down by how many documents contain it.
+- id: fe-c-pca
+  front: What does PCA do?
+  back: Projects correlated features onto fewer uncorrelated components ordered by the variance they explain.
+- id: fe-c-glue-etl
+  front: What is AWS Glue ETL best for?
+  back: Scheduled, code-based Spark ETL without managing clusters, with job bookmarks for incremental loads and streaming support.
+- id: fe-c-emr
+  front: When do you choose Amazon EMR over AWS Glue?
+  back: When you need full control of Spark, Hive or Presto versions, configuration and instances, or run very large, long-running workloads.
+- id: fe-c-inference-pipeline
+  front: What is a SageMaker AI inference pipeline?
+  back: An endpoint or batch transform that runs 2 to 15 containers in sequence, such as fitted preprocessing followed by the model.
+- id: fe-c-feature-group
+  front: Which two special features does every Feature Store feature group need?
+  back: A record identifier (which entity) and an event time (when the values were true).
+- id: fe-c-point-in-time
+  front: What is a point-in-time join?
+  back: For each label, joining the latest feature values recorded at or before the label's time, so no future information leaks into training.

@@ -1,0 +1,69 @@
+- id: ev-c-business-metric-map
+  front: Which metric matches "don't miss positives", "alerts are expensive" and "don't flag negatives"?
+  back: Recall for not missing positives, precision when each alert costs effort, specificity when flagging negatives is harmful.
+- id: ev-c-auc-meaning
+  front: What does ROC AUC measure?
+  back: The probability that a random positive gets a higher score than a random negative - ranking quality across all thresholds (0.5 random, 1.0 perfect).
+- id: ev-c-threshold
+  front: How do you choose a classification threshold?
+  back: On validation data, either minimize expected cost (FN cost × FN + FP cost × FP) or pick the highest threshold that meets a constraint such as recall ≥ 0.95.
+- id: ev-c-macro-micro
+  front: How do macro and micro averaging differ for multiclass metrics?
+  back: Macro averages per-class scores equally (small classes count as much as large ones). Micro pools all predictions (large classes dominate).
+- id: ev-c-calibration
+  front: What is a calibrated classifier, and how do you fix calibration?
+  back: Its scores match observed frequencies (scores of 0.8 are positive about 80% of the time). Fix with Platt scaling or isotonic regression on validation data.
+- id: ev-c-mape-wape
+  front: Why can MAPE fail for demand forecasts, and what is safer?
+  back: MAPE divides by each actual value and explodes at or near zero. WAPE (total absolute error / total actual) or MAE are safer.
+- id: ev-c-residual-funnel
+  front: What does a funnel-shaped residual plot mean?
+  back: Errors grow with the size of the prediction (heteroscedasticity); a log transform of the target or modeling relative error often helps.
+- id: ev-c-wql
+  front: How are probabilistic forecasts evaluated?
+  back: With weighted quantile loss (wQL) at the forecast quantiles such as P10, P50 and P90, over several backtest windows.
+- id: ev-c-ranking-metrics
+  front: Name four ranking metrics.
+  back: Precision@k, recall@k (hit rate), MRR (first relevant item's rank) and nDCG (graded relevance discounted by position); MAP is a fifth.
+- id: ev-c-silhouette
+  front: How do you evaluate clusters without labels?
+  back: Silhouette score and the elbow method for cohesion and separation, then whether the segments are meaningful and actionable for the business.
+- id: ev-c-baseline
+  front: Which baselines should a model beat?
+  back: Majority class or a simple rule (classification), the mean (regression), last value or seasonal naive (forecasting), and always the current production model.
+- id: ev-c-permutation-importance
+  front: How does permutation importance work?
+  back: Shuffle one feature in validation data and measure the drop in the metric; a large drop means the model relies on that feature.
+- id: ev-c-pdp
+  front: What does a partial dependence plot show?
+  back: The average effect of one (or two) features on the model's prediction, with the other features averaged out.
+- id: ev-c-treeshap-kernelshap
+  front: TreeSHAP or KernelSHAP?
+  back: TreeSHAP is exact and fast for tree models; KernelSHAP works with any model by sampling against a baseline dataset, and is slower.
+- id: ev-c-clarify-alternatives
+  front: What replaces SageMaker Clarify for accounts that can't use it?
+  back: The open-source SHAP library for explanations, pandas or scikit-learn code for the published bias metrics, and fmeval or Bedrock evaluations for foundation models.
+- id: ev-c-slice-analysis
+  front: Why evaluate by segment?
+  back: Overall metrics average away failures; slicing by region, product, channel or facet reveals groups where the model performs poorly.
+- id: ev-c-model-cards
+  front: What goes into a SageMaker Model Card?
+  back: Intended use, risk rating, training details, evaluation results, explainability and bias findings, limitations and owners, linked to the model version.
+- id: ev-c-test-set-reuse
+  front: Why must the test set not guide model selection?
+  back: Each decision based on it fits the model to it, so its score becomes optimistic; select on validation data (or cross-validation) and use the test set once.
+- id: ev-c-monitoring-baselines
+  front: Which baselines does evaluation hand over to monitoring?
+  back: Training-data statistics and constraints (for drift), test-set quality metrics, and bias and feature-importance values at release.
+- id: ev-c-rouge-bleu
+  front: How do ROUGE and BLEU differ?
+  back: ROUGE measures overlap with references with a recall emphasis (summaries); BLEU measures n-gram precision with a brevity penalty (translation).
+- id: ev-c-bertscore
+  front: When is BERTScore better than ROUGE?
+  back: When correct answers may be paraphrased; it compares contextual embeddings instead of exact words.
+- id: ev-c-rag-eval-metrics
+  front: Which Bedrock RAG evaluation metrics belong to retrieval and which to generation?
+  back: Retrieval only - context relevance and context coverage. Retrieve and generate - correctness, completeness, faithfulness and citation quality, among others.
+- id: ev-c-agentcore-evaluations
+  front: What does AgentCore Evaluations measure, and how does it run?
+  back: Agent response quality, safety, task completion and tool use, with built-in and custom evaluators; on demand (CI/CD) or online on sampled live traces.

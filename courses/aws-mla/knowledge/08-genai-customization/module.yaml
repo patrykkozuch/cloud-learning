@@ -1,0 +1,8 @@
+title: Prompting, fine-tuning and retrieval
+description: Get the most out of foundation models - prompt engineering with the Bedrock Converse API, inference parameters, structured outputs, Prompt Management and prompt caching; fine-tuning, preference and reinforcement fine-tuning and distillation without overfitting or forgetting; and optimizing retrieval and embeddings for RAG.
+domain: develop
+objectives:
+  - Write effective prompts with system instructions, examples, delimiters, reasoning and structured output, and set inference parameters
+  - Version, reuse and cache prompts with Amazon Bedrock Prompt Management and prompt caching
+  - Run and monitor fine-tuning, preference tuning, reinforcement fine-tuning and distillation, choosing epochs, batch size and learning rate
+  - Improve RAG retrieval with better embeddings, chunking, hybrid search, metadata filters, reranking and query transformation, measured with retrieval metrics

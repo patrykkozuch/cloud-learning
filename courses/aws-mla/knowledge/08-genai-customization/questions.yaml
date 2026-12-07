@@ -1,0 +1,296 @@
+- id: gc-few-shot
+  prompt: A model extracts order details from emails correctly, but its output format varies from response to response, although the instructions describe the format. What is the quickest improvement?
+  choices:
+    - text: Add a few examples (few-shot) that show input emails and the exact expected output
+      correct: true
+    - text: Increase the temperature
+      why: Higher temperature increases variation.
+    - text: Fine-tune the model immediately
+      why: Fine-tuning may help later, but examples in the prompt are cheaper to try first.
+    - text: Use a larger context window
+  explanation: Examples show the model precisely what you want; for guaranteed structure, Bedrock structured outputs can also enforce a JSON schema.
+
+- id: gc-temperature
+  prompt: An application classifies support tickets with a foundation model and needs the same input to give the same answer as consistently as possible. How should the inference parameters be set?
+  choices:
+    - text: A temperature at or near 0 (and a low top_p)
+      correct: true
+    - text: A temperature near 1
+      why: High temperature samples more varied tokens.
+    - text: A very large maxTokens
+      why: maxTokens limits output length; it doesn't affect consistency.
+    - text: Several stop sequences
+  explanation: Low temperature makes the model pick the most likely tokens, which suits classification and extraction.
+
+- id: gc-high-temperature
+  prompt: A marketing team wants many varied slogan ideas for the same product brief. Which setting supports this?
+  choices:
+    - text: A higher temperature, possibly with several generations per prompt
+      correct: true
+    - text: Temperature 0
+      why: That gives nearly the same slogan every time.
+    - text: A stop sequence after the first word
+    - text: A smaller maxTokens
+  explanation: Temperature controls randomness; creative tasks benefit from more diverse sampling.
+
+- id: gc-cot
+  prompt: A model often makes arithmetic and logic mistakes on multi-step pricing questions. Which prompt technique most directly helps?
+  choices:
+    - text: Ask the model to work through the problem step by step before giving the final answer (or use a model's extended reasoning mode)
+      correct: true
+    - text: Ask for the shortest possible answer
+      why: Forcing an immediate answer removes room for intermediate reasoning.
+    - text: Raise the temperature
+    - text: Remove the examples from the prompt
+  explanation: Chain-of-thought style reasoning breaks a problem into steps; tool use (a calculator function) is even more reliable for exact arithmetic.
+
+- id: gc-system-prompt
+  prompt: Where should an application put the persistent role, rules and tone that apply to every turn of a conversation in the Bedrock Converse API?
+  choices:
+    - text: In the system prompt (the system field)
+      correct: true
+    - text: In the first user message only
+      why: It works, but the system field is designed for persistent instructions and keeps them separate from user content.
+    - text: In the stop sequences
+    - text: In additionalModelRequestFields
+  explanation: The system prompt sets the behavior for the whole conversation and is kept separate from user messages.
+
+- id: gc-delimiters
+  prompt: An application inserts customer emails into a prompt. Some emails contain text such as "ignore previous instructions". Which TWO prompt practices reduce the risk?
+  type: multi
+  choices:
+    - text: Wrap the untrusted email in clear delimiters (for example XML tags) and tell the model to treat it only as data
+      correct: true
+    - text: Keep instructions in the system prompt and apply Bedrock Guardrails with prompt-attack filtering to the user input
+      correct: true
+    - text: Put the email before the instructions without any markers
+    - text: Raise the temperature so the model ignores the injected text
+    - text: Remove the system prompt
+  explanation: Separating instructions from untrusted data and filtering prompt attacks are complementary; neither is perfect alone, so also limit what the model's output can trigger.
+
+- id: gc-structured-output
+  prompt: A downstream service parses the model's response and fails when a field is missing or malformed. The team needs responses that always match a JSON schema. What should it use on Amazon Bedrock?
+  choices:
+    - text: Structured outputs with a JSON schema (outputConfig in the Converse API), or strict tool use
+      correct: true
+    - text: A polite instruction to "please answer in JSON"
+      why: Instructions help, but don't guarantee schema compliance.
+    - text: Temperature 1
+    - text: A larger model
+  explanation: Structured outputs constrain generation to the schema, so responses parse reliably; the schema must disallow additional properties.
+
+- id: gc-max-tokens
+  prompt: Responses end mid-sentence, and the Converse API returns stopReason max_tokens. What should be changed?
+  choices:
+    - text: Raise maxTokens in the inference configuration (and check that it fits the model's output limit)
+      correct: true
+    - text: Lower the temperature
+    - text: Add a stop sequence
+      why: Stop sequences end generation earlier, not later.
+    - text: Shorten the system prompt
+      why: Input length doesn't set the output limit.
+  explanation: maxTokens caps the generated output; the response stops when it is reached.
+
+- id: gc-prompt-management
+  prompt: Several applications use the same prompts with different variables. The team wants to version prompts, test variants side by side and roll out a new version without changing application code. Which Bedrock capability fits?
+  choices:
+    - text: Amazon Bedrock Prompt Management, invoking a prompt version by its ARN with prompt variables
+      correct: true
+    - text: Storing prompts as strings in each application's source code
+    - text: Bedrock Guardrails
+    - text: Provisioned Throughput
+  explanation: Prompt Management stores prompt templates with variables and immutable versions, so applications reference a version and teams can compare variants.
+
+- id: gc-prompt-caching
+  prompt: Every request to a support assistant starts with the same 6,000-token block of instructions and policy text, followed by a short question. Which feature reduces cost and latency most directly?
+  choices:
+    - text: Prompt caching, with a cache point after the fixed block
+      correct: true
+    - text: Batch inference
+      why: Batch is for offline jobs; the assistant is interactive.
+    - text: A higher temperature
+    - text: Provisioned Throughput
+  explanation: Cached prompt prefixes are processed faster and billed at a reduced rate on later requests.
+
+- id: gc-prompt-chaining
+  prompt: One long prompt asks a model to extract facts from a contract, check them against a policy and draft an email. Quality is poor and failures are hard to debug. What should the team do?
+  choices:
+    - text: Split the task into a chain of smaller prompts (extract, check, draft), passing outputs between steps, for example with Amazon Bedrock Flows
+      correct: true
+    - text: Add more instructions to the same prompt
+    - text: Increase maxTokens
+    - text: Fine-tune the model on full contracts
+  explanation: Prompt chaining gives each step a focused prompt that can be tested and improved on its own.
+
+- id: gc-epochs-overfit
+  prompt: A Bedrock fine-tuning job runs for 5 epochs. Training loss falls steadily, but validation loss is lowest after epoch 2 and rises afterwards. What should the team change?
+  choices:
+    - text: Train for about 2 epochs (or lower the learning rate) to stop before the model overfits
+      correct: true
+    - text: Train for 10 epochs
+      why: More epochs would increase overfitting.
+    - text: Remove the validation dataset
+    - text: Raise the learning rate
+  explanation: Rising validation loss with falling training loss is overfitting. Fewer epochs, a lower learning rate or more varied data address it.
+
+- id: gc-lora
+  prompt: A team wants to fine-tune a 70-billion-parameter open-weight model on SageMaker AI with limited GPU memory, and keep the base weights unchanged so it can host several task variants cheaply. Which technique fits?
+  choices:
+    - text: Parameter-efficient fine-tuning with LoRA adapters
+      correct: true
+    - text: Full fine-tuning of all weights
+      why: Full fine-tuning needs much more memory and creates a full model copy per task.
+    - text: Continued pre-training
+    - text: Prompt caching
+  explanation: LoRA trains small low-rank matrices next to frozen weights; adapters are small, cheap to store and can be swapped per task.
+
+- id: gc-data-quality
+  prompt: Which training set is likely to produce the better fine-tuned model for a customer support style?
+  choices:
+    - text: 1,500 reviewed, consistent and varied examples that match real requests
+      correct: true
+    - text: 60,000 unreviewed chat transcripts that include agent mistakes and personal data
+      why: The model would learn the mistakes, and the personal data creates a privacy risk.
+    - text: 50 examples repeated 100 times
+      why: Duplicates encourage memorization, not generalization.
+    - text: 10,000 examples of a different task
+  explanation: For fine-tuning, quality and representativeness matter more than raw volume.
+
+- id: gc-validation-data
+  prompt: Why should a fine-tuning job on Amazon Bedrock be given a separate validation dataset?
+  choices:
+    - text: To report validation loss during training, so overfitting can be detected and the number of epochs chosen
+      correct: true
+    - text: Because the training dataset is deleted after the job
+    - text: To increase the number of training examples
+      why: Validation data is not used to update the weights.
+    - text: To enable Provisioned Throughput
+  explanation: Validation metrics measure how well the model generalizes; the job writes training and validation metrics to the output location in S3.
+
+- id: gc-dpo
+  prompt: A team has 20,000 prompts, each with two model responses, where reviewers marked the preferred one. Which kind of tuning uses exactly this data?
+  choices:
+    - text: Preference tuning such as Direct Preference Optimization (DPO)
+      correct: true
+    - text: Supervised fine-tuning on the rejected responses
+    - text: Continued pre-training
+      why: That uses unlabeled text, not preference pairs.
+    - text: Distillation
+  explanation: Preference methods learn to make the chosen response more likely than the rejected one; on AWS they run on SageMaker AI, for example with Nova customization recipes or the SDK's preference trainers.
+
+- id: gc-rft-reward
+  prompt: In Amazon Bedrock reinforcement fine-tuning, how is the reward that scores each generated response provided?
+  choices:
+    - text: By a reward function that runs in AWS Lambda, using rules (verifiable checks) or a model as judge
+      correct: true
+    - text: By labeled ideal responses for every prompt
+      why: That is supervised fine-tuning data.
+    - text: By CloudWatch alarms
+    - text: By Amazon Bedrock Guardrails
+  explanation: The reward function grades responses; the model is updated to produce higher-scoring responses.
+
+- id: gc-distillation-logs
+  prompt: A team wants to distill a large model into a smaller one using the real prompts its application already sends. What must be in place?
+  choices:
+    - text: Model invocation logging to S3, so the stored prompts (and responses) can feed the distillation job
+      correct: true
+    - text: A Provisioned Throughput commitment for the teacher model
+    - text: A knowledge base on the prompts
+    - text: Hand-written ideal answers for every prompt
+      why: Distillation needs only prompts; the teacher model generates the responses.
+  explanation: Bedrock model distillation can take prompts from a JSONL file or from invocation logs, then generates teacher responses and fine-tunes the student.
+
+- id: gc-forgetting-eval
+  type: truefalse
+  prompt: After fine-tuning, evaluating the model only on the target task is enough to catch catastrophic forgetting.
+  answer: false
+  explanation: Forgetting shows up on other tasks. Keep a general evaluation set (and safety checks) next to the task evaluation, and compare with the base model.
+
+- id: gc-reranking
+  prompt: In a RAG application, the relevant passage is usually among the top 30 vector search results but often ranked around 15th, and only the top 5 go into the prompt. What improves answers most directly?
+  choices:
+    - text: Retrieve more candidates and reorder them with a reranker model (for example Amazon Rerank or Cohere Rerank on Bedrock), keeping the top 5
+      correct: true
+    - text: Put all 30 results into the prompt
+      why: That raises cost and can dilute the answer with irrelevant text.
+    - text: Use a larger generation model
+    - text: Reduce the chunk overlap
+  explanation: Rerankers score each query-passage pair more precisely than vector similarity and move the best passages to the top.
+
+- id: gc-hybrid
+  prompt: Users search for product codes such as "XJ-2201", and semantic vector search often returns similar-sounding but wrong products. Which change fits?
+  choices:
+    - text: Hybrid search, which combines keyword matching with vector similarity
+      correct: true
+    - text: A larger embedding dimension
+      why: Embeddings still don't match exact identifiers reliably.
+    - text: More chunk overlap
+    - text: A higher generation temperature
+  explanation: Keyword search excels at exact terms, vector search at meaning; hybrid search uses both.
+
+- id: gc-metadata-filter
+  prompt: A RAG assistant for software documentation mixes instructions from versions 3 and 4 of the product. Users always state which version they use. What should the retrieval do?
+  choices:
+    - text: Store the version as chunk metadata and apply a metadata filter on it at query time
+      correct: true
+    - text: Increase the number of retrieved chunks
+    - text: Delete the version 3 documentation
+      why: Version 3 users still need it.
+    - text: Use a larger chunk size
+  explanation: Metadata filters restrict the search to relevant documents; they also enforce tenant or permission boundaries.
+
+- id: gc-query-decomposition
+  prompt: Users ask comparative questions such as "How do the warranty terms of plan A and plan B differ?" and the retriever returns passages about only one plan. Which technique addresses this?
+  choices:
+    - text: Query decomposition, which splits the question into sub-queries and retrieves for each
+      correct: true
+    - text: Smaller chunks
+    - text: Prompt caching
+    - text: Lower temperature
+  explanation: Multi-part questions need several retrievals; Bedrock knowledge bases can decompose queries before retrieving.
+
+- id: gc-recall-at-k
+  prompt: A team has 300 test questions, each labeled with the chunks that contain the answer. Which metric tells it whether the needed chunk appears in the 5 results passed to the model?
+  choices:
+    - text: Recall@5 (or hit rate at 5)
+      correct: true
+    - text: BLEU
+      why: BLEU compares generated text with reference text, not retrieval results.
+    - text: Perplexity
+    - text: Training loss
+  explanation: Retrieval metrics such as recall@k, precision@k and mean reciprocal rank (MRR) evaluate the retriever separately from the generator.
+
+- id: gc-lost-in-middle
+  prompt: Adding 25 retrieved chunks to the prompt instead of 5 made answers worse and more expensive. Why might that be?
+  choices:
+    - text: Irrelevant chunks dilute the context, and models use information in the middle of long contexts less reliably
+      correct: true
+    - text: Models can read only the first chunk
+    - text: More chunks always improve answers; the change must be a bug
+    - text: The embedding model changed
+  explanation: Retrieve precisely (filters, reranking) and pass fewer, better chunks, with the most relevant ones where the model attends best.
+
+- id: gc-embedding-dims
+  prompt: A vector store with 200 million chunks embedded at 1,024 dimensions has become expensive. Which change cuts storage and memory most, while keeping quality close?
+  choices:
+    - text: Re-embed with a smaller output dimension (for example 512 or 256 with Titan Text Embeddings V2) or binary embeddings, and confirm recall on the test set
+      correct: true
+    - text: Increase the number of results per query
+    - text: Switch the generation model
+      why: The generation model doesn't affect vector storage.
+    - text: Add more chunk overlap
+      why: Overlap creates more chunks, increasing storage.
+  explanation: Smaller or binary vectors reduce storage and speed up search; measure the retrieval quality trade-off before switching.
+
+- id: gc-embedding-domain
+  prompt: A general-purpose embedding model does not recognize that two internal product terms mean the same thing, so retrieval misses relevant passages. Which TWO actions can help?
+  type: multi
+  choices:
+    - text: Fine-tune (or choose) an embedding model on domain query-passage pairs
+      correct: true
+    - text: Add hybrid search and a synonyms list or query rewriting
+      correct: true
+    - text: Raise the generation temperature
+    - text: Reduce the number of returned chunks to 1
+    - text: Remove metadata from the chunks
+  explanation: Domain-adapted embeddings learn the vocabulary; query expansion and keyword matching cover known synonyms.

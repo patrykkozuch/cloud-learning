@@ -1,0 +1,328 @@
+- id: ing-parquet-athena
+  prompt: Analysts use Amazon Athena to query 3 of the 120 columns in a 4 TB CSV dataset in S3, usually filtered by day. Queries are slow and expensive. Which change helps most?
+  choices:
+    - text: Convert the data to Apache Parquet and partition it by date
+      correct: true
+    - text: Compress the CSV files with gzip
+      why: Compression reduces bytes, but Athena still reads every column of every row, and gzip files cannot be split.
+    - text: Convert the data to JSON Lines
+      why: JSON is row-oriented and larger than CSV.
+    - text: Move the data to S3 Glacier Instant Retrieval
+      why: Storage class does not change how much data each query scans.
+  explanation: Parquet is columnar, so Athena reads only the 3 columns it needs, compressed, and partitions let it skip days that the filter excludes. Athena charges per byte scanned, so both cut cost too.
+
+- id: ing-recordio
+  prompt: Which data format lets SageMaker AI built-in algorithms such as Linear Learner stream training data efficiently in Pipe mode?
+  choices:
+    - text: RecordIO-protobuf
+      correct: true
+    - text: CSV with a header row
+    - text: Excel workbooks
+    - text: XML
+  explanation: Many built-in algorithms accept protobuf records wrapped in RecordIO for the most efficient streaming. Most also accept CSV, which is simpler to produce.
+
+- id: ing-xgboost-csv
+  prompt: You train the SageMaker AI built-in XGBoost algorithm on CSV files. How must the files be laid out?
+  choices:
+    - text: The target in the first column and no header row
+      correct: true
+    - text: The target in the last column, with a header row naming the features
+      why: Built-in algorithms read CSV without headers and expect the label first.
+    - text: One JSON object per line
+    - text: Any column order; XGBoost detects the label by its name
+  explanation: "For CSV training input, set the content type to `text/csv` and put the label in column 1. For inference, send rows without the label column."
+
+- id: ing-avro
+  prompt: A streaming pipeline writes many small records whose schema evolves over time, and the schema must travel with the data. Which format fits best?
+  choices:
+    - text: Apache Avro
+      correct: true
+      why: Avro is row-oriented, compact, stores its schema with the data and supports schema evolution.
+    - text: Apache Parquet
+      why: Parquet suits large analytical reads, not appending small records one at a time.
+    - text: CSV
+      why: CSV has no schema or types at all.
+    - text: Plain text logs
+  explanation: Avro is common in Kafka and streaming pipelines for exactly this reason. Data is often converted to Parquet later for analytics and training.
+
+- id: ing-jsonl
+  prompt: A dataset has one complete JSON object on each line, with no surrounding array. Which format is this, used by Ground Truth manifests, Bedrock fine-tuning data and Bedrock batch inference?
+  choices:
+    - text: JSON Lines (JSONL)
+      correct: true
+    - text: Apache Avro
+    - text: RecordIO-protobuf
+    - text: Apache ORC
+  explanation: JSON Lines can be streamed and split line by line, unlike one large JSON array.
+
+- id: ing-columnar-tf
+  type: truefalse
+  prompt: Apache ORC and Apache Parquet are both columnar formats.
+  answer: true
+  explanation: Both store each column's values together, compress well and let query engines skip unneeded columns. Avro, CSV and JSON are row-oriented.
+
+- id: ing-small-files
+  prompt: A training job reads millions of 20 KB images from a single S3 prefix and receives HTTP 503 Slow Down errors. What is the best fix?
+  choices:
+    - text: Combine the images into larger shards, such as 100 MB to 1 GB archives, and spread them across several prefixes
+      correct: true
+    - text: Enable S3 Transfer Acceleration
+      why: Transfer Acceleration speeds up long-distance transfers over the internet; it does not raise per-prefix request rates.
+    - text: Turn on S3 versioning
+    - text: Move the objects to S3 Glacier Flexible Retrieval
+  explanation: S3 supports at least 3,500 PUT and 5,500 GET requests per second per prefix. Fewer, larger objects cut the request rate, and more prefixes scale it out.
+
+- id: ing-fsx-lustre
+  prompt: A distributed training job reads the same 20 TB image dataset from S3 in every epoch, and data loading is the bottleneck. Which storage gives the highest-throughput shared file system, linked to the S3 bucket?
+  choices:
+    - text: Amazon FSx for Lustre
+      correct: true
+    - text: Amazon EFS
+      why: EFS is a general-purpose shared file system, not optimized for this kind of high-throughput parallel read.
+    - text: An EBS volume attached to each instance
+      why: Each instance would need its own copy of 20 TB.
+    - text: S3 Glacier Instant Retrieval
+  explanation: FSx for Lustre is a parallel file system for HPC and ML. Linked to S3, it loads objects on first access and serves them at very high throughput to all training nodes.
+
+- id: ing-fastfile
+  prompt: Training jobs wait 20 minutes in File mode while SageMaker AI downloads the dataset. Which input mode streams objects from S3 on demand while the script still reads ordinary files?
+  choices:
+    - text: FastFile mode
+      correct: true
+    - text: Pipe mode
+      why: Pipe mode also streams, but through named pipes in a sequential format, so scripts must be written for it.
+    - text: File mode with a larger EBS volume
+      why: A bigger volume does not speed up the download.
+    - text: Local mode
+      why: Local mode runs jobs on your own machine for testing.
+  explanation: FastFile mode exposes the S3 prefix as a POSIX file system, so training starts immediately and data is fetched as it is read.
+
+- id: ing-efs-shared
+  prompt: Data scientists and processing jobs in several Availability Zones need a shared, elastic POSIX file system for small, frequently updated files. Which service fits?
+  choices:
+    - text: Amazon EFS
+      correct: true
+    - text: Amazon EBS
+      why: An EBS volume attaches to instances in a single Availability Zone.
+    - text: S3 Glacier Deep Archive
+    - text: Instance store volumes
+      why: Instance storage is lost when the instance stops and is not shared.
+  explanation: EFS is a managed NFS file system that grows automatically and can be mounted by many clients across Availability Zones, including SageMaker Studio.
+
+- id: ing-lifecycle-archive
+  prompt: Raw training data must be kept for seven years for compliance but is almost never read after 90 days. What is the most cost-effective way to store it?
+  choices:
+    - text: An S3 Lifecycle rule that moves objects to S3 Glacier Deep Archive after 90 days
+      correct: true
+    - text: Keep it in S3 Standard and delete it after seven years
+      why: Standard is the most expensive class for data that is never read.
+    - text: Copy it to EBS snapshots
+    - text: S3 Intelligent-Tiering, because the access pattern is unknown
+      why: The access pattern is known here. Intelligent-Tiering is for unknown or changing patterns.
+  explanation: Deep Archive is the lowest-cost storage class, with retrieval in hours, which is acceptable for rarely accessed compliance data. Add S3 Object Lock if the data must be immutable.
+
+- id: ing-intelligent-tiering
+  prompt: A feature dataset is read heavily for some weeks and then sits unused, with no predictable pattern. Which S3 storage class keeps cost low without lifecycle tuning?
+  choices:
+    - text: S3 Intelligent-Tiering
+      correct: true
+    - text: S3 One Zone-IA
+      why: One Zone-IA is cheaper but loses data if its Availability Zone is lost, and charges retrieval fees on every read.
+    - text: S3 Glacier Flexible Retrieval
+      why: Reads would take minutes to hours to restore.
+    - text: S3 Standard-IA
+      why: Retrieval fees add up during the heavily used weeks.
+  explanation: Intelligent-Tiering moves each object between access tiers automatically based on its own access history.
+
+- id: ing-glue-catalog
+  prompt: Data lands in S3 in several formats. You want Athena, Amazon EMR and Redshift Spectrum to share one schema for each dataset, and the schemas should be discovered automatically. What should you use?
+  choices:
+    - text: AWS Glue crawlers that populate the AWS Glue Data Catalog
+      correct: true
+    - text: An Amazon RDS database that stores table definitions
+    - text: S3 object tags that describe each file's columns
+    - text: Amazon DynamoDB with one item per column
+  explanation: The Data Catalog is the shared Hive-compatible metastore for AWS analytics services. Crawlers infer schemas and partitions and keep them up to date.
+
+- id: ing-lake-formation
+  prompt: Data scientists must query a customer table in the data lake through Athena, but must not see the columns that hold personal data. What enforces this centrally?
+  choices:
+    - text: AWS Lake Formation column-level permissions on the Data Catalog table
+      correct: true
+    - text: An S3 bucket policy that denies access to those columns
+      why: S3 policies work on objects, not columns inside them.
+    - text: A separate copy of the table without those columns, maintained by hand
+      why: It works, but copies drift and double storage; Lake Formation filters the same data.
+    - text: An IAM policy on Athena workgroups
+  explanation: Lake Formation adds fine-grained access control (database, table, column, row and cell) on top of the Glue Data Catalog, enforced by integrated engines such as Athena, EMR and Redshift Spectrum.
+
+- id: ing-dynamodb-export
+  prompt: You need a snapshot of a 2 TB Amazon DynamoDB table in S3 to build a training dataset, without consuming the table's read capacity. What should you do?
+  choices:
+    - text: Use DynamoDB export to S3, which reads from point-in-time recovery backups
+      correct: true
+    - text: Run a Scan from a script and write the results to S3
+      why: A full scan consumes read capacity and competes with production traffic.
+    - text: Enable DynamoDB Streams and wait for every item to appear
+      why: Streams only capture changes, not existing items.
+    - text: Copy the table to Amazon RDS first
+  explanation: Export to S3 writes DynamoDB JSON or Amazon Ion files without touching table capacity. It requires point-in-time recovery to be enabled.
+
+- id: ing-rds-glue
+  prompt: Every night you must copy new rows from an Amazon RDS for PostgreSQL database to S3 as Parquet for training, with minimal custom code. What should you use?
+  choices:
+    - text: An AWS Glue ETL job with a JDBC connection to the database and job bookmarks to process only new rows
+      correct: true
+    - text: A cron job on an EC2 instance that runs pg_dump
+      why: That produces database dumps, not Parquet, and you run the server yourself.
+    - text: Amazon Kinesis Video Streams
+    - text: Amazon Comprehend
+  explanation: Glue reads JDBC sources, converts formats and tracks processed data with job bookmarks, all serverless.
+
+- id: ing-redshift-unload
+  prompt: Training data lives in Amazon Redshift tables. What is the most efficient way to export a large query result to S3 for a SageMaker AI training job?
+  choices:
+    - text: Run UNLOAD to write the query result to S3 in Parquet, in parallel
+      correct: true
+    - text: SELECT the rows into a notebook and save them with pandas
+      why: A single notebook becomes the bottleneck for large results.
+    - text: Take a Redshift snapshot and restore it in SageMaker AI
+    - text: Use Amazon Comprehend to read the tables
+  explanation: UNLOAD writes from all compute nodes in parallel and supports Parquet, partitioning and encryption.
+
+- id: ing-firehose-parquet
+  prompt: Clickstream events must land in S3 as Parquet, partitioned by date, with no custom consumers to run. Delivery within a few minutes is fine. Which service should ingest them?
+  choices:
+    - text: Amazon Data Firehose with record format conversion and an S3 prefix based on the timestamp
+      correct: true
+    - text: Kinesis Data Streams with a consumer application that writes Parquet files
+      why: It works, but you build and run the consumer yourself.
+    - text: Amazon SQS with a Lambda function that writes each event as its own object
+      why: Millions of tiny objects are slow and costly to query, and nothing converts them to Parquet.
+    - text: Amazon Kinesis Video Streams
+  explanation: Firehose buffers records, converts JSON to Parquet or ORC using a schema from the Glue Data Catalog, compresses them and writes them under the prefix you choose. It is fully managed.
+
+- id: ing-kds-ordering
+  prompt: Events for each user must be processed in order, several applications must read the same events independently, and you must be able to replay the last 7 days. What should you use?
+  choices:
+    - text: Kinesis Data Streams with the user ID as partition key and a 7-day retention period
+      correct: true
+    - text: Amazon Data Firehose
+      why: Firehose delivers to destinations; consumers cannot read from it or replay it.
+    - text: A standard Amazon SQS queue
+      why: Standard queues do not keep order, and a message is gone once one consumer deletes it.
+    - text: Amazon SNS
+  explanation: Records with the same partition key go to the same shard, in order. Each consumer tracks its own position, and retention can be raised from 24 hours to up to 365 days for replay.
+
+- id: ing-shard-throughput
+  prompt: A producer writes about 3 MB per second to a provisioned Kinesis data stream with 2 shards and gets ProvisionedThroughputExceededException, although partition keys are evenly spread. What should you do?
+  choices:
+    - text: Increase the number of shards, or switch the stream to on-demand capacity mode
+      correct: true
+    - text: Increase the retention period
+      why: Retention controls how long records are kept, not write capacity.
+    - text: Use a single partition key for all records
+      why: That would send everything to one shard.
+    - text: Enable server-side encryption
+  explanation: Each shard accepts up to 1 MB per second or 1,000 records per second of writes. Two shards cap the stream at 2 MB per second. On-demand mode scales capacity automatically.
+
+- id: ing-hot-shard
+  prompt: One shard of a Kinesis data stream is throttled while the others are nearly idle. The partition key is the customer's country, and 70% of customers are in one country. What is the fix?
+  choices:
+    - text: Use a high-cardinality partition key, such as the customer ID
+      correct: true
+    - text: Add more shards
+      why: All records for that country would still hash to a single shard.
+    - text: Enable enhanced fan-out
+      why: Enhanced fan-out improves reads for consumers; the problem is writes.
+    - text: Lower the retention period
+  explanation: A partition key with many distinct, evenly used values spreads writes across all shards. Low-cardinality keys create hot shards.
+
+- id: ing-flink
+  prompt: You must compute a rolling 5-minute average reading for each of 50,000 sensors from a stream, in real time, and write the results as features for online inference. Which service fits best?
+  choices:
+    - text: Amazon Managed Service for Apache Flink
+      correct: true
+    - text: Amazon Data Firehose
+      why: Firehose transforms and delivers records but does not keep state across records or compute windowed aggregates.
+    - text: Amazon Athena
+      why: Athena queries data at rest, not streams in real time.
+    - text: AWS Glue DataBrew
+  explanation: Flink keeps state per key, supports time windows and exactly-once processing, and writes results to sinks such as DynamoDB, Kinesis or Feature Store.
+
+- id: ing-msk
+  prompt: A company runs Apache Kafka producers and consumers on premises and wants a managed Kafka service on AWS without changing application code. What should it use?
+  choices:
+    - text: Amazon Managed Streaming for Apache Kafka (Amazon MSK)
+      correct: true
+    - text: Kinesis Data Streams
+      why: Kinesis has its own APIs; Kafka clients would need rewriting.
+    - text: Amazon MQ
+      why: Amazon MQ is a managed ActiveMQ and RabbitMQ broker, not Kafka.
+    - text: Amazon SQS FIFO queues
+  explanation: MSK runs open-source Kafka, so existing Kafka clients, connectors and tools keep working. MSK Serverless removes broker sizing.
+
+- id: ing-firehose-lambda
+  prompt: Before delivery to S3, a Firehose stream must drop malformed records and mask an email field. What is the simplest way?
+  choices:
+    - text: Enable Firehose data transformation with an AWS Lambda function
+      correct: true
+    - text: Use an S3 event notification to rewrite each object after delivery
+      why: The raw, unmasked data would already have been written to S3.
+    - text: Configure a Glue crawler on the destination prefix
+    - text: Turn on GZIP compression
+  explanation: Firehose invokes the function on each buffered batch. The function returns each record as `Ok`, `Dropped` or `ProcessingFailed`; failed records go to the error output prefix.
+
+- id: ing-firehose-buffer
+  type: truefalse
+  prompt: Amazon Data Firehose writes every incoming record to S3 immediately, as its own object.
+  answer: false
+  explanation: Firehose buffers records and writes a batch when the buffer size or buffer interval is reached, whichever comes first. Larger buffers mean fewer, larger objects.
+
+- id: ing-kvs
+  prompt: A factory wants to stream live video from hundreds of cameras into AWS for ML analysis and playback. Which service is built for this?
+  choices:
+    - text: Amazon Kinesis Video Streams
+      correct: true
+    - text: Kinesis Data Streams
+      why: Data streams carry records of up to 10 MiB, not continuous media with playback.
+    - text: Amazon Data Firehose
+    - text: Amazon MSK
+  explanation: Kinesis Video Streams ingests, stores and indexes media streams and integrates with Rekognition Video and custom consumers.
+
+- id: ing-multimodal
+  prompt: A team collects product images, audio clips and their labels for training. Engineers often need to find, for example, every image labeled "damaged" from one supplier. How should the data be stored?
+  choices:
+    - text: Store the media files in S3 and their metadata and labels in a queryable store such as DynamoDB or a Glue table, keyed by the S3 object key
+      correct: true
+    - text: Store everything in S3 and list all objects to find matches
+      why: Listing and opening millions of objects for every query is slow and expensive.
+    - text: Store the binary files in DynamoDB items
+      why: DynamoDB items are limited to 400 KB and binary storage there is costly.
+    - text: Store images in Amazon RDS BLOB columns
+  explanation: Keep large binary objects in S3 and the searchable attributes next to them in a database or catalog. Training jobs then read a manifest built from a metadata query.
+
+- id: ing-merge-sources
+  type: multi
+  prompt: Each week you must join 5 TB of clickstream data in S3 with a customer table in Amazon RDS and a product catalog in DynamoDB to build a training set. Which TWO services can do this at scale with little infrastructure to manage?
+  choices:
+    - text: AWS Glue ETL jobs using Apache Spark
+      correct: true
+    - text: Amazon EMR Serverless running Apache Spark
+      correct: true
+    - text: A single Lambda function that loads all three sources into memory
+      why: Lambda has a 15-minute timeout and at most 10 GB of memory.
+    - text: Amazon Kinesis Video Streams
+    - text: Amazon Polly
+  explanation: Spark on Glue or EMR reads S3, JDBC databases and DynamoDB, joins large datasets in parallel and writes Parquet back to S3.
+
+- id: ing-s3-express
+  prompt: A training job makes very many small, latency-sensitive reads of the same data from one Availability Zone. Which S3 storage class is designed for single-digit-millisecond access with very high request rates?
+  choices:
+    - text: S3 Express One Zone
+      correct: true
+    - text: S3 Standard-IA
+    - text: S3 Glacier Instant Retrieval
+    - text: S3 One Zone-IA
+      why: One Zone-IA is a lower-cost class for infrequently accessed data, not a high-performance one.
+  explanation: S3 Express One Zone stores data in directory buckets in a single Availability Zone, next to the compute that uses it.

@@ -1,0 +1,14 @@
+[
+  {"id": "T-1001", "tenant": "isp-north", "question": "The light on my router is red. What should I do?"},
+  {"id": "T-1002", "tenant": "isp-north", "question": "How do I give visitors Wi-Fi without letting them see my laptop?"},
+  {"id": "T-1003", "tenant": "isp-south", "question": "I forgot the Wi-Fi password and never changed it. Where do I find it?"},
+  {"id": "T-1004", "tenant": "isp-east", "question": "Wi-Fi is fine downstairs but very slow in the attic. Any fix?"},
+  {"id": "T-1005", "tenant": "isp-north", "question": "Can I limit how long my son is online in the evening?"},
+  {"id": "T-1006", "tenant": "isp-south", "question": "My router is 14 months old and keeps rebooting. Is it still under warranty?"},
+  {"id": "T-1007", "tenant": "isp-east", "question": "How many phones and laptops can connect at the same time?"},
+  {"id": "T-1008", "tenant": "isp-north", "question": "The light has been blinking white for two minutes after an update. Should I unplug it?"},
+  {"id": "T-1009", "tenant": "isp-south", "question": "I want to start over with all settings. How do I reset it?"},
+  {"id": "T-1010", "tenant": "isp-east", "question": "My old e-reader can't connect anymore. What can I try?"},
+  {"id": "T-1011", "tenant": "isp-north", "question": "I bought it last week and don't need it anymore. Can I return it?"},
+  {"id": "T-1012", "tenant": "isp-south", "question": "Where do I plug in the cable from my fibre box?"}
+]

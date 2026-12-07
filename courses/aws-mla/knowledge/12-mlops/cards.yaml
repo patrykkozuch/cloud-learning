@@ -1,0 +1,72 @@
+- id: mo-c-property-file
+  front: How does a SageMaker pipeline's condition step read a metric produced by an evaluation step?
+  back: The evaluation step writes a JSON report that is declared as a property file; the condition step reads a value from it with a JSON path and compares it with a parameter or constant.
+- id: mo-c-retry-policy
+  front: What can SageMaker Pipelines retry policies handle?
+  back: Transient failures such as throttling, service faults and job capacity or resource limit errors, with an interval, backoff rate and maximum attempts per step.
+- id: mo-c-callback-step
+  front: When do you use a callback step in SageMaker Pipelines?
+  back: When the pipeline must wait for an external process (a vendor, an approval system, another platform). The step sends a token to SQS and continues when the external process returns success or failure with that token.
+- id: mo-c-approval-statuses
+  front: What are the Model Registry approval statuses, and how do they drive deployment?
+  back: PendingManualApproval, Approved and Rejected. Status changes emit "SageMaker Model Package State Change" events, so an EventBridge rule can start deployment when a version is approved.
+- id: mo-c-pipeline-triggers
+  front: What can start a SageMaker pipeline automatically?
+  back: EventBridge schedules or rules (new data in S3, a drift alarm state change) with the pipeline as the target and parameters passed in, CI/CD pipelines after code changes, or a StartPipelineExecution call from any workflow.
+- id: mo-c-lineage
+  front: How do you answer "which data, code and settings produced this production model?"
+  back: Follow the model package back through SageMaker AI lineage to the pipeline execution, its inputs and image, and the MLflow run with parameters, metrics and the code version.
+- id: mo-c-sfn-standard-express
+  front: Standard or Express Step Functions workflows for ML?
+  back: Standard workflows run for up to a year with exactly-once execution and full history, so they suit training and approval workflows. Express workflows run for up to five minutes at high volume, such as per-request preprocessing.
+- id: mo-c-eventbridge-filters
+  front: How can an EventBridge rule start a workflow only for significant drift?
+  back: "Use a content filter on the event detail, such as {\"detail\": {\"psi\": [{\"numeric\": [\">\", 0.2]}]}}; prefixes, lists, exists and anything-but filters are also available."
+- id: mo-c-state-data
+  front: Which Step Functions fields control the data that flows between states?
+  back: InputPath selects part of the input; Parameters builds the task input; ResultSelector picks fields from the result; ResultPath places the result into the input; OutputPath filters what passes on. JSONata offers the same in one language.
+- id: mo-c-mwaa
+  front: What is Amazon MWAA used for in ML workflows?
+  back: Running Apache Airflow DAGs as a managed service (provisioned environments or serverless), with operators that start SageMaker AI jobs and pipelines alongside data engineering tasks.
+- id: mo-c-aws-batch
+  front: When does AWS Batch fit an ML workload?
+  back: For large numbers of independent containerized jobs, such as nightly scoring or simulations, with job queues, priorities, array jobs and managed On-Demand or Spot compute.
+- id: mo-c-codepipeline-v2
+  front: Which CodePipeline V2 features help ML repositories?
+  back: Triggers filtered by branch, tag and file path (so model code changes start only the right pipeline), pipeline variables, manual approval actions, and automatic rollback of failed stages.
+- id: mo-c-buildspec
+  front: What does a CodeBuild buildspec define?
+  back: Phases (install, pre_build, build, post_build) with commands, runtime versions, environment variables and secrets, artifacts to pass on, and test reports such as JUnit XML.
+- id: mo-c-codedeploy
+  front: Where does AWS CodeDeploy fit around ML models?
+  back: It shifts traffic for Lambda functions, ECS services and EC2 applications (for example an inference API in front of an endpoint) with canary or linear configurations and alarm rollback. SageMaker AI endpoints use their own deployment guardrails.
+- id: mo-c-ml-test-types
+  front: Which tests does an ML release pipeline need beyond unit tests?
+  back: Data validation, a quality gate against a threshold and the production model, bias checks, integration tests against a staging endpoint, load tests, security scans of images and templates, and alarms during the production canary.
+- id: mo-c-cross-account-promotion
+  front: What permissions does deploying a model from a tooling account to a production account need?
+  back: Deployment roles in the production account trusted by the pipeline, a model package group resource policy, bucket and ECR repository policies granting read access, and a KMS key policy that lets the production roles decrypt the artifacts.
+- id: mo-c-rollback-alarms
+  front: Which alarms should guard a model deployment?
+  back: Error rates (Invocation5XXErrors, Invocation4XXErrors), latency percentiles (ModelLatency), and model-level custom metrics such as the prediction distribution, because a wrong model can still return HTTP 200 quickly.
+- id: mo-c-baking-period
+  front: What is the baking period in a SageMaker AI deployment?
+  back: The wait after each traffic shift (WaitIntervalInSeconds) during which CloudWatch alarms are watched; if any alarm fires, traffic rolls back to the old fleet. TerminationWaitInSeconds keeps the old fleet after the final shift.
+- id: mo-c-rolling-deployment
+  front: When should you use a rolling deployment for an endpoint?
+  back: When the fleet is large or its instance type is scarce, because rolling updates replace instances in batches (MaximumBatchSize) and need only one batch of extra capacity, with batch-wise rollback on alarms.
+- id: mo-c-prompt-management
+  front: How do Bedrock Prompt Management versions work?
+  back: You edit a draft and publish immutable versions. Applications call Converse with the prompt version ARN as modelId and pass promptVariables, so promoting or rolling back a prompt is a change of ARN.
+- id: mo-c-appconfig
+  front: How can a change of model ID or prompt version be rolled out gradually with automatic rollback?
+  back: Ship it as a new Lambda version or container image and shift traffic with CodeDeploy canary or linear deployments monitored by CloudWatch alarms (SageMaker AI endpoints use deployment guardrails). AWS AppConfig can do the same for configuration, but it is outside the exam's scope.
+- id: mo-c-kb-refresh
+  front: How do you keep a knowledge base current?
+  back: Scheduled ingestion jobs (EventBridge Scheduler calling StartIngestionJob), event-driven direct ingestion and deletion of changed documents, scheduled syncs for managed knowledge bases, and alarms on failed documents.
+- id: mo-c-model-lifecycle
+  front: How do you prepare for a Bedrock model reaching end of life?
+  back: Keep model IDs in configuration, track lifecycle dates, evaluate replacement models on your test set, adapt prompts, and roll out the replacement gradually while the old model remains available.
+- id: mo-c-agent-release
+  front: How do you release a new agent version on AgentCore Runtime?
+  back: Build and push the image, update the runtime to create a new immutable version, evaluate it through a test endpoint, then point the production endpoint to the version; rollback points it back.

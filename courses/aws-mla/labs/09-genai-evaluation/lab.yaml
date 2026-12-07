@@ -1,0 +1,37 @@
+title: Evaluate prompt versions and gate the release
+summary: Score saved outputs of three prompt versions against a golden set with token F1, ROUGE-L and BLEU, check required facts, and build the release gate a CI pipeline runs - one that catches a regression the averages hide.
+difficulty: intermediate
+mode: faded
+minutes: 40
+domain: develop
+modules: [genai-customization, evaluation, mlops]
+tags: [python, generative-ai, evaluation, ci-cd, s3]
+objectives:
+  - Compute token F1, ROUGE-L and BLEU with its brevity penalty, and know what each rewards
+  - Check answers for required facts that aggregate metrics can miss
+  - Gate a prompt release on metric drops beyond a tolerance
+  - Fail a CI build through the script's exit status
+open: [evaluate_prompts.py, golden_set.jsonl, outputs/v2.jsonl]
+actions:
+  - label: Evaluate v2
+    command: python evaluate_prompts.py --candidate v2; echo "exit status $?"
+  - label: Evaluate v3
+    command: python evaluate_prompts.py --candidate v3; echo "exit status $?"
+  - label: Show v2 report
+    command: aws s3 cp s3://ml-prompt-evals/support-assistant/v2.json -
+checks:
+  - name: token_f1() balances precision and recall
+    run: python "$LAB_DIR/checks/check.py" f1
+  - name: rouge_l() uses the longest common subsequence
+    run: python "$LAB_DIR/checks/check.py" rouge
+  - name: bleu() penalizes answers that are too short
+    run: python "$LAB_DIR/checks/check.py" bleu
+  - name: gate() blocks regressions and missing facts
+    run: python "$LAB_DIR/checks/check.py" gate
+  - name: The gate fails the build for v2 and passes v3
+    run: python "$LAB_DIR/checks/check.py" ci
+hints:
+  - "`overlap = sum((Counter(cand) & Counter(ref)).values())` counts shared tokens; `&` on Counters keeps the smaller count of each token."
+  - "LCS row by row: `current = [0]`, then for each `j, y in enumerate(b, start=1)` append `previous[j - 1] + 1 if x == y else max(previous[j], current[j - 1])`."
+  - "Brevity penalty: `if candidate_length == 0: return 0.0`, `if candidate_length >= reference_length: return 1.0`, else `math.exp(1 - reference_length / candidate_length)`."
+  - "In gate(), `drop = baseline[\"means\"][metric] - candidate[\"means\"][metric]`; block when `drop > TOLERANCE`."

@@ -1,0 +1,16 @@
+{"id": "g01", "question": "How long is the warranty on the AX3000 router?", "reference": "The AX3000 has a 2-year warranty from the date of purchase.", "must_include": ["2 year"]}
+{"id": "g02", "question": "How do I reset the router to factory settings?", "reference": "Hold the reset button on the back for 10 seconds until the light blinks orange, then wait two minutes for the router to restart.", "must_include": ["10 seconds"]}
+{"id": "g03", "question": "What is the default Wi-Fi password?", "reference": "The default password is printed on the label under the router.", "must_include": ["label"]}
+{"id": "g04", "question": "Can I use the router with a cable modem?", "reference": "Yes. Connect the modem to the yellow WAN port and restart both devices.", "must_include": ["wan port"]}
+{"id": "g05", "question": "How many devices can connect at once?", "reference": "Up to 64 devices can connect at the same time.", "must_include": ["64"]}
+{"id": "g06", "question": "How do I update the firmware?", "reference": "Open the ACME app, go to Settings, then Firmware, and tap Update. The router restarts when the update finishes.", "must_include": ["firmware"]}
+{"id": "g07", "question": "Does the router support WPA3?", "reference": "Yes, it supports WPA3 and WPA2 mixed mode.", "must_include": ["wpa3"]}
+{"id": "g08", "question": "What does a red light mean?", "reference": "A red light means the router has no internet connection. Check the cable to the modem and restart the modem.", "must_include": ["no internet"]}
+{"id": "g09", "question": "How do I set up a guest network?", "reference": "In the ACME app, open Wi-Fi, choose Guest network and switch it on. Guests can't see your other devices.", "must_include": ["guest network"]}
+{"id": "g10", "question": "Can I return the router?", "reference": "You can return it within 30 days with the receipt for a full refund.", "must_include": ["30 days"]}
+{"id": "g11", "question": "How do I enable parental controls?", "reference": "Open the ACME app, choose Family, and create a profile for each child with time limits and filters.", "must_include": ["family"]}
+{"id": "g12", "question": "What is the maximum speed?", "reference": "The AX3000 reaches up to 3 Gbps combined across both bands.", "must_include": ["3 gbps"]}
+{"id": "g13", "question": "Why is my Wi-Fi slow in the bedroom?", "reference": "Walls and distance weaken the signal. Move the router to a central, raised spot or add an ACME mesh point near the bedroom.", "must_include": ["mesh"]}
+{"id": "g14", "question": "How do I change the Wi-Fi name?", "reference": "In the ACME app, open Wi-Fi, then Network name, type the new name and save.", "must_include": ["network name"]}
+{"id": "g15", "question": "What is the phone number for support?", "reference": "Call ACME support at 0800 555 0199, Monday to Friday, 8:00 to 20:00.", "must_include": ["0800 555 0199"]}
+{"id": "g16", "question": "Is my browsing data shared with third parties?", "reference": "No. ACME never sells or shares your browsing data with third parties.", "must_include": ["never"]}

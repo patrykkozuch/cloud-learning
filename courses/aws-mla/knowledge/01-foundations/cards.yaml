@@ -1,0 +1,39 @@
+- id: fnd-c-ml-vs-rules
+  front: When is a problem a poor fit for machine learning?
+  back: When an exact rule exists, when there is no data or label to learn from, or when every decision must follow fixed, fully explainable rules.
+- id: fnd-c-mlops
+  front: What does MLOps add to ordinary CI/CD?
+  back: Versioning of data and models as well as code, automated training and evaluation pipelines, gated model promotion, safe deployment, and monitoring that triggers retraining.
+- id: fnd-c-customization-ladder
+  front: In what order should you try ways of adapting a foundation model?
+  back: Prompt engineering first, then retrieval-augmented generation (RAG), then fine-tuning or other customization, only as far as you need.
+- id: fnd-c-four-layers
+  front: What are the four layers of the AWS AI and ML stack, from most to least managed?
+  back: AI services (pre-trained APIs), Amazon Bedrock (foundation models as a service), SageMaker AI (build, train and host your own models), infrastructure (EC2, EKS, accelerators).
+- id: fnd-c-jumpstart
+  front: What is SageMaker JumpStart?
+  back: A hub of pre-trained models (including open-weight LLMs) and solution templates that deploy to SageMaker AI endpoints you control, many with fine-tuning recipes.
+- id: fnd-c-canvas
+  front: What is SageMaker Canvas for?
+  back: No-code ML for analysts. It prepares data (Data Wrangler is built in), trains models with AutoML, makes predictions and uses ready-made models and FMs.
+- id: fnd-c-model-dir
+  front: Where does a training script write the model, and what does SageMaker AI do with it?
+  back: To /opt/ml/model (SM_MODEL_DIR). SageMaker packs it into model.tar.gz in the job's S3 output path.
+- id: fnd-c-channels
+  front: Where does a training container find an input channel named train?
+  back: In /opt/ml/input/data/train, also given as the environment variable SM_CHANNEL_TRAIN.
+- id: fnd-c-passrole
+  front: Which permission lets a user hand an execution role to SageMaker AI?
+  back: iam:PassRole on that role, ideally limited with the iam:PassedToService condition.
+- id: fnd-c-serving-contract
+  front: Which endpoints must a SageMaker AI inference container serve?
+  back: GET /ping (health check) and POST /invocations (predictions), on port 8080.
+- id: fnd-c-metric-definitions
+  front: How does SageMaker AI turn training logs into metrics?
+  back: Metric definitions are name-plus-regex pairs applied to the job's log output; matches become CloudWatch metrics and can be the tuning objective.
+- id: fnd-c-sagemaker-ai-name
+  front: What is the difference between Amazon SageMaker AI and Amazon SageMaker today?
+  back: SageMaker AI is the ML service (renamed in December 2024). Amazon SageMaker is the wider data and AI platform with SageMaker Unified Studio, which includes SageMaker AI.
+- id: fnd-c-processing-paths
+  front: Which local paths do SageMaker AI processing jobs use for data?
+  back: Inputs are downloaded under /opt/ml/processing/input/..., and outputs are uploaded from /opt/ml/processing/output/... to S3.

@@ -1,0 +1,84 @@
+- id: sc-c-execution-role-parts
+  front: What three things make an execution role work for a SageMaker AI job?
+  back: A trust policy that lets sagemaker.amazonaws.com assume the role, a permissions policy for the data, keys, logs and images the job uses, and iam:PassRole for the caller who creates the job (ideally limited with iam:PassedToService).
+- id: sc-c-null-check
+  front: Why do deny policies on SageMaker AI condition keys need a Null check?
+  back: A request that omits the setting (no VpcConfig, no VolumeKmsKeyId) has no value for the key, so a condition comparing values doesn't match and the deny doesn't apply. A separate deny with "Null" set to true for the key catches those requests.
+- id: sc-c-abac
+  front: How does attribute-based access control scale ML access to new teams?
+  back: Tag principals and resources (team, project), then compare tags in policies - aws:PrincipalTag in resource ARNs or conditions, aws:ResourceTag on existing resources, and aws:RequestTag on create. A new team needs tags, not new policies; also control who can change tags.
+- id: sc-c-model-access
+  front: How is access to Bedrock serverless models controlled since October 2025?
+  back: All serverless models are enabled by default (Anthropic models need a one-time use case form), so IAM policies and SCPs decide which models, inference profiles, Regions and service tiers each principal can use.
+- id: sc-c-profile-permissions
+  front: Which permissions does a call through a cross-Region inference profile need?
+  back: bedrock:InvokeModel on the inference profile and on the foundation model in every Region the profile can route to. SCPs that restrict Regions must allow those destination Regions for Bedrock, or calls fail.
+- id: sc-c-cross-account-models
+  front: How are models shared across accounts securely?
+  back: SageMaker Model Registry - a resource policy on the model package group (PutModelPackageGroupPolicy), plus access to the artifact bucket and its KMS key. Bedrock custom models - share through AWS RAM within the organization; the receiving account copies the model to its Region.
+- id: sc-c-access-denied-steps
+  front: How do you troubleshoot an AccessDenied error in an ML workflow?
+  back: Read the message for the action, resource and policy type (SCP, boundary, session, resource or identity policy); check extra layers such as KMS key policies, bucket and endpoint policies; find the event in CloudTrail to see the real principal (often an execution role); test the fix with the policy simulator.
+- id: sc-c-access-analyzer
+  front: What does IAM Access Analyzer add to least privilege?
+  back: Findings for resources shared outside your organization, unused roles, keys and permissions, policy generation from CloudTrail activity, and policy validation and custom checks before deployment.
+- id: sc-c-kms-key-types
+  front: AWS owned, AWS managed or customer managed KMS keys?
+  back: AWS owned - invisible, no control. AWS managed (aws/s3, aws/sagemaker) - automatic, visible in CloudTrail, but you can't change their policies or share them across accounts. Customer managed - your key policy, rotation, grants and cross-account use; required by most regulated workloads.
+- id: sc-c-bucket-conditions
+  front: Which bucket policy conditions protect training data?
+  back: Deny when aws:SecureTransport is false (TLS only); deny unless aws:SourceVpce is your endpoint (network origin); deny principals outside your organization with aws:PrincipalOrgID; require SSE-KMS with your key on uploads. Add narrow exceptions for administration roles.
+- id: sc-c-macie
+  front: What does Amazon Macie do for ML data?
+  back: Discovers sensitive data such as PII, credentials and financial data in S3 with managed and custom data identifiers, reports it per object and bucket, and sends findings to EventBridge and Security Hub - so you can redact before training, fine-tuning or indexing.
+- id: sc-c-lake-formation
+  front: When do you use Lake Formation instead of S3 policies for ML datasets?
+  back: When access must differ by table, column, row or cell - for example analysts may train on a table without seeing email columns. LF-tags scale grants, and Athena, Glue, EMR and Redshift Spectrum enforce them.
+- id: sc-c-api-key-controls
+  front: Which IAM controls govern Bedrock API keys?
+  back: bedrock:CallWithBearerToken (allow or deny using keys), the bedrock:BearerTokenType condition (SHORT_TERM or LONG_TERM), iam:CreateServiceSpecificCredential with iam:ServiceSpecificCredentialAgeDays and iam:ServiceSpecificCredentialServiceName for long-term keys. Revoke long-term keys by deactivating, resetting or deleting the credential.
+- id: sc-c-bedrock-privacy
+  front: What does Amazon Bedrock do with your prompts and completions?
+  back: It doesn't use them to train AWS or third-party models or share them with model providers. Requests are processed in the Region you call, or within a geography for geographic inference profiles (any supported Region for global profiles). Logs exist only if you enable invocation logging.
+- id: sc-c-isolation-limits
+  front: What can't an isolated (network isolation) container do?
+  back: Make any outbound network call (not even to S3 or other AWS services), or obtain AWS credentials. Distributed training peers can still talk to each other, and SageMaker AI moves data and artifacts with the execution role. Models that call services at run time need a VPC configuration instead.
+- id: sc-c-studio-network
+  front: Studio "public internet only" versus "VPC only"?
+  back: Public internet only - apps reach the internet and AWS services through SageMaker AI's own network. VPC only - all traffic goes through your VPC, so you need endpoints (SageMaker API and runtime, STS, S3 and others) or a NAT path, and security group rules between apps.
+- id: sc-c-network-tools
+  front: Which tools diagnose blocked network paths in an ML VPC?
+  back: VPC Flow Logs (accepted and rejected traffic per network interface), Reachability Analyzer (tests a path and names the blocking component), Network Access Analyzer (finds unintended access), DNS checks for private endpoint names, and CloudTrail for policy denials.
+- id: sc-c-cloudtrail-data-events
+  front: Which ML API calls are CloudTrail data events rather than management events?
+  back: SageMaker AI InvokeEndpoint, InvokeEndpointAsync and InvokeEndpointWithResponseStream; Bedrock Retrieve, RetrieveAndGenerate, InvokeAgent, InvokeInlineAgent, InvokeFlow and ApplyGuardrail; S3 object reads and writes. They are off by default and cost extra. Bedrock InvokeModel and Converse are management events.
+- id: sc-c-config-security-hub
+  front: How does AWS Config keep ML resources compliant?
+  back: It records resource configurations and evaluates managed rules such as sagemaker-model-isolation-enabled, sagemaker-notebook-no-direct-internet-access and sagemaker-endpoint-configuration-kms-key-configured; conformance packs deploy rule sets across accounts, aggregators give an organization view, and Systems Manager Automation remediates. (Security Hub CSPM builds controls on these rules but is outside the exam's scope.)
+- id: sc-c-pipeline-hardening
+  front: How do you harden an ML CI/CD pipeline?
+  back: A least-privilege role per stage and account, secrets from Secrets Manager in the buildspec, encrypted artifact buckets, images referenced by digest with immutable tags, Inspector scans of code and images with severity gates, and approvals through a separate release role.
+- id: sc-c-model-file-safety
+  front: Why are model files a supply chain risk?
+  back: Pickle-based formats (many .pkl, .pt and .joblib files) can execute code when loaded. Prefer safetensors from trusted publishers, verify checksums, load untrusted models in isolated environments, and record provenance in the model registry.
+- id: sc-c-input-tags
+  front: How are prompt attacks detected with InvokeModel?
+  back: Only user input wrapped in the guardrail's input tags (amazon-bedrock-guardrails-guardContent with your suffix) is evaluated for prompt attacks; untagged input isn't, and the developer's system prompt stays outside the check.
+- id: sc-c-converse-scope
+  front: What does a guardrail evaluate in a Converse call?
+  back: The messages and the model's response by default, but not the system prompt unless it's wrapped in guardContent. Once any guardContent block is present, other content is skipped by most policies. Tool results, tool definitions and tool-call arguments are never evaluated - screen them with ApplyGuardrail.
+- id: sc-c-apply-guardrail
+  front: When do you call ApplyGuardrail directly?
+  back: To protect models outside Bedrock (SageMaker AI endpoints, third-party APIs), to screen retrieved chunks or tool outputs before they reach a model, or to check text at any point of a workflow. It evaluates content as INPUT or OUTPUT without invoking a model.
+- id: sc-c-guardrail-tiers
+  front: Classic versus Standard safeguard tier?
+  back: Classic - English, French and Spanish, established performance, strict grounding only. Standard - broad language support, prompt leakage detection, better handling of harmful content in code, longer denied-topic definitions and more robust grounding; it requires cross-Region inference through a guardrail profile.
+- id: sc-c-streaming-modes
+  front: Synchronous or asynchronous guardrail streaming?
+  back: Synchronous (default) - chunks are scanned before delivery, adding latency. Asynchronous - chunks are sent at once and scanned in the background, so some inappropriate content may reach the user before blocking, and PII masking isn't supported.
+- id: sc-c-enforce-guardrails
+  front: How do you make sure applications can't skip the approved guardrail?
+  back: IAM policies with the bedrock:GuardrailIdentifier condition on InvokeModel and InvokeModelWithResponseStream (covering Converse), or, since April 2026, cross-account safeguards that apply a guardrail from the management account to all model invocations in chosen OUs and accounts.
+- id: sc-c-grounding-vs-reasoning
+  front: Contextual grounding checks versus Automated Reasoning checks?
+  back: Grounding checks score how well a response is supported by the supplied source and how relevant it is to the query (thresholds). Automated Reasoning checks translate policy documents into formal logic and verify whether a response is consistent with those rules.

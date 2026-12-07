@@ -1,0 +1,37 @@
+title: Endpoint configurations for every traffic pattern
+summary: Host two model versions with Terraform - a real-time A/B test with weighted variants and data capture, a serverless configuration for rare requests, an asynchronous configuration for large payloads, and target tracking auto scaling for the endpoint.
+difficulty: intermediate
+mode: faded
+minutes: 45
+domain: deploy
+modules: [deployment, provisioning, mlops]
+tags: [terraform, sagemaker, endpoints, autoscaling, serverless]
+objectives:
+  - Create SageMaker AI models from a built-in algorithm image and model artifacts in S3
+  - Split traffic between a champion and a challenger with relative variant weights
+  - Capture requests and responses for monitoring
+  - Choose serverless and asynchronous inference for the traffic patterns they fit
+  - Scale a variant with a target tracking policy on invocations per instance
+open: [main.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: Two model versions use the built-in XGBoost image
+    run: python "$LAB_DIR/checks/check.py" models
+    hint: Did you run **Apply**?
+  - name: The A/B test sends 10% of requests to the challenger
+    run: python "$LAB_DIR/checks/check.py" ab-test
+  - name: Requests and responses are captured (planned for AWS)
+    run: python "$LAB_DIR/checks/check.py" data-capture
+  - name: The dashboard configuration is serverless
+    run: python "$LAB_DIR/checks/check.py" serverless
+  - name: Large requests run asynchronously (planned for AWS)
+    run: python "$LAB_DIR/checks/check.py" async
+  - name: The champion variant scales on invocations (planned for AWS)
+    run: python "$LAB_DIR/checks/check.py" autoscaling
+hints:
+  - "Variant weights are relative: champion 9 and challenger 1 send 90% and 10% of the requests."
+  - "A serverless variant has a `serverless_config` block and no `instance_type` or `initial_instance_count`."
+  - "Look at the plan the checks inspect with `terraform plan -var deploy_to_aws=true`; it should show the endpoint, the asynchronous configuration and the scaling resources to create."
+  - "The scaling policy reuses the target's attributes: `resource_id = aws_appautoscaling_target.champion[0].resource_id`, and the same for `service_namespace` and `scalable_dimension`."

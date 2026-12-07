@@ -1,0 +1,423 @@
+- id: sc-prefix-access
+  prompt: Three teams share one S3 bucket for training data, each under its own prefix (fraud/, churn/, pricing/). Each team's SageMaker AI execution role must read only its own prefix. What is the most maintainable approach?
+  choices:
+    - text: One policy that uses the principal's team tag in the resource ARN (for example arn:aws:s3:::ml-data/${aws:PrincipalTag/team}/*), attached to roles tagged with their team
+      correct: true
+    - text: Give every role s3:GetObject on the whole bucket and trust the teams
+      why: That is not least privilege; any team can read the others' data.
+    - text: Make the bucket public and rely on obscure prefixes
+    - text: Create a separate AWS account for every dataset version
+      why: Separate accounts can be right for strong isolation, but per-version accounts are unmanageable.
+  explanation: Attribute-based access control (ABAC) with principal tags in the resource ARN scales to new teams without new policies; add an s3:prefix condition on ListBucket so each role lists only its own prefix.
+
+- id: sc-passrole
+  prompt: A data scientist calls CreateTrainingJob and gets "not authorized to perform iam:PassRole on resource arn:aws:iam::111122223333:role/ml-training". What is the correct fix?
+  choices:
+    - text: Allow iam:PassRole on that role for the data scientist, with the condition iam:PassedToService equal to sagemaker.amazonaws.com
+      correct: true
+    - text: Add sts:AssumeRole for the data scientist on the role
+      why: The caller does not assume the role; SageMaker AI does. The caller only needs permission to pass it.
+    - text: Attach AdministratorAccess to the training role
+    - text: Change the role's trust policy to trust the data scientist
+  explanation: Passing a role to a service is a separate permission, so users can't hand a service more privileges than they have; iam:PassedToService limits which service may receive it.
+
+- id: sc-trust-policy
+  prompt: A newly created role is passed to a SageMaker AI processing job, which fails immediately because SageMaker AI cannot assume the role. The caller's iam:PassRole permission is correct. What is missing?
+  choices:
+    - text: A trust policy on the role that allows sagemaker.amazonaws.com to call sts:AssumeRole
+      correct: true
+    - text: An S3 bucket policy
+    - text: A KMS grant for the caller
+    - text: A VPC endpoint for IAM
+  explanation: An execution role needs two things - permissions for what the job does, and a trust policy that lets the service principal assume it.
+
+- id: sc-vpc-condition
+  prompt: Security requires that every SageMaker AI training and processing job run in one of two approved private subnets. How can this be enforced for all data scientists?
+  choices:
+    - text: An IAM policy (or SCP) that denies CreateTrainingJob and CreateProcessingJob when sagemaker:VpcSubnets is missing or contains any other subnet
+      correct: true
+    - text: A CloudWatch alarm on job count
+      why: Alarms detect after the fact; the requirement is to prevent noncompliant jobs.
+    - text: A note in the team's wiki
+    - text: Network isolation mode alone
+      why: Network isolation blocks the container's network access; it does not choose the subnets.
+  explanation: SageMaker AI condition keys such as sagemaker:VpcSubnets, sagemaker:VpcSecurityGroupIds, sagemaker:NetworkIsolation and sagemaker:VolumeKmsKey let you deny requests that don't meet the guardrails; use a Null check to catch requests that omit the setting.
+
+- id: sc-volume-kms
+  prompt: An auditor requires that all training job storage volumes and outputs be encrypted with the company's customer managed KMS keys. Which condition keys should a preventive policy check?
+  choices:
+    - text: sagemaker:VolumeKmsKey and sagemaker:OutputKmsKey
+      correct: true
+    - text: aws:SecureTransport and aws:SourceIp
+    - text: sagemaker:InstanceTypes and sagemaker:MaxRuntimeInSeconds
+    - text: kms:ViaService only
+      why: kms:ViaService restricts how a key is used, but it doesn't force SageMaker AI requests to specify keys.
+  explanation: Deny CreateTrainingJob (and similar actions) when either key is null or not one of the approved key ARNs.
+
+- id: sc-approval-permission
+  prompt: Only the release engineering role may approve model package versions in the SageMaker Model Registry, while data scientists may register new versions. How should this be implemented?
+  choices:
+    - text: Deny sagemaker:UpdateModelPackage for data scientists when sagemaker:ModelApprovalStatus is Approved, and allow it for the release role
+      correct: true
+    - text: Remove CreateModelPackage from the data scientists
+      why: They still need to register versions.
+    - text: Store approval status in a spreadsheet
+    - text: Use a public model registry
+  explanation: The sagemaker:ModelApprovalStatus condition key separates registering a model from approving it, which then triggers deployment.
+
+- id: sc-scp-models
+  prompt: A company wants to allow only two approved foundation models in Amazon Bedrock across all member accounts, including models reached through cross-Region inference profiles. What should the platform team use?
+  choices:
+    - text: A service control policy that denies bedrock:InvokeModel unless the resource is one of the approved model ARNs (and their inference profiles)
+      correct: true
+    - text: Disable model access in each account's console
+      why: Serverless models are now enabled by default; access is controlled with IAM and SCPs.
+    - text: A CloudTrail trail
+    - text: A Budgets alert
+  explanation: Since October 2025, serverless models are available by default, so organizations restrict them with SCPs and IAM. Inference profile calls are authorized on both the profile and the underlying model in each destination Region, so policies must account for both.
+
+- id: sc-explicit-deny
+  prompt: An engineer's identity policy allows sagemaker:CreateEndpoint, but the call fails with "explicit deny in a service control policy". What should the engineer do?
+  choices:
+    - text: Ask the organization's administrators to review the SCP, because no identity policy can override an explicit deny
+      correct: true
+    - text: Add another allow statement to the identity policy
+      why: An explicit deny anywhere in the evaluation wins over any allow.
+    - text: Retry the call in a few minutes
+    - text: Use the root user of the member account
+      why: SCPs restrict the root user of member accounts too.
+  explanation: Access denied messages name the policy type that caused the denial (SCP, permissions boundary, session policy, resource policy or identity policy), which tells you where to look.
+
+- id: sc-unused-access
+  prompt: An ML platform role has accumulated broad permissions over two years. The team wants to find permissions it no longer uses and generate a tighter policy. Which service helps most?
+  choices:
+    - text: IAM Access Analyzer (unused access findings and policy generation from CloudTrail activity)
+      correct: true
+    - text: Amazon Macie
+    - text: AWS Trusted Advisor cost checks
+    - text: Amazon Inspector
+  explanation: Access Analyzer reports unused roles, keys and permissions, generates policies from actual activity, and validates policies before you deploy them.
+
+- id: sc-kms-decrypt
+  prompt: A training job fails with AccessDenied when reading objects encrypted with a customer managed KMS key, although its execution role has s3:GetObject on the bucket. What is missing?
+  choices:
+    - text: kms:Decrypt permission for the execution role on that key, allowed by the key policy
+      correct: true
+    - text: s3:PutObject on the bucket
+    - text: A larger instance
+    - text: Inter-container traffic encryption
+  explanation: Reading SSE-KMS objects requires both S3 permission and permission to use the key; the key policy must allow the account (or the role) to be granted access through IAM.
+
+- id: sc-macie
+  prompt: Before a dataset of support tickets is used to fine-tune a model, the team must find which S3 objects contain personal data such as names, addresses and card numbers. Which service fits?
+  choices:
+    - text: Amazon Macie sensitive data discovery
+      correct: true
+    - text: Amazon Inspector
+      why: Inspector finds software vulnerabilities, not personal data in S3.
+    - text: AWS Config
+    - text: Amazon GuardDuty
+  explanation: Macie uses managed and custom data identifiers to find sensitive data in S3 and reports it per object; redact or remove it before training.
+
+- id: sc-secure-transport
+  prompt: Which bucket policy statement ensures that training data can only be accessed over encrypted connections?
+  choices:
+    - text: Deny all S3 actions when aws:SecureTransport is false
+      correct: true
+    - text: Allow all S3 actions when aws:SecureTransport is true
+      why: An allow does not stop other statements or policies from allowing plain HTTP; a deny does.
+    - text: Deny s3:GetObject when s3:x-amz-server-side-encryption is missing
+      why: That header concerns encryption at rest on uploads, not encryption in transit.
+    - text: Enable S3 Versioning
+  explanation: An explicit deny on aws:SecureTransport false blocks any request over HTTP, whatever else is allowed.
+
+- id: sc-inter-container
+  prompt: A distributed training job processes regulated data, and policy requires encrypting traffic between training instances. What should be enabled?
+  choices:
+    - text: Inter-container traffic encryption on the training job
+      correct: true
+    - text: S3 default encryption
+    - text: Network isolation
+      why: Network isolation blocks external network access; it does not encrypt traffic between nodes.
+    - text: CloudTrail data events
+  explanation: EnableInterContainerTrafficEncryption encrypts traffic between instances in distributed training, at some cost in training time; the sagemaker:InterContainerTrafficEncryption condition key can require it.
+
+- id: sc-bedrock-data-use
+  type: truefalse
+  prompt: Amazon Bedrock uses the prompts and completions of your on-demand model invocations to train the base foundation models.
+  answer: false
+  explanation: Bedrock doesn't use your inputs or outputs to train base models or share them with model providers. Store invocation logs yourself, if needed, in your own encrypted destination.
+
+- id: sc-api-keys
+  prompt: Developers want to try Amazon Bedrock from a tool that only accepts a bearer token. Security wants to allow this but forbid keys that live for weeks. What should the administrator do?
+  choices:
+    - text: Allow short-term Bedrock API keys, and deny bedrock:CallWithBearerToken when bedrock:BearerTokenType is LONG_TERM
+      correct: true
+    - text: Create IAM users with access keys and share them in the team chat
+    - text: Store the AWS root user access key in the tool
+    - text: Disable IAM for Bedrock
+  explanation: Short-term keys inherit the permissions of the session that generated them and last at most 12 hours (or the session's duration); long-term keys are IAM service-specific credentials that AWS recommends only for exploration. bedrock:BearerTokenType targets either type, and iam:ServiceSpecificCredentialAgeDays caps the lifetime of long-term keys where they are allowed.
+
+- id: sc-secrets
+  prompt: A Bedrock knowledge base uses a third-party vector database that authenticates with an API key. Where should that key be stored?
+  choices:
+    - text: In AWS Secrets Manager, with the secret ARN in the knowledge base configuration and rotation where the provider supports it
+      correct: true
+    - text: In the knowledge base description field
+    - text: In an environment variable of the developer's laptop
+    - text: In a public S3 object
+  explanation: Bedrock reads credentials for third-party stores from Secrets Manager; encrypt the secret with a KMS key and give the knowledge base's service role permission to read it.
+
+- id: sc-column-access
+  prompt: Analysts may train models on a customer table in the Glue Data Catalog but must not see the email and phone columns. Which service enforces this?
+  choices:
+    - text: AWS Lake Formation column-level permissions (or LF-tags) on the table
+      correct: true
+    - text: An S3 bucket policy
+      why: S3 policies work on objects and prefixes, not columns.
+    - text: Amazon Macie
+    - text: Amazon CloudWatch
+  explanation: Lake Formation grants table, column, row and cell-level access that Athena, Glue, EMR and Redshift Spectrum respect.
+
+- id: sc-data-residency
+  prompt: A bank in Frankfurt uses Bedrock and must keep inference requests within the EU. It needs more throughput than one Region provides. Which option fits?
+  choices:
+    - text: An EU geographic cross-Region inference profile (eu. prefix), with an SCP that denies global profiles
+      correct: true
+    - text: A global cross-Region inference profile
+      why: Global profiles can route requests to Regions outside the EU.
+    - text: Calling a US Region directly
+    - text: Disabling encryption to speed things up
+  explanation: Geographic profiles route requests only to Regions in that geography; global profiles maximize capacity but can process data anywhere in the supported commercial Regions.
+
+- id: sc-network-isolation
+  prompt: A third-party model container must not be able to send data anywhere, even if it is compromised. SageMaker AI must still download the model artifacts and data. What should be enabled?
+  choices:
+    - text: Network isolation (EnableNetworkIsolation) on the model or training job
+      correct: true
+    - text: A public subnet with an internet gateway
+    - text: A larger instance
+    - text: CloudWatch Logs
+  explanation: With network isolation, the container has no outbound network access, including to S3; SageMaker AI itself moves model artifacts, input data and output.
+
+- id: sc-studio-vpc-only
+  prompt: Security requires that SageMaker Studio users have no direct internet access, and that all traffic go through the company's VPC. How should the domain be configured?
+  choices:
+    - text: Set the domain's network access type to VPC only, in private subnets, with VPC endpoints (or a NAT gateway with controls) for the services and packages users need
+      correct: true
+    - text: Keep public internet only and block websites in the browser
+      why: Public internet only routes notebook traffic through SageMaker AI's internet access, outside your VPC controls.
+    - text: Give every user an Elastic IP address
+    - text: Disable IAM authentication
+  explanation: In VPC only mode, all Studio traffic uses your VPC, so security groups, endpoint policies, NAT and proxies apply; without endpoints or NAT, users can't reach AWS APIs or package repositories.
+
+- id: sc-source-vpce
+  prompt: A bucket with sensitive features must be reachable only through the VPC's S3 gateway endpoint, even by principals with valid credentials. What should be added?
+  choices:
+    - text: A bucket policy that denies access unless aws:SourceVpce equals the endpoint ID (with exceptions for administration roles as needed)
+      correct: true
+    - text: A security group on the bucket
+      why: S3 buckets don't have security groups.
+    - text: S3 Transfer Acceleration
+    - text: A NAT gateway
+  explanation: aws:SourceVpce (or aws:SourceVpc) in a resource policy limits access to traffic from a specific endpoint; an endpoint policy can restrict which buckets the VPC can reach, which helps prevent data exfiltration.
+
+- id: sc-endpoint-policy
+  prompt: To prevent data exfiltration, the ML VPC must only reach the company's own S3 buckets, not arbitrary buckets in other accounts. Which control fits?
+  choices:
+    - text: A VPC endpoint policy on the S3 gateway endpoint that allows only the company's buckets (or aws:ResourceOrgID equal to the organization)
+      correct: true
+    - text: A bucket policy on each company bucket
+      why: Bucket policies protect your buckets, but don't stop uploads to someone else's bucket.
+    - text: S3 Object Lock
+    - text: Macie
+  explanation: Endpoint policies control what traffic through the endpoint can reach; restricting it to resources in your organization blocks copying data to outside buckets.
+
+- id: sc-endpoint-sg
+  prompt: A Lambda function in a private subnet times out calling a SageMaker AI endpoint through the sagemaker.runtime interface endpoint. VPC Flow Logs show rejected traffic on port 443 at the interface endpoint's network interfaces. What is the fix?
+  choices:
+    - text: Allow inbound HTTPS (443) from the Lambda function's security group on the interface endpoint's security group
+      correct: true
+    - text: Add a NAT gateway
+      why: Traffic is already routed to the endpoint; the endpoint's security group rejects it.
+    - text: Increase the endpoint's instance count
+    - text: Enable network isolation on the model
+  explanation: Interface endpoints are network interfaces with security groups; they must allow 443 from the clients. Flow Logs and Reachability Analyzer help find the blocking rule.
+
+- id: sc-private-dns
+  prompt: After an interface endpoint for bedrock-runtime is created, the application in the VPC still resolves the public Bedrock IP addresses and fails without internet access. What is the likely cause?
+  choices:
+    - text: Private DNS is not enabled on the endpoint, or the VPC lacks DNS support and DNS hostnames
+      correct: true
+    - text: Bedrock does not support PrivateLink
+    - text: The model is not enabled
+    - text: The guardrail blocks the call
+  explanation: With private DNS, the default service hostname resolves to the endpoint's private IPs; otherwise clients must use the endpoint-specific DNS name.
+
+- id: sc-cloudtrail-invoke
+  type: truefalse
+  prompt: AWS CloudTrail records SageMaker AI InvokeEndpoint calls in Event history by default, with no extra configuration.
+  answer: false
+  explanation: InvokeEndpoint calls are data events (resource type AWS::SageMaker::Endpoint); log them with advanced event selectors on a trail, at extra cost. Control-plane calls such as CreateEndpoint are management events, logged by default.
+
+- id: sc-prompt-audit
+  prompt: Compliance asks for a record of the full prompts and responses sent to Amazon Bedrock models, in addition to who made each call. What should be enabled?
+  choices:
+    - text: Bedrock model invocation logging to an encrypted S3 bucket or CloudWatch Logs, alongside CloudTrail
+      correct: true
+    - text: CloudTrail alone
+      why: CloudTrail records who called InvokeModel or Converse and when, but not the prompt and response bodies.
+    - text: VPC Flow Logs
+    - text: AWS Config
+  explanation: Invocation logs capture request and response data; protect them like the data itself (KMS, restricted access, retention) because they can contain sensitive content.
+
+- id: sc-config-rules
+  prompt: A security team wants continuous detection, with automatic remediation where possible, of SageMaker AI models without network isolation and notebook instances with direct internet access across all accounts. What should be used?
+  choices:
+    - text: AWS Config managed rules deployed across the organization (for example as a conformance pack), with remediation through Systems Manager Automation
+      correct: true
+    - text: A monthly manual review
+    - text: Amazon Macie
+    - text: Amazon Inspector
+  explanation: Rules such as sagemaker-model-isolation-enabled and sagemaker-notebook-no-direct-internet-access evaluate resource configurations continuously; conformance packs deploy them as a set, and an aggregator gives an organization-wide view.
+
+- id: sc-inspector-images
+  prompt: An ML team builds custom inference containers in a pipeline and pushes them to Amazon ECR. Security wants every image scanned for operating system and package vulnerabilities continuously, including when new CVEs are published. What fits?
+  choices:
+    - text: Amazon Inspector enhanced scanning for Amazon ECR, with findings that can fail the pipeline or alert through EventBridge
+      correct: true
+    - text: Amazon Macie
+    - text: AWS Trusted Advisor
+    - text: CodeGuru Security
+      why: CodeGuru Security ended in November 2025; Amazon Inspector now covers code and image scanning.
+  explanation: Enhanced scanning scans on push and rescans continuously as new vulnerabilities are published; inspector-sbomgen and the CI/CD plugins can scan images in the build before they are pushed.
+
+- id: sc-code-security
+  prompt: The team wants static analysis of its training code, checks of third-party Python dependencies and checks of its Terraform for misconfigurations, with findings shown in GitHub pull requests. Which AWS service provides this?
+  choices:
+    - text: Amazon Inspector code security
+      correct: true
+    - text: Amazon CodeGuru Reviewer
+      why: CodeGuru Reviewer stopped accepting new customers in November 2025.
+    - text: AWS Config
+    - text: Amazon GuardDuty
+  explanation: Inspector code security (generally available since June 2025) provides SAST, software composition analysis and IaC scanning for GitHub and GitLab repositories.
+
+- id: sc-trusted-advisor
+  prompt: Which service gives a quick account-wide view of exposed access keys, security groups open to the world, unused resources and service quotas close to their limits?
+  choices:
+    - text: AWS Trusted Advisor
+      correct: true
+    - text: Amazon SageMaker Model Monitor
+    - text: AWS Glue Data Quality
+    - text: Amazon Bedrock Guardrails
+  explanation: Trusted Advisor checks cost, security, fault tolerance, performance and service limits; it complements AWS Config rules.
+
+- id: sc-buildspec-secrets
+  prompt: A CodeBuild project needs a token to download a gated model from an external model hub during the build. How should the token be supplied?
+  choices:
+    - text: Store it in Secrets Manager and reference it in the buildspec's env secrets-manager section, with read access granted to the build role
+      correct: true
+    - text: Hardcode it in the buildspec
+    - text: Put it in a plaintext environment variable in the project definition
+      why: Plaintext variables appear in the console and API responses.
+    - text: Commit it to the repository in an encrypted zip file
+  explanation: CodeBuild fetches secrets at run time and masks them in logs; rotate the token and scope the build role to that secret.
+
+- id: sc-indirect-injection
+  prompt: A RAG assistant summarizes web pages that users submit. A page contains hidden text telling the model to reveal its system prompt and email the conversation to an outside address. Which TWO measures reduce this risk?
+  type: multi
+  choices:
+    - text: Treat retrieved content as untrusted data - screen it (for example with ApplyGuardrail and a prompt attack filter) and keep it clearly separated from instructions
+      correct: true
+    - text: Give the assistant only the tools it needs, with least-privilege permissions and confirmation before actions such as sending email
+      correct: true
+    - text: Increase the temperature
+    - text: Put the system prompt in the user message
+    - text: Allow the model to call any API it chooses
+  explanation: Indirect prompt injection arrives through data the model reads. Screen that data, keep instructions and data separate, and limit what the model can do if it is manipulated.
+
+- id: sc-input-tags
+  prompt: A guardrail with a HIGH prompt attack filter is passed to InvokeModel, but obvious jailbreak attempts in user messages are not blocked. The developer's own system prompt is never flagged either. What is the likely cause?
+  choices:
+    - text: The user input is not wrapped in the guardrail's input tags, and with InvokeModel only tagged content is evaluated for prompt attacks
+      correct: true
+    - text: Prompt attack filters only work in the Classic tier
+    - text: Prompt attack filters only evaluate model outputs
+      why: The prompt attack filter evaluates prompts.
+    - text: The guardrail must be applied to the response only
+  explanation: With InvokeModel and InvokeModelWithResponseStream, wrap user input in amazon-bedrock-guardrails-guardContent tags (with your tag suffix) so it is evaluated while the system prompt is not. Converse uses guardContent blocks for the same purpose.
+
+- id: sc-pii-actions
+  prompt: A support assistant must replace customer email addresses and phone numbers in its answers with placeholders, but refuse completely if a payment card number appears. How should the guardrail be configured?
+  choices:
+    - text: Sensitive information filters with Mask (ANONYMIZE) for EMAIL and PHONE, and BLOCK for CREDIT_DEBIT_CARD_NUMBER
+      correct: true
+    - text: A denied topic named personal data
+      why: Denied topics block whole subjects; they don't mask specific entities.
+    - text: A word filter listing every customer's email address
+    - text: A content filter for insults at HIGH
+  explanation: Each PII entity type, and each custom regex, has its own action for inputs and outputs - block, mask or detect only.
+
+- id: sc-grounding
+  prompt: A RAG chatbot sometimes adds facts that are not in the retrieved policy documents, or answers a different question than the one asked. Which guardrail policy addresses this at run time?
+  choices:
+    - text: Contextual grounding checks with grounding and relevance thresholds
+      correct: true
+    - text: Word filters
+    - text: Denied topics
+    - text: Content filters for violence
+  explanation: Grounding checks score whether the response is supported by the provided source, and relevance whether it answers the query; responses below the thresholds are blocked or flagged.
+
+- id: sc-enforce-guardrail
+  prompt: The security team requires that every Bedrock model invocation in the company's AWS organization use the approved guardrail, without relying on each application team to remember it. What should they use?
+  choices:
+    - text: An organization-level Bedrock policy that enforces the guardrail across accounts, or IAM policies with the bedrock:GuardrailIdentifier condition key
+      correct: true
+    - text: A comment in the code template
+    - text: A CloudWatch dashboard of guardrail metrics
+      why: Dashboards show what happened; they don't enforce anything.
+    - text: Prompt caching
+  explanation: IAM conditions can require a specific guardrail on InvokeModel and Converse calls, and since April 2026 cross-account safeguards apply a guardrail from the management account to all model invocations in chosen accounts or OUs.
+
+- id: sc-apply-guardrail
+  prompt: A team hosts an open-weight model on a SageMaker AI endpoint and wants the same content, PII and prompt attack protections it uses with Bedrock models. What should it use?
+  choices:
+    - text: The ApplyGuardrail API to evaluate the user input before calling the endpoint and the model output before returning it
+      correct: true
+    - text: Guardrails only work with Bedrock-hosted models
+    - text: SageMaker AI network isolation
+    - text: Model Monitor data quality checks
+  explanation: ApplyGuardrail evaluates any text against a guardrail without invoking a model, so it works with self-hosted models, third-party APIs and retrieved content.
+
+- id: sc-excessive-agency
+  prompt: An agent that answers billing questions has a tool with permission to delete customer accounts, "in case it is needed". What is the main risk, and what is the fix?
+  choices:
+    - text: Excessive agency - a manipulated or mistaken agent could take destructive actions; remove the tool or scope its permissions, and require confirmation or policy checks for sensitive actions
+      correct: true
+    - text: Higher latency; use a faster model
+    - text: Higher cost; use batch inference
+    - text: Drift; retrain the model
+  explanation: Agents should have the narrowest tools and permissions they need, with Cedar policies at the AgentCore gateway, human confirmation and audit logs for high-impact actions.
+
+- id: sc-guardrail-tier
+  prompt: A guardrail must detect prompt leakage attempts and handle Japanese and German user input. Which configuration is required?
+  choices:
+    - text: The Standard safeguard tier for content filters and prompt attacks, which uses cross-Region inference
+      correct: true
+    - text: The Classic tier
+      why: Classic supports English, French and Spanish and does not detect prompt leakage.
+    - text: Word filters only
+    - text: A denied topic per language
+  explanation: The Standard tier adds broad language support, prompt leakage detection and better handling of code, and requires a guardrail profile for cross-Region inference.
+
+- id: sc-automated-reasoning
+  prompt: An HR assistant must answer leave-policy questions, and the company wants mathematically checkable verification that each answer is consistent with the written policy rules. Which guardrail capability fits?
+  choices:
+    - text: Automated Reasoning checks, using a policy built from the HR policy document
+      correct: true
+    - text: Contextual grounding checks
+      why: Grounding checks score similarity to retrieved sources; they don't prove logical consistency with rules.
+    - text: Content filters
+    - text: Sensitive information filters
+  explanation: Automated Reasoning checks turn policy documents into formal logic rules and report findings such as valid, invalid or ambiguous for each response.

@@ -1,0 +1,9 @@
+title: Securing ML systems
+description: Apply least privilege to datasets, models and pipelines with IAM policies, execution roles, condition keys, SCPs and resource policies; protect data with KMS, Macie, Lake Formation and Secrets Manager; authenticate to foundation models with IAM credentials or Bedrock API keys; isolate workloads in VPCs and troubleshoot IAM and network problems; audit with CloudTrail, Config and Trusted Advisor; scan images and code with Amazon Inspector; and defend generative AI applications against prompt injection with Bedrock Guardrails.
+domain: operate
+objectives:
+  - Grant least-privilege access to ML data, models and pipelines, and troubleshoot access denied errors
+  - Protect training data, models and credentials with encryption, data discovery, fine-grained access and secrets management
+  - Isolate ML workloads in VPCs, private subnets and network isolation mode, and troubleshoot connectivity
+  - Audit and continuously check ML resources and scan CI/CD code and container images
+  - Defend foundation model applications and agents against prompt injection, data leakage and harmful output

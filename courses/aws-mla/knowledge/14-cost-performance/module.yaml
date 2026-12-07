@@ -1,0 +1,8 @@
+title: Optimizing cost and performance
+description: Observe ML and generative AI workloads with CloudWatch, X-Ray, AgentCore Observability and dashboards in CloudWatch and QuickSight; rightsize training and inference across CPU, GPU, Graviton, Inferentia and Trainium instances; control spend with tags, Cost Explorer, Budgets, Cost Anomaly Detection, Savings Plans, Reserved Instances and Spot; and reduce foundation model costs from tokens, embeddings and vector storage.
+domain: operate
+objectives:
+  - Troubleshoot latency and utilization of ML workloads with CloudWatch metrics and logs, X-Ray traces, AgentCore Observability and dashboards
+  - Rightsize training and inference with the right instance families, Inference Recommender, Compute Optimizer and SageMaker AI recommendations
+  - Allocate, forecast and control ML spend with tags, Cost Explorer, Budgets, Cost Anomaly Detection, Savings Plans, Reserved Instances and Spot
+  - Estimate and reduce foundation model costs from input and output tokens, embeddings and vector storage

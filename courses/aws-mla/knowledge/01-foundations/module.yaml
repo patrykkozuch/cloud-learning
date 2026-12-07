@@ -1,0 +1,7 @@
+title: ML engineering on AWS
+description: What an ML engineer does across the ML lifecycle, the AWS AI and ML stack from AI services to SageMaker AI and Amazon Bedrock, and how SageMaker AI runs your code in containers.
+domain: develop
+objectives:
+  - Walk through the ML lifecycle for classic ML and for generative AI, and say what changes between them
+  - "Choose the right layer of the AWS stack for a problem: AI service, Amazon Bedrock, SageMaker AI or raw infrastructure"
+  - Explain how SageMaker AI runs training, processing and inference containers, and the role IAM plays

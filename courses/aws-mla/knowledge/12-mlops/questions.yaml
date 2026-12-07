@@ -1,0 +1,345 @@
+- id: mo-pipelines-fit
+  prompt: A team wants one workflow that preprocesses data, trains, evaluates and registers a model, with lineage between the artifacts and without running orchestration servers. Which service fits best?
+  choices:
+    - text: Amazon SageMaker Pipelines
+      correct: true
+    - text: A cron job on an EC2 instance
+      why: It needs a server and records no lineage.
+    - text: Amazon EventBridge alone
+      why: EventBridge can start a workflow, but doesn't define its steps.
+    - text: AWS Glue crawlers
+  explanation: SageMaker Pipelines is serverless, has native steps for processing, training, tuning, evaluation and registration, and tracks lineage.
+
+- id: mo-condition-step
+  prompt: A pipeline should register the new model only if its validation AUC is at least 0.85, and otherwise stop with a clear error. How is this built?
+  choices:
+    - text: A condition step that reads the AUC from the evaluation step's JSON report and runs the registration step if true, or a fail step if false
+      correct: true
+    - text: Register every model and delete the bad ones later
+      why: Bad models would reach the registry and could be deployed.
+    - text: Set an early stopping rule in the training job
+      why: Early stopping controls training length, not release gating.
+    - text: Use a Lambda step that always registers the model
+  explanation: The evaluation report is exposed as a property file, so a condition step can compare its values with a threshold parameter.
+
+- id: mo-step-caching
+  prompt: Each pipeline run repeats a two-hour preprocessing step even though its input data and code haven't changed. What reduces the run time?
+  choices:
+    - text: Enable step caching for the preprocessing step
+      correct: true
+    - text: Use a larger training instance
+    - text: Split the pipeline into two pipelines
+    - text: Disable lineage tracking
+  explanation: With caching, a step whose arguments are unchanged reuses the results of a previous successful run within the expiry period.
+
+- id: mo-selective-execution
+  prompt: After a successful pipeline run, a bug is found in the evaluation code. The team wants to rerun only evaluation and the steps after it, reusing earlier outputs. What should it use?
+  choices:
+    - text: Selective execution of the pipeline
+      correct: true
+    - text: A full new run with caching disabled
+    - text: A new pipeline definition with only those steps
+      why: That breaks lineage and duplicates the pipeline.
+    - text: A manual training job
+  explanation: Selective execution runs a chosen subset of steps from a reference execution and reuses the outputs of the others.
+
+- id: mo-pipeline-parameters
+  prompt: The same training pipeline must run for different data snapshots and instance types without editing its definition. What makes this possible?
+  choices:
+    - text: Pipeline parameters, passed as PipelineParameters when starting an execution
+      correct: true
+    - text: Hard-coded values in each step
+    - text: Environment variables on the notebook that created the pipeline
+      why: The notebook isn't involved when a pipeline runs.
+    - text: A separate pipeline for each combination
+  explanation: Parameters (strings, numbers, booleans) are defined once and supplied per execution, for example by an EventBridge target.
+
+- id: mo-callback-step
+  prompt: A pipeline must pause until an external data-labeling vendor confirms that new labels are ready, which can take days. Which step type fits?
+  choices:
+    - text: A callback step, which sends a token to an SQS queue and waits until an external process returns success or failure with that token
+      correct: true
+    - text: A Lambda step that polls for up to 15 minutes
+      why: Lambda functions time out long before days pass.
+    - text: A training step with a long maximum runtime
+    - text: A condition step
+  explanation: Callback steps integrate long-running external work without keeping compute running while they wait.
+
+- id: mo-registry-approval
+  prompt: Models are registered with the status PendingManualApproval. After a reviewer approves a version, the production deployment should start automatically. How?
+  choices:
+    - text: An EventBridge rule on the model package state change event that starts the deployment pipeline
+      correct: true
+    - text: The reviewer emails the deployment team
+    - text: A scheduled job that redeploys the latest model every hour
+      why: It would deploy unapproved versions or redeploy unnecessarily.
+    - text: Register models as Approved from the start
+  explanation: Model Registry emits events when approval status changes, so deployment can follow approval without polling.
+
+- id: mo-lineage
+  prompt: An auditor asks which dataset version, code commit and hyperparameters produced the model now serving in production. Where should the team look?
+  choices:
+    - text: The model package and lineage tracking in SageMaker AI, together with the experiment run logged in MLflow
+      correct: true
+    - text: CloudWatch Logs of the endpoint
+      why: Endpoint logs show requests, not how the model was built.
+    - text: The endpoint configuration
+    - text: AWS Cost Explorer
+  explanation: Pipelines and the registry record artifacts and their relationships; MLflow runs add parameters, metrics and the code version.
+
+- id: mo-step-functions
+  prompt: A workflow combines a Glue job, a SageMaker AI training job, a DynamoDB update and a human approval by email. The team wants a serverless orchestrator with native integrations for all of them. What fits?
+  choices:
+    - text: AWS Step Functions
+      correct: true
+    - text: SageMaker Pipelines only
+      why: Pipelines focus on ML steps; Step Functions integrates with many more AWS services.
+    - text: Amazon SQS
+    - text: AWS CloudFormation
+  explanation: Step Functions orchestrates hundreds of AWS services, waits for callbacks such as approvals, and can run SageMaker AI jobs synchronously.
+
+- id: mo-sfn-sync
+  prompt: In a Step Functions state machine, the next state must start only after a SageMaker AI training job has finished. How should the training task be called?
+  choices:
+    - text: With the .sync integration pattern (createTrainingJob.sync), so Step Functions waits for the job to complete
+      correct: true
+    - text: With a Lambda function that sleeps until the job ends
+      why: Lambda functions time out after 15 minutes and cost money while waiting.
+    - text: With a Wait state of fixed length
+    - text: With an EventBridge rule
+  explanation: The .sync pattern starts the job and resumes the workflow when the job succeeds or fails.
+
+- id: mo-mwaa
+  prompt: A data engineering team already writes Apache Airflow DAGs and wants to add ML training to them without operating Airflow servers. What should it use?
+  choices:
+    - text: Amazon Managed Workflows for Apache Airflow (MWAA), provisioned or serverless, with the SageMaker AI operators
+      correct: true
+    - text: Rewrite everything in SageMaker Pipelines
+      why: Possible, but it discards the team's existing workflows and skills.
+    - text: AWS Data Pipeline
+    - text: Amazon Kinesis
+  explanation: MWAA runs Airflow as a managed service, and Airflow's Amazon provider includes operators for SageMaker AI jobs.
+
+- id: mo-scheduled-retraining
+  prompt: A model must be retrained on the first day of every month with the latest data. What is the simplest trigger?
+  choices:
+    - text: An EventBridge schedule that starts the SageMaker pipeline with the data location as a parameter
+      correct: true
+    - text: A team member who starts the pipeline manually
+    - text: A CloudWatch alarm on endpoint latency
+      why: Latency doesn't indicate that it's time to retrain.
+    - text: An always-running EC2 instance with cron
+  explanation: EventBridge can start a SageMaker pipeline directly as a target and pass pipeline parameters.
+
+- id: mo-aws-batch
+  prompt: A team runs tens of thousands of containerized offline scoring jobs each night with different resource needs, and wants queues, priorities and Spot capacity managed for it. Which service fits?
+  choices:
+    - text: AWS Batch
+      correct: true
+    - text: A SageMaker AI real-time endpoint
+    - text: Amazon EventBridge
+    - text: AWS Lambda
+      why: The jobs need more time and resources than Lambda allows.
+  explanation: AWS Batch schedules containerized jobs on managed compute, including Spot, with job queues and priorities.
+
+- id: mo-codeconnections
+  prompt: ML code lives in GitHub. A CodePipeline pipeline must start when commits are pushed to the main branch. What connects them?
+  choices:
+    - text: An AWS CodeConnections connection to GitHub used by the pipeline's source action
+      correct: true
+    - text: A personal access token stored in the buildspec
+      why: Tokens in build files leak easily.
+    - text: An S3 bucket that developers upload code to
+    - text: Amazon Inspector
+  explanation: CodeConnections (formerly CodeStar Connections) links CodePipeline and other services to GitHub, GitLab and Bitbucket.
+
+- id: mo-codecommit-2026
+  prompt: "AWS CodeCommit can be used for new repositories by new AWS customers in 2026."
+  type: truefalse
+  answer: true
+  explanation: AWS stopped onboarding new customers in 2024 but returned CodeCommit to general availability in November 2025.
+
+- id: mo-codebuild
+  prompt: Where should a CodePipeline pipeline run unit tests for feature code, lint the pipeline definition and build the inference container image?
+  choices:
+    - text: In an AWS CodeBuild project defined by a buildspec
+      correct: true
+    - text: In the SageMaker AI endpoint
+    - text: In AWS CodeDeploy
+      why: CodeDeploy deploys applications; it doesn't build or test code.
+    - text: In Amazon CloudWatch
+  explanation: CodeBuild runs build and test commands in managed containers and can publish test reports and push images to ECR.
+
+- id: mo-manual-approval
+  prompt: Model releases must be signed off by a risk officer after staging tests pass and before production. How is this modeled in CodePipeline?
+  choices:
+    - text: A manual approval action between the staging and production stages, with an SNS notification to the approver
+      correct: true
+    - text: A comment in the commit message
+    - text: A longer CodeBuild timeout
+    - text: Two separate pipelines with no connection
+  explanation: Approval actions pause the pipeline until an authorized person approves or rejects, and the decision is recorded.
+
+- id: mo-codedeploy-lambda
+  prompt: A Lambda function adds business rules in front of a model endpoint. New versions of the function should receive 10% of traffic for 10 minutes and roll back automatically if errors rise. What should the team use?
+  choices:
+    - text: AWS CodeDeploy with a canary deployment configuration on the function's alias and CloudWatch alarms
+      correct: true
+    - text: SageMaker AI deployment guardrails
+      why: Those control endpoint updates, not Lambda function versions.
+    - text: A manual approval action
+    - text: An S3 lifecycle rule
+  explanation: CodeDeploy shifts Lambda alias traffic in canary or linear steps and rolls back when an alarm fires.
+
+- id: mo-codeartifact
+  prompt: Several pipelines reuse an internal Python package for feature engineering, and jobs in private subnets can't reach the public internet. Where should the package be published?
+  choices:
+    - text: AWS CodeArtifact, reached through VPC endpoints
+      correct: true
+    - text: Copied into each repository
+      why: Copies drift apart.
+    - text: A public package index
+    - text: Amazon ECR as a zip file
+  explanation: CodeArtifact hosts private package repositories (pip, npm, Maven) and can proxy public ones.
+
+- id: mo-ml-tests
+  prompt: Beyond unit tests, which TWO automated checks belong in a CI/CD pipeline that retrains and releases a model?
+  type: multi
+  choices:
+    - text: Data validation of the new training data (schema, completeness, ranges) before training
+      correct: true
+    - text: A model quality gate that compares the candidate with the production model on the same holdout data
+      correct: true
+    - text: Manual review of every individual prediction
+      why: It doesn't scale and isn't automated.
+    - text: Skipping evaluation when retraining is urgent
+    - text: Deleting the previous model version
+      why: The previous version is the rollback target.
+  explanation: Bad data and worse models are the typical ML release failures, so both are checked automatically before deployment.
+
+- id: mo-cross-account-deploy
+  prompt: Models are trained and registered in a shared ML account and deployed to separate staging and production accounts. Which TWO things must be in place?
+  type: multi
+  choices:
+    - text: A resource policy on the model package group (and the artifact bucket) that grants the target accounts read access
+      correct: true
+    - text: A KMS key policy that lets the target accounts' roles decrypt the model artifacts
+      correct: true
+    - text: The same IAM user shared by all accounts
+      why: Shared users break auditing and least privilege.
+    - text: A public S3 bucket for artifacts
+    - text: Copies of the training data in every account
+  explanation: Cross-account deployment needs read access to the registry and artifacts, and decryption rights if they are encrypted with a customer managed key.
+
+- id: mo-canary
+  prompt: A new model version should first receive a small share of endpoint capacity, be watched for 10 minutes, and then take all traffic unless error or latency alarms fire. Which deployment fits?
+  choices:
+    - text: A blue/green canary deployment with automatic rollback on CloudWatch alarms
+      correct: true
+    - text: All-at-once blue/green without alarms
+      why: Every request would hit the new version at once, with no automatic rollback.
+    - text: A shadow variant
+      why: Shadow traffic never reaches users, so it can't take over traffic.
+    - text: Batch transform
+  explanation: Canary shifts a small portion first, bakes, then shifts the rest; alarms during the baking period trigger rollback to the old fleet.
+
+- id: mo-linear
+  prompt: Which deployment shifts traffic to the new fleet in several equal steps with a waiting period between them?
+  choices:
+    - text: Linear traffic shifting
+      correct: true
+    - text: Canary traffic shifting
+      why: Canary uses one small step and then the rest.
+    - text: All-at-once
+    - text: Rolling deployment
+      why: Rolling replaces instances in batches rather than shifting between two fleets.
+  explanation: Linear deployments limit the blast radius at every step at the cost of a longer rollout.
+
+- id: mo-rolling
+  prompt: An endpoint runs on 16 large GPU instances. A blue/green update would need 32 instances during the release, which the account can't get. Which deployment avoids this?
+  choices:
+    - text: A rolling deployment that updates the instances in batches, with alarms for rollback
+      correct: true
+    - text: All-at-once blue/green
+    - text: A shadow test
+    - text: Deleting and recreating the endpoint
+      why: That causes downtime.
+  explanation: Rolling deployments need only one extra batch of capacity at a time instead of a full second fleet.
+
+- id: mo-shadow-test
+  prompt: A team wants to see how a new model's latency and predictions compare with production on real traffic, without any user receiving the new model's responses. What should it run?
+  choices:
+    - text: A shadow test, where a shadow variant receives a copy of production requests and only logs its responses
+      correct: true
+    - text: An A/B test with 50% of traffic
+      why: Half of the users would receive the new model's responses.
+    - text: A canary deployment
+    - text: An offline evaluation on last year's data only
+      why: That doesn't reflect current traffic.
+  explanation: Shadow testing removes user risk while measuring the candidate on live inputs.
+
+- id: mo-ab-test
+  prompt: Product managers want to know whether a new recommendation model increases purchases. Which setup measures this?
+  choices:
+    - text: Production variants that split live traffic by weight, with business outcomes recorded per variant
+      correct: true
+    - text: A shadow variant
+      why: Shadow responses never reach users, so they can't change purchases.
+    - text: Comparing training loss of the two models
+    - text: Batch transform on historical data
+  explanation: Only users who actually see a model's output can reveal its effect on business metrics.
+
+- id: mo-prompt-versioning
+  prompt: Product managers edit prompts in the console, and a recent edit broke a production feature. How should prompts be managed?
+  choices:
+    - text: Store prompts as versioned resources (Bedrock Prompt Management versions or templates in Git), reference a fixed version in production, and promote new versions through tests
+      correct: true
+    - text: Lock the console so nobody can edit prompts
+    - text: Embed prompts as string literals spread through the application code
+      why: Changes would need code releases and are hard to review.
+    - text: Let the model rewrite its own prompt
+  explanation: Immutable versions make prompt changes reviewable, testable and reversible, like any other release artifact.
+
+- id: mo-eval-gate
+  prompt: A team changes its RAG prompt and generation model regularly. Which control best prevents quality regressions from reaching production?
+  choices:
+    - text: An automated evaluation on a fixed test set (for example a Bedrock evaluation job or an LLM-as-a-judge script) in the release pipeline that blocks the release if scores drop
+      correct: true
+    - text: Asking users to report bad answers
+    - text: Increasing maxTokens
+    - text: Deploying changes only on Fridays
+  explanation: Generative AI releases need the same quality gates as model releases, using metrics such as correctness, faithfulness and retrieval quality.
+
+- id: mo-kb-refresh
+  prompt: Policy documents in S3 change several times a day, and a customer-managed knowledge base must reflect them within an hour. What should the team automate?
+  choices:
+    - text: Ingestion jobs started on a schedule (or by S3 change events) for the data source, with alarms on failed jobs
+      correct: true
+    - text: Recreating the knowledge base every hour
+      why: That re-embeds everything and causes downtime.
+    - text: Fine-tuning the model on the documents
+      why: Fine-tuning doesn't keep facts current and takes far longer.
+    - text: Raising the number of retrieved results
+  explanation: Syncs are incremental, so frequent ingestion jobs keep the index current at low cost; managed knowledge bases can schedule syncs themselves.
+
+- id: mo-model-eol
+  prompt: The foundation model behind an application will reach end of life on Amazon Bedrock in six months. What is the most reliable migration approach?
+  choices:
+    - text: Evaluate candidate replacement models on the application's test set, adjust prompts, then switch the model ID through configuration with a staged rollout
+      correct: true
+    - text: Wait until the model is removed and then pick any replacement
+    - text: Switch to the newest model immediately without testing
+      why: Prompts tuned for one model often behave differently on another.
+    - text: Fine-tune the retiring model
+  explanation: "Model changes are releases: test, adapt prompts, and roll out gradually with monitoring."
+
+- id: mo-agent-release
+  prompt: A team releases a new version of an agent hosted on AgentCore Runtime. How can it test the new version and roll back quickly if needed?
+  choices:
+    - text: Test the new runtime version through a separate endpoint, then point the production endpoint to it, keeping the previous version for rollback
+      correct: true
+    - text: Delete the agent runtime and create it again
+    - text: Change the agent's code in place in the running sessions
+      why: Running sessions keep the version they started with.
+    - text: Disable observability during the release
+  explanation: Runtime versions are immutable and endpoints point to versions, so releases and rollbacks are endpoint updates.

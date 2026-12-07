@@ -1,0 +1,9 @@
+title: Provisioning and scaling ML infrastructure
+description: Deploy models and resources with boto3, the AWS CLI and infrastructure as code; scale endpoints on the right metrics and secure scarce GPU capacity; run ML workloads in private subnets with the VPC endpoints they need; and provision knowledge bases, custom retrieval pipelines and agent state for generative AI applications.
+domain: deploy
+objectives:
+  - Deploy and update models programmatically with boto3, the AWS CLI and OCI container images in Amazon ECR
+  - Scale SageMaker AI endpoints and inference components with target tracking, step and scheduled policies on the right metrics, and secure GPU capacity
+  - Provision ML resources repeatably with CloudFormation, the AWS CDK, StackSets and Service Catalog
+  - Run training jobs and endpoints in private subnets with the VPC endpoints and security groups they need
+  - Provision Amazon Bedrock knowledge bases, custom retrieval pipelines and durable agent state

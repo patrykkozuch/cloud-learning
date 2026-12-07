@@ -1,0 +1,8 @@
+title: Monitoring models and AI systems
+description: Detect data drift, concept drift and prediction drift with statistics such as PSI and KS tests; monitor endpoints with data capture, SageMaker Model Monitor (closed to new customers since July 2026) and the alternatives AWS recommends; watch experiments and ML pipelines in production; and observe generative AI applications and agents with invocation logs, CloudWatch generative AI observability, guardrail metrics and online evaluations.
+domain: operate
+objectives:
+  - Distinguish data drift, concept drift, prediction drift and data quality failures, and measure drift with PSI, KS and chi-square statistics
+  - Monitor deployed models with data capture, baselines, scheduled checks and CloudWatch alarms, using Model Monitor or its recommended alternatives
+  - Analyze A/B tests per variant and detect failures in data and ML pipelines
+  - Monitor foundation model applications and agents for usage, latency, errors, safety, quality and tool-call failures
