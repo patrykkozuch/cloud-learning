@@ -1,0 +1,393 @@
+- id: ddb-query-vs-scan
+  prompt: >-
+    A DynamoDB table has the partition key customer_id and the sort key order_date. The
+    application must fetch one customer's orders from the last 30 days. Which operation is the
+    MOST efficient?
+  choices:
+    - text: A Query on customer_id with a sort key condition on order_date
+      correct: true
+    - text: A Scan with a filter expression on customer_id and order_date
+      why: A Scan reads every item in the table before filtering.
+    - text: A GetItem call for each possible order date
+      why: Needs the full key of each item and many calls.
+    - text: A Scan on a global secondary index
+      why: Still reads every item in the index.
+  explanation: A Query reads only the items of one partition key, narrowed by the sort key condition.
+
+- id: ddb-capacity-mode
+  domain: cost
+  prompt: >-
+    A startup launches a new DynamoDB-backed application. Nobody can predict its traffic, which
+    may spike sharply after marketing campaigns. Which capacity mode should it use?
+  choices:
+    - text: On-demand capacity
+      correct: true
+    - text: Provisioned capacity sized for the expected peak
+      why: Pays for peak capacity even when idle, and the peak is unknown.
+    - text: Provisioned capacity with reserved capacity
+      why: Reservations commit to steady usage that nobody can predict yet.
+    - text: Provisioned capacity at the minimum, raised manually during campaigns
+      why: Manual changes are slow and error-prone, and requests are throttled in between.
+  explanation: On-demand bills per request and adapts to traffic without capacity planning.
+
+- id: ddb-provisioned-steady
+  domain: cost
+  prompt: >-
+    A DynamoDB table has served a steady, well-understood load for a year, with a gentle daily
+    pattern. It uses on-demand capacity. How can its cost be reduced?
+  choices:
+    - text: Switch to provisioned capacity with auto scaling, and buy reserved capacity for the baseline
+      correct: true
+    - text: Add DynamoDB Accelerator (DAX)
+      why: Adds a cache cluster cost; it only saves money if reads are heavy and repeated.
+    - text: Enable point-in-time recovery
+      why: A backup feature with its own charge.
+    - text: Switch every read to strongly consistent reads
+      why: Strongly consistent reads cost twice as much as eventually consistent ones.
+  explanation: Predictable traffic is cheaper on provisioned capacity, especially with reserved capacity for the steady part.
+
+- id: ddb-hot-partition
+  prompt: >-
+    A voting application writes to a DynamoDB table with partition key candidate_id. During a live
+    TV show, writes for the two leading candidates are throttled, although the table's total
+    capacity is far from used. What should be done?
+  choices:
+    - text: Spread writes for each candidate over many partition key values (write sharding, such as candidate_id#0 to candidate_id#9) and add them up when reading
+      correct: true
+    - text: Double the table's write capacity
+      why: The limit is per partition; a few hot keys stay throttled.
+    - text: Add a global secondary index on candidate_id
+      why: The index receives the same hot writes.
+    - text: Enable DynamoDB Streams
+      why: Streams record changes; they do not spread writes.
+  explanation: Throughput is distributed by partition key, so a few very hot keys need sharding into more key values.
+
+- id: ddb-large-items
+  prompt: >-
+    An application stores product records in DynamoDB. Each product now needs up to 10 high-resolution
+    images of about 2 MB each. How should the images be stored?
+  choices:
+    - text: Store the images in Amazon S3 and keep their object keys in the DynamoDB item
+      correct: true
+    - text: Store the images as binary attributes in the item
+      why: DynamoDB items are limited to 400 KB.
+    - text: Split each image across several items
+      why: Possible, but complex and expensive compared to S3.
+    - text: Store the images in a DynamoDB global secondary index
+      why: Indexes have the same item size limit.
+  explanation: Large objects belong in S3; DynamoDB stores the pointer and metadata.
+
+- id: ddb-streams-lambda
+  domain: resilient
+  prompt: >-
+    When an order's status changes in a DynamoDB table, the customer must receive an email. The
+    order service should not be changed or slowed down. What is the BEST design?
+  choices:
+    - text: Enable DynamoDB Streams and process the changes with a Lambda function that sends the email
+      correct: true
+    - text: Have the order service send the email after each update
+      why: Changes the service and couples it to email delivery.
+    - text: Scan the table every minute for changed orders
+      why: Expensive and slow, and needs a way to detect changes.
+    - text: Add a global secondary index on status
+      why: An index helps queries; it does not react to changes.
+  explanation: Streams capture each item change, and Lambda reacts to them asynchronously, decoupled from the writer.
+
+- id: ddb-global-tables
+  domain: resilient
+  prompt: >-
+    A gaming company has players in North America, Europe and Asia. Player profiles must be read
+    and written with low latency in each Region, and stay available if a Region fails. What should
+    be used?
+  choices:
+    - text: DynamoDB global tables with replicas in the three Regions
+      correct: true
+    - text: One DynamoDB table in us-east-1 with DAX clusters in each Region
+      why: DAX clusters cannot cache a table in another Region, and writes still go to one Region.
+    - text: Aurora Global Database
+      why: Secondary Regions do not accept writes directly.
+    - text: A DynamoDB table with point-in-time recovery
+      why: Backups do not provide multi-Region reads and writes.
+  explanation: Global tables are multi-active — every replica accepts reads and writes and replicates to the others.
+
+- id: ddb-mrsc
+  domain: resilient
+  prompt: >-
+    A payment ledger on DynamoDB must survive the loss of a Region with no data loss, and every
+    read in any Region must return the latest write. Which configuration meets this?
+  choices:
+    - text: Global tables with multi-Region strong consistency
+      correct: true
+    - text: Global tables with the default (eventual) consistency
+      why: A write accepted in one Region may not have replicated when that Region fails.
+    - text: Point-in-time recovery with cross-Region AWS Backup copies
+      why: Backups have an RPO of hours, not zero.
+    - text: A single-Region table with strongly consistent reads
+      why: Does not survive the loss of the Region.
+  explanation: Multi-Region strong consistency replicates writes before acknowledging them, for an RPO of zero.
+
+- id: ddb-pitr
+  domain: resilient
+  prompt: >-
+    A bug overwrote thousands of items in a DynamoDB table yesterday afternoon. Point-in-time
+    recovery is enabled. How can the data be recovered?
+  choices:
+    - text: Restore the table to a time just before the bug into a new table, then copy back the affected items
+      correct: true
+    - text: Roll the existing table back in place
+      why: Restores always create a new table.
+    - text: Read the old values from DynamoDB Streams
+      why: Streams keep records for only 24 hours, and only if enabled with old images.
+    - text: Use the TTL attribute to undo the changes
+      why: TTL only deletes expired items.
+  explanation: Point-in-time recovery restores to any second in the recovery period, into a new table.
+
+- id: ddb-fine-grained
+  domain: secure
+  prompt: >-
+    A mobile app signs users in with Amazon Cognito and lets them read and write their own items
+    in a DynamoDB table whose partition key is the user's ID. How can each user be limited to their
+    own items?
+  choices:
+    - text: An IAM policy for the users' role with a dynamodb:LeadingKeys condition equal to the user's Cognito identity ID
+      correct: true
+    - text: A separate DynamoDB table for each user
+      why: Unmanageable at scale, and table count is limited.
+    - text: Encrypt each user's items with a different KMS key
+      why: Encryption does not decide which items a request may touch.
+    - text: Filter the items in the mobile app
+      why: Client-side filtering is not a security control.
+  explanation: The LeadingKeys condition restricts access to items whose partition key matches a value from the caller's identity.
+
+- id: ddb-transactions
+  prompt: >-
+    A loyalty program moves points from one member to another. Both balance updates must succeed
+    or fail together, and a member's balance must never go below zero. What should the
+    application use?
+  choices:
+    - text: TransactWriteItems with a condition expression on the sender's balance
+      correct: true
+    - text: Two UpdateItem calls in sequence
+      why: If the second call fails, the points are lost.
+    - text: BatchWriteItem
+      why: Batches are not atomic, and they cannot update or check conditions.
+    - text: DynamoDB Streams with a Lambda function that applies the second update
+      why: Asynchronous; the two updates are not atomic.
+  explanation: DynamoDB transactions apply all changes or none, and conditions make them fail safely.
+
+- id: ddb-export-analytics
+  prompt: >-
+    Analysts want to run ad hoc SQL queries over a large production DynamoDB table every day without
+    consuming the table's read capacity. What should a solutions architect recommend?
+  choices:
+    - text: Export the table to Amazon S3 with the point-in-time export feature, and query the export with Amazon Athena
+      correct: true
+    - text: Let the analysts Scan the table with PartiQL
+      why: Scans consume read capacity and compete with production traffic.
+    - text: Add a global secondary index for every analyst query
+      why: Indexes serve known access patterns, not ad hoc analysis.
+    - text: Enable DAX for the analysts
+      why: A cache does not support ad hoc analytics.
+  explanation: Exports to S3 read from the continuous backups, so they use no table capacity.
+
+- id: ddb-consistent-cost
+  domain: cost
+  prompt: >-
+    A product page reads items from DynamoDB with strongly consistent reads, although data up to a
+    second old is fine. How can read costs be cut with a one-line change?
+  choices:
+    - text: Use eventually consistent reads, which cost half as much
+      correct: true
+    - text: Use transactional reads
+      why: Transactional reads cost twice as much as strongly consistent ones.
+    - text: Read from a local secondary index
+      why: Index reads consume capacity in the same way.
+    - text: Switch the table to the Standard-Infrequent Access table class
+      why: Lowers storage cost but raises read and write prices.
+  explanation: An eventually consistent read uses half a read capacity unit per 4 KB.
+
+- id: ddb-lsi-later
+  type: truefalse
+  exam: false
+  prompt: You can add a local secondary index to an existing DynamoDB table.
+  answer: false
+  explanation: LSIs are defined only when the table is created. Global secondary indexes can be added at any time.
+
+- id: ddb-item-limit
+  type: truefalse
+  exam: false
+  prompt: The maximum size of a DynamoDB item is 400 KB.
+  answer: true
+  explanation: Larger data belongs in Amazon S3, with a pointer in the item.
+
+- id: cache-dax
+  prompt: >-
+    A read-heavy application on DynamoDB needs microsecond read latency for popular items. The
+    team wants to change as little code as possible. What should be added?
+  choices:
+    - text: DynamoDB Accelerator (DAX)
+      correct: true
+    - text: ElastiCache for Valkey with lazy loading
+      why: Works, but the application must implement the caching logic.
+    - text: A global secondary index
+      why: Indexes do not reduce latency to microseconds.
+    - text: Amazon CloudFront
+      why: Caches HTTP responses, not database reads.
+  explanation: DAX is API-compatible with DynamoDB, so the application swaps the client and gets microsecond reads.
+
+- id: cache-sessions
+  domain: resilient
+  prompt: >-
+    A web application behind an Application Load Balancer keeps user sessions in memory and uses
+    sticky sessions. Users are logged out whenever the Auto Scaling group scales in. What should
+    a solutions architect do?
+  choices:
+    - text: Store sessions in Amazon ElastiCache (or DynamoDB) so that any instance can serve any user
+      correct: true
+    - text: Increase the stickiness duration
+      why: Users still lose sessions when their instance terminates.
+    - text: Disable scale-in
+      why: Costs more and sessions are still lost on instance failure.
+    - text: Store sessions on an EBS volume of each instance
+      why: Still tied to one instance.
+  explanation: An external session store makes the web tier stateless, so instances can come and go.
+
+- id: cache-memcached-limits
+  type: multi
+  prompt: Which TWO requirements rule out ElastiCache for Memcached? (Choose TWO.)
+  choices:
+    - text: Automatic failover to a replica in another Availability Zone
+      correct: true
+    - text: Backups that restore the cached data after a restart
+      correct: true
+    - text: Sub-millisecond latency
+      why: Memcached offers it too.
+    - text: Scaling out by adding nodes
+      why: Memcached scales out by adding nodes.
+    - text: Caching simple string values
+      why: That is exactly what Memcached does.
+  explanation: Memcached has no replication or persistence; Valkey and Redis OSS add both.
+
+- id: cache-write-through
+  prompt: >-
+    A pricing service caches prices in ElastiCache. After a price changes, customers must never
+    see the old price from the cache. Which caching strategy should it use?
+  choices:
+    - text: Write-through — update the cache whenever a price is written to the database
+      correct: true
+    - text: Lazy loading with a 24-hour TTL
+      why: Old prices stay in the cache until they expire.
+    - text: Lazy loading without a TTL
+      why: Old prices would stay in the cache indefinitely.
+    - text: No cache, with a larger database instance
+      why: Avoids the problem but gives up the cache's benefits.
+  explanation: Write-through keeps the cache in step with every write, so cached data is current.
+
+- id: cache-memorydb
+  domain: resilient
+  prompt: >-
+    A real-time bidding platform needs microsecond reads and single-digit millisecond writes for its
+    primary data store, and must not lose data if a node fails. Which service fits BEST?
+  choices:
+    - text: Amazon MemoryDB
+      correct: true
+    - text: ElastiCache for Memcached
+      why: No replication or persistence.
+    - text: DynamoDB without DAX
+      why: Single-digit millisecond, not microsecond, reads.
+    - text: Amazon RDS for MySQL
+      why: Disk-based with higher latency.
+  explanation: MemoryDB is an in-memory database with a durable Multi-AZ transaction log.
+
+- id: cache-serverless
+  domain: cost
+  prompt: >-
+    A team needs a Valkey cache for an application whose load varies widely and unpredictably.
+    They do not want to size or manage nodes. What should they use?
+  choices:
+    - text: Amazon ElastiCache Serverless for Valkey
+      correct: true
+    - text: A node-based ElastiCache cluster sized for peak load
+      why: Pays for peak capacity all the time.
+    - text: Valkey installed on EC2 Spot Instances
+      why: Self-managed, and Spot interruptions would empty the cache.
+    - text: DynamoDB Accelerator (DAX)
+      why: DAX caches DynamoDB only and has nodes to size.
+  explanation: ElastiCache Serverless scales automatically and bills for data stored and requests processed.
+
+- id: cache-valkey-cost
+  domain: cost
+  prompt: >-
+    A company runs large ElastiCache for Redis OSS clusters. How can it cut the cost of the clusters
+    without changing application code?
+  choices:
+    - text: Upgrade the clusters in place to ElastiCache for Valkey, which is priced lower
+      correct: true
+    - text: Migrate to ElastiCache for Memcached
+      why: Different commands and data types; the application would change.
+    - text: Disable replication to halve the nodes
+      why: Saves money but removes high availability.
+    - text: Move the cache to an RDS instance
+      why: Slower, and requires code changes.
+  explanation: Valkey is compatible with Redis OSS clients and commands and costs less on ElastiCache.
+
+- id: pb-graph
+  prompt: >-
+    A social network wants to recommend "people you may know" by finding friends of friends who
+    share interests, across hundreds of millions of connections, with low latency. Which database
+    should it use?
+  choices:
+    - text: Amazon Neptune
+      correct: true
+    - text: Amazon RDS for PostgreSQL
+      why: Multi-level self-joins become slow at this scale.
+    - text: Amazon DynamoDB
+      why: Traversing several levels of relationships needs many sequential lookups.
+    - text: Amazon Redshift
+      why: A data warehouse for analytics, not low-latency traversals.
+  explanation: Graph databases store relationships directly and traverse them quickly.
+
+- id: pb-mongodb
+  prompt: >-
+    A company runs a self-managed MongoDB cluster for a content catalog and wants a managed
+    service with minimal application changes. Which service should it use?
+  choices:
+    - text: Amazon DocumentDB
+      correct: true
+    - text: Amazon DynamoDB
+      why: A different API; the application would need rewriting.
+    - text: Amazon Keyspaces
+      why: Compatible with Apache Cassandra, not MongoDB.
+    - text: Amazon Neptune
+      why: A graph database.
+  explanation: DocumentDB is a managed document database with MongoDB-compatible APIs and drivers.
+
+- id: pb-cassandra
+  prompt: >-
+    A company runs Apache Cassandra on EC2 and spends a lot of time on node repairs and upgrades.
+    It wants a serverless, managed service that keeps its CQL code. What should it choose?
+  choices:
+    - text: Amazon Keyspaces (for Apache Cassandra)
+      correct: true
+    - text: Amazon DocumentDB
+      why: MongoDB-compatible, not Cassandra.
+    - text: Amazon Aurora PostgreSQL
+      why: A relational engine; the data model and code would change.
+    - text: Amazon EMR
+      why: A big data processing service.
+  explanation: Keyspaces is serverless and compatible with Cassandra Query Language and drivers.
+
+- id: pb-search
+  prompt: >-
+    An online store needs full-text search over product descriptions with relevance ranking,
+    typo tolerance and faceted filters. Which service should it add?
+  choices:
+    - text: Amazon OpenSearch Service
+      correct: true
+    - text: A DynamoDB global secondary index on the description
+      why: Indexes match exact keys; they do not search text.
+    - text: A LIKE query in Amazon RDS
+      why: Slow on large tables, with no relevance ranking.
+    - text: Amazon Neptune
+      why: A graph database.
+  explanation: OpenSearch Service builds inverted indexes for fast, ranked full-text search.

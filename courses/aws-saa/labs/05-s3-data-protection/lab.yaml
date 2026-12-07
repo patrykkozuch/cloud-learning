@@ -1,0 +1,41 @@
+title: Lock down a bucket of patient records
+summary: Encrypt with your own KMS key, block public access, enforce TLS and make records undeletable for 30 days.
+difficulty: intermediate
+mode: faded
+minutes: 30
+domain: secure
+modules: [s3]
+tags: [terraform, s3, kms, object-lock]
+objectives:
+  - Encrypt a bucket by default with a customer managed KMS key and an S3 Bucket Key
+  - Keep the bucket private with Block Public Access, Object Ownership and a TLS-only bucket policy
+  - Protect records with versioning, Object Lock retention and a lifecycle rule for old versions
+open: [main.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The records key rotates automatically
+    run: python "$LAB_DIR/checks/check.py" rotation
+    hint: '`enable_key_rotation = true` on the `aws_kms_key`.'
+  - name: Versioning is enabled
+    run: python "$LAB_DIR/checks/check.py" versioning
+  - name: New objects are encrypted with the records key through a bucket key
+    run: python "$LAB_DIR/checks/check.py" encryption
+    hint: 'An `apply_server_side_encryption_by_default` block with `sse_algorithm = "aws:kms"` and `kms_master_key_id`, plus `bucket_key_enabled = true` in the rule.'
+  - name: Public access is blocked and ACLs are disabled
+    run: python "$LAB_DIR/checks/check.py" private
+  - name: Requests without TLS are denied for the bucket and its objects
+    run: python "$LAB_DIR/checks/check.py" tls
+    hint: 'Deny `s3:*` for every principal (`type = "*"`) on both the bucket ARN and `<bucket ARN>/*` when `aws:SecureTransport` is `"false"` (test `Bool`).'
+  - name: Records are locked for 30 days in governance mode
+    run: python "$LAB_DIR/checks/check.py" lock
+    hint: A `default_retention` block with `mode = "GOVERNANCE"` and `days = 30`.
+  - name: Old versions go to Glacier after 30 days and are deleted after a year
+    run: python "$LAB_DIR/checks/check.py" lifecycle
+    hint: '`noncurrent_version_transition` and `noncurrent_version_expiration` blocks in a rule with `status = "Enabled"` and an empty `filter {}`.'
+hints:
+  - Each bucket setting is its own Terraform resource that takes `bucket = aws_s3_bucket.records.id`. Press Ctrl+Space inside a block to see its arguments.
+  - "Bucket-level actions apply to the bucket ARN, object-level actions to `\"${aws_s3_bucket.records.arn}/*\"`. A TLS rule should cover both."
+  - Governance mode lets users with `s3:BypassGovernanceRetention` override the lock; compliance mode lets nobody override it.
+  - Object Lock and lifecycle settings need versioning first. Add `depends_on = [aws_s3_bucket_versioning.records]` if Apply complains.

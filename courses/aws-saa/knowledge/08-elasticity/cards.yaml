@@ -1,0 +1,24 @@
+- id: c-elb-gwlb
+  front: What is a Gateway Load Balancer for?
+  back: Inserting fleets of third-party virtual appliances (firewalls, IDS/IPS) transparently into traffic paths, using GENEVE on port 6081 and Gateway Load Balancer endpoints.
+- id: c-elb-deregistration
+  front: What is deregistration delay?
+  back: Connection draining. A deregistering target gets no new requests while in-flight requests finish, for up to the configured time (300 seconds by default).
+- id: c-elb-cross-zone
+  front: Cross-zone load balancing defaults?
+  back: "On by default (free) for ALBs. Off by default for NLBs and GWLBs; turning it on there adds inter-AZ data transfer charges."
+- id: c-elb-acm
+  front: Why use ACM certificates on load balancers?
+  back: Public ACM certificates are free on integrated services such as ELB and CloudFront and renew automatically.
+- id: c-asg-health
+  front: EC2 vs ELB health checks in an Auto Scaling group?
+  back: "EC2: replaces only instances with failed status checks. ELB: also replaces instances that fail the load balancer's health check. Use a grace period for startup."
+- id: c-asg-policies
+  front: The five ways an Auto Scaling group can scale?
+  back: Target tracking, step scaling, simple scaling, scheduled actions and predictive scaling (plus manual changes to desired capacity).
+- id: c-asg-lifecycle
+  front: What do Auto Scaling lifecycle hooks do?
+  back: They pause instances in Pending:Wait or Terminating:Wait so you can bootstrap or drain them, until you complete the action or the heartbeat timeout ends.
+- id: c-asg-warm-pool
+  front: What is an Auto Scaling warm pool?
+  back: Pre-initialized instances (stopped, hibernated or running) kept beside the group, used first on scale-out to cut launch time.

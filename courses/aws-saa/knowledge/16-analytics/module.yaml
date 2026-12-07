@@ -1,0 +1,8 @@
+title: Data analytics and AI services
+description: Ingest streams with Kinesis, Amazon Data Firehose and MSK, build a governed data lake with S3, Glue, Lake Formation and Athena, choose between Redshift, EMR, OpenSearch and Quick Sight, and match managed AI services to business problems.
+domain: performant
+objectives:
+  - Choose and size a streaming ingestion service for a workload
+  - Design a data lake that is cheap to query and governed centrally
+  - Pick the right analytics engine for warehousing, big data processing, search and dashboards
+  - Match managed AI and generative AI services to common business problems

@@ -1,28 +1,41 @@
-# A starter course: a few lessons, cards, exam-style questions and labs to grow from.
+# A full course for the AWS Certified Solutions Architect – Associate exam (SAA-C03): twenty-one
+# modules from the global infrastructure to cost optimisation, with labs against the local AWS emulator.
 title: AWS Certified Solutions Architect – Associate
 short_title: AWS SAA
 description: >-
-  Starter course for the AWS Certified Solutions Architect – Associate exam (SAA-C03):
-  identity, storage and the exam domains, with hands-on labs against the local AWS emulator.
-  It is a skeleton to grow as you study. Domain weights follow the SAA-C03 exam guide; check
-  the current guide on the AWS Certification site before your exam.
+  A complete course for the AWS Certified Solutions Architect – Associate exam (SAA-C03). It
+  follows the current exam guide (version 1.1, October 2026) through all four domains and every
+  task statement: identity and multi-account security, networking from VPC design to hybrid
+  connectivity, compute and elasticity, block, file and object storage, relational, NoSQL and
+  purpose-built databases, decoupling and serverless, edge services, data protection, analytics and
+  migration, resilience and disaster recovery, operations, and cost optimisation. Every lesson is
+  written for this course and kept up to date with recent AWS changes. Labs build real
+  architectures against the local AWS emulator with the AWS CLI, Python and Terraform, so nothing
+  costs money. The practice exam follows the SAA-C03 format: 65 multiple-choice and
+  multiple-response questions in 130 minutes, drawn in proportion to the domain weights. AWS
+  reports a scaled score from 100 to 1,000 with 720 to pass; the practice exam approximates it with
+  72%. Check the current exam guide on the AWS Certification site before you book.
 icon: "☁️"
 color: "#d97706"
-tags: [aws, certification, associate]
+tags: [aws, certification, associate, architecture]
 
 domains:
   - id: secure
     title: Design secure architectures
     weight: 30
+    description: Secure access to AWS resources, secure workloads and applications, and data security controls.
   - id: resilient
     title: Design resilient architectures
     weight: 26
+    description: Scalable, loosely coupled architectures, and highly available or fault-tolerant ones.
   - id: performant
     title: Design high-performing architectures
     weight: 24
+    description: Storage, compute, database, network, and data ingestion and transformation solutions that perform and scale.
   - id: cost
     title: Design cost-optimized architectures
     weight: 20
+    description: Cost-optimised storage, compute, database and network architectures.
 
 exam:
   title: Practice exam (SAA-C03 format)

@@ -1,0 +1,39 @@
+title: Organization guardrails with SCPs
+summary: Build an OU structure and four service control policies that keep every account inside the company's rules.
+difficulty: intermediate
+mode: faded
+minutes: 30
+domain: secure
+modules: [multi-account]
+tags: [terraform, organizations, scp]
+objectives:
+  - Create an organization with OUs for security, workloads and sandboxes
+  - Write SCPs as deny-list guardrails with condition keys
+  - Attach each guardrail at the right level of the OU tree
+open: [guardrails.tf, organization.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The organization has all features and SCPs enabled
+    run: python "$LAB_DIR/checks/check.py" organization
+    hint: Did you run **Apply**?
+  - name: "OUs: Security, Workloads (with Prod and NonProd) and Sandbox"
+    run: python "$LAB_DIR/checks/check.py" ous
+    hint: Prod and NonProd are children of Workloads, so their `parent_id` is the Workloads OU's id.
+  - name: No account can leave the organization
+    run: python "$LAB_DIR/checks/check.py" deny-leave
+  - name: Nobody can switch off CloudTrail, GuardDuty or AWS Config
+    run: python "$LAB_DIR/checks/check.py" protect-security
+    hint: Deny `cloudtrail:StopLogging`, `cloudtrail:DeleteTrail`, `guardduty:DeleteDetector` and `config:StopConfigurationRecorder`, and attach the policy to the root.
+  - name: Workloads stay in eu-central-1 and eu-west-1
+    run: python "$LAB_DIR/checks/check.py" eu-only
+    hint: A Deny with `not_actions` for global services and a `StringNotEquals` condition on `aws:RequestedRegion`, attached to the Workloads OU.
+  - name: Sandboxes can only launch t3 and t4g instances
+    run: python "$LAB_DIR/checks/check.py" sandbox
+    hint: Deny `ec2:RunInstances` on `arn:aws:ec2:*:*:instance/*` when `ec2:InstanceType` is `StringNotLike` `t3.*` and `t4g.*`; attach it to the Sandbox OU.
+hints:
+  - Every SCP needs three resources here — a policy document, an `aws_organizations_policy` and an `aws_organizations_policy_attachment`. Guardrail 1 shows the pattern.
+  - SCPs attached to the Workloads OU also apply to Prod and NonProd, so attach the Region guardrail once, to Workloads.
+  - "`not_actions` with a Deny means \"deny everything except these\". It keeps global services such as IAM working from any Region."
+  - Conditions go inside the `statement` block of the policy document, as `condition { test = ..., variable = ..., values = [...] }`.

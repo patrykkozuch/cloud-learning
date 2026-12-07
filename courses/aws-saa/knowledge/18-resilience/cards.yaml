@@ -1,0 +1,21 @@
+- id: c-backoff-jitter
+  front: Why retry with exponential backoff and jitter?
+  back: Backoff waits longer after each failure, so a struggling service gets room to recover; jitter randomizes the waits, so thousands of clients don't retry at the same moment. Cap the attempts, and make the operation idempotent so retries are safe.
+- id: c-health-checks
+  front: What should a load balancer health check test?
+  back: The target itself — the process answers, local resources work. Not shared dependencies such as the database, or one dependency failure marks every target unhealthy. Monitor dependencies separately. If all targets fail, an ALB fails open.
+- id: c-fis
+  front: What does AWS Fault Injection Service do?
+  back: Runs controlled experiments — stop instances, fail API calls, add latency, fail over databases, or scenarios like an AZ power interruption — with CloudWatch alarms as stop conditions, to prove that a workload survives failures.
+- id: c-resilience-hub
+  front: What is AWS Resilience Hub for?
+  back: Assessing an application against a resiliency policy of RTO and RPO targets for AZ, Region, infrastructure and application failures, recommending fixes, alarms and experiments, and reassessing after changes.
+- id: c-vault-lock
+  front: Vault Lock governance mode or compliance mode?
+  back: Both enforce minimum and maximum retention. Governance — users with the right permissions can remove the lock (good for testing). Compliance — after the cooling-off period nobody, not even root, can change or remove it (WORM, regulatory retention).
+- id: c-drs
+  front: When is Elastic Disaster Recovery the answer?
+  back: Servers (on premises, other clouds or EC2 in another Region) need an RPO of seconds and an RTO of minutes at low standby cost. Continuous block-level replication to a staging area; recovery instances launch from a recent point in time; failback when the source recovers.
+- id: c-backup-ransomware
+  front: How do you protect backups from ransomware?
+  back: Copy them to a separate backup account (and Region) with AWS Backup, lock the vault in compliance mode or use a logically air-gapped vault, keep backup permissions narrow, and test restores regularly.

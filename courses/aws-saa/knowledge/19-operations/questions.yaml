@@ -1,0 +1,512 @@
+# Question bank for the monitoring, governance and automation module.
+
+# --- Monitoring ---------------------------------------------------------------------------
+
+- id: cw-memory-metric
+  prompt: >-
+    An operations team wants an alarm when memory utilization on its Linux EC2 instances exceeds
+    80%. They can't find a memory metric for the instances in CloudWatch. What should they do?
+  choices:
+    - text: Install the CloudWatch agent on the instances to publish memory metrics, then alarm on them
+      correct: true
+    - text: Turn on detailed monitoring for the instances
+      why: Detailed monitoring sends the same hypervisor metrics more often; memory isn't one of them.
+    - text: Alarm on the CPUUtilization metric instead
+      why: CPU and memory pressure are different problems.
+    - text: Use AWS CloudTrail to record memory usage
+      why: CloudTrail records API calls, not operating system metrics.
+  explanation: >-
+    The hypervisor can't see memory use inside the operating system. The CloudWatch agent collects
+    it (and disk space and logs) as custom metrics.
+
+- id: cw-composite-noise
+  prompt: >-
+    An on-call engineer is paged several times a night: short error bursts and brief latency
+    spikes each trigger their own alarm, but customers are only affected when both happen together.
+    How can the team reduce pages without losing visibility of each signal?
+  choices:
+    - text: Remove the actions from both alarms and page through a composite alarm whose rule requires both to be in ALARM
+      correct: true
+    - text: Raise both thresholds until the alarms stop firing
+      why: Hides real problems along with the noise.
+    - text: Delete the latency alarm
+      why: Loses a signal that matters.
+    - text: Send both alarms to an SQS queue instead of SNS
+      why: Moves the noise somewhere else.
+  explanation: >-
+    Composite alarms combine alarm states with AND, OR and NOT; the child alarms stay visible on
+    dashboards without paging.
+
+- id: ec2-recover-action
+  prompt: >-
+    A legacy license server on a single EC2 instance must come back automatically if the underlying
+    host fails, keeping its instance ID, private IP address and Elastic IP address, because clients
+    are configured with them. What should a solutions architect configure?
+  choices:
+    - text: A CloudWatch alarm on StatusCheckFailed_System with the EC2 recover action (or rely on automatic recovery where the instance type supports it)
+      correct: true
+    - text: An Auto Scaling group with a minimum and maximum of one instance
+      why: Replaces the instance with a new one with a new ID and private IP address.
+    - text: A CloudWatch alarm on CPUUtilization that reboots the instance
+      why: High CPU isn't a host failure, and a reboot can't move the instance to healthy hardware.
+    - text: Daily AMIs with AWS Backup
+      why: Restoring creates a new instance, after manual work and data loss.
+  explanation: >-
+    Recovery moves the instance to new hardware and keeps its identity, addresses and EBS volumes.
+
+- id: cw-missing-data-heartbeat
+  prompt: >-
+    A batch job publishes a custom metric JobSucceeded once an hour. The team wants an alarm if a
+    run fails or doesn't happen at all. The alarm checks that the metric is at least 1 each hour.
+    How should it treat missing data?
+  choices:
+    - text: As breaching
+      correct: true
+    - text: As not breaching
+      why: A job that never runs would leave the alarm in OK.
+    - text: As missing, the default
+      why: The alarm would go to INSUFFICIENT_DATA rather than ALARM.
+    - text: Ignore it and keep the current state
+      why: The alarm would stay in OK while no data arrives.
+  explanation: >-
+    For a heartbeat, no data is the problem itself. For metrics that only report activity, such as
+    errors, notBreaching is usually right.
+
+- id: cw-logs-stream-central
+  prompt: >-
+    A company wants application logs from 60 accounts delivered to an S3 data lake in a central
+    logging account within minutes of being written, without servers to manage. What should a
+    solutions architect set up?
+  choices:
+    - text: CloudWatch Logs subscription filters in each account that send to an Amazon Data Firehose stream in the logging account, which writes to S3
+      correct: true
+    - text: A daily CloudWatch Logs export task in each account
+      why: Export tasks are batch copies, hours behind, and need scheduling in every account.
+    - text: The CloudWatch agent on every instance writing directly to the central bucket
+      why: Covers only instances, not Lambda, containers or AWS service logs.
+    - text: CloudWatch dashboards shared with the logging account
+      why: Dashboards display data; they don't deliver logs.
+  explanation: >-
+    Subscription filters stream log events in near real time to Firehose, Kinesis or Lambda,
+    including destinations in another account.
+
+- id: cw-logs-insights-query
+  prompt: >-
+    During an incident, an engineer must find the 20 slowest requests for one customer ID in the
+    last 2 hours across the logs of three Lambda functions. The logs are JSON in CloudWatch Logs.
+    What is the FASTEST way?
+  choices:
+    - text: Query the three log groups with CloudWatch Logs Insights
+      correct: true
+    - text: Export the logs to S3 and query them with Athena
+      why: Works, but the export takes time the incident doesn't have.
+    - text: Create a metric filter for the customer ID
+      why: Metric filters count from now on; they don't search past events.
+    - text: Download the log streams and search them locally
+      why: Slow and manual.
+  explanation: >-
+    Logs Insights queries several log groups at once, discovers JSON fields, and can filter, sort
+    and aggregate them in seconds.
+
+- id: cw-metric-filter-errors
+  prompt: >-
+    A legacy application on EC2 writes errors to a log file but publishes no metrics. The team wants
+    an alarm when there are more than 10 errors in 5 minutes, without changing the application.
+    What should a solutions architect do?
+  choices:
+    - text: Send the log file to CloudWatch Logs with the CloudWatch agent, create a metric filter that counts error lines, and alarm on the metric
+      correct: true
+    - text: Turn on detailed monitoring
+      why: Adds more frequent hypervisor metrics, not application errors.
+    - text: Create an AWS Config rule for the instance
+      why: Config evaluates configuration, not log contents.
+    - text: Enable AWS X-Ray on the instance
+      why: X-Ray needs instrumentation in the application, which can't change.
+  explanation: >-
+    The agent ships the file; the metric filter turns matching lines into a metric the alarm can
+    watch.
+
+- id: xray-latency
+  domain: performant
+  prompt: >-
+    A request to an e-commerce API passes through API Gateway, three Lambda functions, a DynamoDB
+    table and an external payment service. Some requests take 8 seconds, and the team can't tell
+    which component is slow. Which service helps MOST?
+  choices:
+    - text: AWS X-Ray, with tracing turned on for API Gateway and Lambda
+      correct: true
+    - text: CloudWatch Synthetics
+      why: Canaries show that the API is slow from outside, not which component causes it.
+    - text: AWS CloudTrail
+      why: Records management API calls, not request latency inside the application.
+    - text: VPC Flow Logs
+      why: Show network flows, not per-request timings.
+  explanation: >-
+    X-Ray traces each request through every component and shows where the time goes, including
+    calls to DynamoDB and external HTTP services.
+
+- id: synthetics-canary
+  prompt: >-
+    A retailer's checkout page broke during the night twice this month, and the team found out only
+    from customer emails in the morning. They want to know within minutes, at any time, if a
+    customer can no longer sign in and check out. What should they use?
+  choices:
+    - text: CloudWatch Synthetics canaries that run the sign-in and checkout flow every few minutes, with an alarm on failures
+      correct: true
+    - text: CloudWatch RUM
+      why: Measures real users, and there are few at night to show the problem.
+    - text: An ALB health check on /health
+      why: Checks one instance's endpoint, not the whole user flow.
+    - text: AWS Trusted Advisor
+      why: Reviews account best practices, not application behavior.
+  explanation: >-
+    Canaries are scripted browser or API checks run on a schedule from outside the application, so
+    they detect broken flows even without traffic.
+
+- id: cw-cross-account-observability
+  prompt: >-
+    A platform team must search metrics, logs and traces of applications running in 25 workload
+    accounts from one place, and create alarms there, without copying data between accounts. What
+    should they use?
+  choices:
+    - text: CloudWatch cross-account observability with a central monitoring account linked to the source accounts
+      correct: true
+    - text: An IAM user in each account for the platform team
+      why: Means switching between 25 accounts.
+    - text: CloudWatch Logs export tasks to a central bucket
+      why: Copies logs only, in batches, and not metrics or traces.
+    - text: AWS Config aggregator
+      why: Aggregates configuration and compliance, not telemetry.
+  explanation: >-
+    Linked source accounts share their telemetry with the monitoring account, which can view,
+    query and alarm on it directly.
+
+- id: cw-log-retention-cost
+  domain: cost
+  prompt: >-
+    A company's CloudWatch Logs bill grows every month. Most log groups use the default settings,
+    and the company needs only 30 days of logs for troubleshooting, plus one year of audit logs that
+    are rarely read. What should a solutions architect do?
+  choices:
+    - text: Set a 30-day retention on application log groups, and send the audit logs to S3 with a lifecycle rule to a colder storage class
+      correct: true
+    - text: Delete the log groups every month
+      why: Loses the logs needed for troubleshooting and the year of audit logs.
+    - text: Turn off logging for all applications
+      why: Leaves nothing to troubleshoot with.
+    - text: Move all logs to Logs Insights
+      why: Logs Insights queries logs; it doesn't store them.
+  explanation: >-
+    Log groups never expire by default, so storage grows forever. Retention limits it; S3 lifecycle
+    rules keep rarely read logs cheaply.
+
+# --- Auditing and governance --------------------------------------------------------------
+
+- id: cloudtrail-who-deleted
+  domain: secure
+  prompt: >-
+    Yesterday someone deleted a production security group rule, causing an outage. The company has
+    not created any CloudTrail trails. How can a solutions architect find out who did it?
+  choices:
+    - text: Search CloudTrail event history for the RevokeSecurityGroupIngress call
+      correct: true
+    - text: Nothing can be found, because no trail exists
+      why: Event history keeps 90 days of management events without a trail.
+    - text: Check the VPC Flow Logs
+      why: Flow logs record traffic, not API calls.
+    - text: Check AWS Config
+      why: Config can show that the rule changed, but CloudTrail records who made the call.
+  explanation: >-
+    Event history shows the caller, time, source IP and parameters of every management event in
+    the last 90 days, per Region.
+
+- id: config-compliance-history
+  domain: secure
+  prompt: >-
+    An auditor asks what a specific security group's rules were three months ago, when they changed,
+    and whether the group complied with the company's rule against open SSH at the time. Which
+    service provides this?
+  choices:
+    - text: AWS Config
+      correct: true
+    - text: AWS CloudTrail
+      why: Records the API calls, but not the resulting configuration or compliance.
+    - text: Amazon CloudWatch
+      why: Monitors metrics and logs, not configuration history.
+    - text: AWS Trusted Advisor
+      why: Shows current findings, not history.
+  explanation: >-
+    Config records each configuration item over time with its compliance against rules, linked to
+    the CloudTrail events that changed it.
+
+- id: cloudtrail-org-trail
+  domain: secure
+  prompt: >-
+    A company with 80 accounts in AWS Organizations must record API activity in every account and
+    Region into one bucket, and administrators of member accounts must not be able to stop or change
+    that logging. What should a solutions architect do?
+  choices:
+    - text: Create an organization trail from the management account, delivering to a bucket in a log archive account
+      correct: true
+    - text: Ask each account's administrators to create a trail
+      why: Those administrators could change or delete their own trails.
+    - text: Turn on AWS Config in every account
+      why: Config records configuration, not API activity.
+    - text: Use CloudTrail event history in each account
+      why: 90 days only, per account and Region.
+  explanation: >-
+    An organization trail covers every current and future account; member accounts can't modify
+    it. A separate log archive account keeps the files out of their reach.
+
+- id: cloudtrail-integrity
+  domain: secure
+  prompt: >-
+    A compliance officer needs to prove that CloudTrail log files in S3 weren't modified or deleted
+    after CloudTrail delivered them. What should be turned on?
+  choices:
+    - text: CloudTrail log file integrity validation
+      correct: true
+    - text: S3 Versioning on the bucket
+      why: Keeps earlier versions but doesn't prove the files are complete and unchanged.
+    - text: SSE-KMS encryption of the log files
+      why: Protects confidentiality, not integrity evidence.
+    - text: CloudTrail Insights
+      why: Detects unusual API activity, not file tampering.
+  explanation: >-
+    Validation writes hourly digest files with hashes of each log file, signed by CloudTrail, which
+    the CLI can check.
+
+- id: cloudtrail-root-alarm
+  domain: secure
+  prompt: >-
+    The security team wants an email within minutes whenever the root user of an account signs in
+    or makes an API call. A multi-Region CloudTrail trail exists. What should a solutions architect
+    configure?
+  choices:
+    - text: Send the trail to CloudWatch Logs, add a metric filter for root user activity, and alarm on it to an SNS topic
+      correct: true
+    - text: The AWS Config rule root-account-mfa-enabled
+      why: Checks that MFA is configured; it doesn't detect sign-ins.
+    - text: A monthly review of the IAM credential report
+      why: Not within minutes.
+    - text: The Trusted Advisor MFA on root account check
+      why: Checks configuration, not activity.
+  explanation: >-
+    CloudTrail records root activity; a metric filter on userIdentity.type = Root counts it, and the
+    alarm notifies. An EventBridge rule on the same events also works.
+
+- id: config-conformance-org
+  domain: secure
+  prompt: >-
+    A company must check every account in its organization against a set of 40 AWS Config rules
+    based on an industry standard, including new accounts, and see the results in one place. What
+    is the MOST operationally efficient approach?
+  choices:
+    - text: Deploy an organization conformance pack and view the results through a Config aggregator
+      correct: true
+    - text: Create the 40 rules by hand in each account
+      why: Slow, error-prone, and misses new accounts.
+    - text: Use CloudTrail Insights
+      why: Detects unusual API activity, not configuration compliance.
+    - text: Write a Lambda function that checks every resource nightly
+      why: Rebuilds what Config rules already do.
+  explanation: >-
+    Conformance packs bundle rules (and remediation) as one template and can deploy to the whole
+    organization; an aggregator collects compliance across accounts and Regions.
+
+- id: health-retirement-automation
+  prompt: >-
+    EC2 instances are occasionally scheduled for retirement because of degraded hardware, and the
+    team has missed the email notices. They want the owners notified, and the instances stopped and
+    started on new hardware before the deadline, automatically. What should a solutions architect
+    use?
+  choices:
+    - text: An EventBridge rule for AWS Health scheduled change events that starts a Systems Manager Automation runbook and notifies an SNS topic
+      correct: true
+    - text: AWS Trusted Advisor checks
+      why: Trusted Advisor doesn't act on scheduled events.
+    - text: An AWS Config rule
+      why: Config doesn't receive AWS Health events.
+    - text: A CloudWatch alarm on CPUUtilization
+      why: Retirement notices don't show in CPU metrics.
+  explanation: >-
+    AWS Health events reach EventBridge, which can route them to automation and notifications.
+
+- id: service-quotas-alarm
+  prompt: >-
+    During a traffic peak, an Auto Scaling group failed to launch instances because the account hit
+    its EC2 On-Demand vCPU quota. How can the team be warned well before this happens again?
+  choices:
+    - text: Create a CloudWatch alarm on the quota's usage from Service Quotas, at 80% of the quota, and request an increase
+      correct: true
+    - text: Turn on detailed monitoring for the instances
+      why: Doesn't track account quotas.
+    - text: Create an AWS Budgets alert
+      why: Tracks spending, not quotas.
+    - text: Enable CloudTrail Insights
+      why: Detects unusual API rates, not quota usage.
+  explanation: >-
+    Service Quotas exposes usage against quotas as CloudWatch metrics, so you can alarm before you
+    reach them.
+
+- id: tag-policies-standard
+  prompt: >-
+    Cost reports are unreliable because teams tag resources with costcenter, CostCenter and
+    cost-center, with inconsistent values. How can a company standardize the tag key and its
+    allowed values across all accounts?
+  choices:
+    - text: Use tag policies in AWS Organizations, with enforcement for the most important resource types
+      correct: true
+    - text: Ask teams to read a tagging guide
+      why: Doesn't make anything consistent.
+    - text: Use AWS Resource Explorer
+      why: Searches resources; it doesn't standardize tags.
+    - text: Use Service Catalog for all resources
+      why: Covers only resources launched through Service Catalog.
+  explanation: >-
+    Tag policies define the exact key, capitalization and allowed values, report noncompliance and
+    can block noncompliant tagging on chosen resource types.
+
+# --- Automating operations ----------------------------------------------------------------
+
+- id: ssm-session-manager
+  domain: secure
+  prompt: >-
+    Administrators connect to EC2 instances in private subnets through a bastion host with shared SSH
+    keys. The security team wants to remove the bastion, close port 22 and log every session. What
+    should a solutions architect recommend?
+  choices:
+    - text: Systems Manager Session Manager, with the instances' roles allowing Systems Manager and sessions logged to S3 or CloudWatch Logs
+      correct: true
+    - text: Move the instances to public subnets with security groups that allow SSH from the office
+      why: Exposes the instances and keeps the shared keys.
+    - text: EC2 Instance Connect with a bastion in each AZ
+      why: Keeps bastions and open SSH ports.
+    - text: A Site-to-Site VPN with SSH over it
+      why: Keeps SSH keys and port 22, and doesn't log sessions.
+  explanation: >-
+    Session Manager connects through the SSM Agent, needs no inbound ports or keys, uses IAM for
+    access, and records sessions.
+
+- id: cfn-stacksets-org
+  prompt: >-
+    A company wants the same IAM roles and Config rules in every account of an organizational unit,
+    including accounts created later, with the LEAST ongoing effort. What should a solutions
+    architect use?
+  choices:
+    - text: CloudFormation StackSets with service-managed permissions and automatic deployment to the OU
+      correct: true
+    - text: A CloudFormation stack deployed by hand in each new account
+      why: Works, but someone must remember every new account.
+    - text: Nested stacks
+      why: Reuse templates within one stack, in one account.
+    - text: AWS Service Catalog
+      why: Lets users launch approved products; it doesn't push them to every account.
+  explanation: >-
+    StackSets deploy a template to many accounts and Regions; with automatic deployment, new
+    accounts in the OU get the stack when they join.
+
+- id: cfn-drift
+  prompt: >-
+    Engineers sometimes change resources of a CloudFormation stack in the console during incidents,
+    and later updates behave unexpectedly. How can the team find the resources that no longer match
+    the template?
+  choices:
+    - text: Run CloudFormation drift detection on the stack
+      correct: true
+    - text: Create a change set
+      why: Shows what the template update would change, compared with the stack's last known state, not manual changes.
+    - text: Turn on termination protection
+      why: Prevents deleting the stack, not manual changes.
+    - text: Use CloudTrail event history
+      why: Shows the calls, but not a comparison with the template.
+  explanation: >-
+    Drift detection compares each resource's actual configuration with the template and lists the
+    differences.
+
+- id: eventbridge-stoplogging
+  domain: secure
+  prompt: >-
+    A company wants CloudTrail logging restarted automatically, and the security team alerted,
+    whenever anyone in an account stops a trail. What should a solutions architect do?
+  choices:
+    - text: Create an EventBridge rule for the StopLogging API call that invokes a Lambda function to start logging again and notifies an SNS topic
+      correct: true
+    - text: Check the trail's status in the console every morning
+      why: Manual, and logging stays off for hours.
+    - text: Use CloudTrail Insights
+      why: Detects unusual call volumes, not a single StopLogging call.
+    - text: Use the AWS Config rule cloudtrail-enabled, without remediation
+      why: Reports the problem but doesn't fix it.
+  explanation: >-
+    API calls recorded by the trail reach EventBridge, which can start automation immediately. An
+    SCP denying cloudtrail:StopLogging prevents the call in the first place.
+
+- id: beanstalk-immutable
+  prompt: >-
+    A company runs a web application on Elastic Beanstalk. Deployments must not reduce capacity
+    during the update, and a failed deployment must be rolled back quickly without affecting the
+    running instances. Which deployment policy should it use?
+  choices:
+    - text: Immutable
+      correct: true
+    - text: All at once
+      why: Updates every instance together, with downtime.
+    - text: Rolling
+      why: Takes batches out of service, reducing capacity, and rollback means another rolling update.
+    - text: Rolling with additional batch
+      why: Keeps capacity, but a failed deployment leaves updated instances to roll back.
+  explanation: >-
+    Immutable deployments launch the new version on new instances in a temporary Auto Scaling
+    group; if they fail health checks, they're terminated and the old instances keep serving.
+
+- id: image-builder-golden-ami
+  prompt: >-
+    A company wants a hardened, fully patched AMI built every month, tested, and copied to three
+    Regions and shared with 20 accounts, with no manual steps. Which service should it use?
+  choices:
+    - text: EC2 Image Builder
+      correct: true
+    - text: AWS Backup
+      why: Backs up existing instances; it doesn't build hardened images.
+    - text: Systems Manager Session Manager
+      why: Provides shell access, not image pipelines.
+    - text: AWS Elastic Beanstalk
+      why: Deploys applications, not AMIs for other teams.
+  explanation: >-
+    Image Builder pipelines build, harden, test and distribute AMIs and container images on a
+    schedule.
+
+- id: ssm-run-command
+  prompt: >-
+    A security team must run a script that collects configuration details from 300 Linux instances
+    tagged env=prod, without opening inbound ports, and see which instances failed. What should it
+    use?
+  choices:
+    - text: Systems Manager Run Command targeting the tag
+      correct: true
+    - text: A loop over SSH connections from an administrator's laptop
+      why: Requires open SSH ports and keys.
+    - text: EC2 user data
+      why: Runs at launch, not on demand on running instances.
+    - text: AWS Config custom rules
+      why: Evaluate resource configuration through APIs, not scripts on instances.
+  explanation: >-
+    Run Command runs documents on instances selected by tags, with rate controls, and reports the
+    result per instance.
+
+- id: tf-data-events-default
+  type: truefalse
+  exam: false
+  prompt: A CloudTrail trail records who downloaded each S3 object by default.
+  answer: false
+  explanation: Object downloads are data events, which you must turn on for the trail.
+
+- id: tf-config-preventive
+  type: truefalse
+  exam: false
+  prompt: An AWS Config rule stops users from creating noncompliant resources.
+  answer: false
+  explanation: >-
+    Config is detective: it evaluates resources after changes and can remediate them. SCPs, IAM and
+    proactive controls prevent changes.

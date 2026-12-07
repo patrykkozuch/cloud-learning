@@ -1,0 +1,754 @@
+# Question bank for the data analytics and AI services module.
+
+# --- Streaming ingestion ----------------------------------------------------------------
+
+- id: kds-vs-firehose
+  prompt: >-
+    A company wants to capture clickstream events from its website and store them in Amazon S3,
+    where analysts query them with Amazon Athena. Events must be in S3 within a minute, and the
+    team does not want to write or run any consumer code. Which solution meets these requirements?
+  choices:
+    - text: Send the events to Amazon Data Firehose, which buffers them and delivers them to S3
+      correct: true
+    - text: Send the events to a Kinesis data stream, with a consumer application on EC2 that writes them to S3
+      why: Works, but the team would have to write, run and scale the consumer.
+    - text: Send each event to an SQS queue, with a Lambda function that writes every message to S3 as an object
+      why: Needs code, and millions of tiny objects make Athena slow and expensive.
+    - text: Send the events to Amazon Kinesis Video Streams
+      why: Kinesis Video Streams ingests video, not events.
+  explanation: >-
+    Firehose is the no-code delivery service: it buffers records for up to the configured interval
+    or size, optionally compresses and converts them to Parquet, and writes them to S3.
+
+- id: kds-hot-shard
+  prompt: >-
+    An IoT platform writes sensor readings to a Kinesis data stream with 20 provisioned shards,
+    using the factory ID as the partition key. Most readings come from one very large factory.
+    Producers receive ProvisionedThroughputExceededException errors, although the stream's total
+    throughput is far below the capacity of 20 shards. What should a solutions architect do?
+  choices:
+    - text: Use the sensor ID as the partition key so that records spread across all shards
+      correct: true
+    - text: Increase the stream's data retention period
+      why: Retention doesn't affect write throughput.
+    - text: Register the consumers for enhanced fan-out
+      why: Enhanced fan-out adds read throughput; the errors happen on writes.
+    - text: Double the number of shards to 40
+      why: The large factory's records would still hash to a single shard.
+  explanation: >-
+    All records with one partition key go to the same shard, which accepts 1 MB/s or 1,000
+    records/s. A key with many distinct values spreads the load evenly.
+
+- id: kds-replay
+  domain: resilient
+  prompt: >-
+    Order events flow through an Amazon SQS queue to three processing applications. Last month a
+    bug corrupted two days of results, and the events could not be processed again. The company
+    wants every application to be able to re-read the events of the last 7 days, in their
+    original order, after a bug is fixed. Which solution meets this requirement?
+  choices:
+    - text: Replace the queue with a Kinesis data stream with a 7-day retention period, and let each application read the stream from a chosen timestamp
+      correct: true
+    - text: Increase the queue's message retention period to 14 days
+      why: Messages are deleted once processed, so retention doesn't allow re-reading them.
+    - text: Add a dead-letter queue to the SQS queue
+      why: A dead-letter queue only keeps messages that failed processing.
+    - text: Turn on long polling for the queue
+      why: Long polling reduces empty receives; it doesn't keep processed messages.
+  explanation: >-
+    A stream keeps records for its retention period whether or not they were read, and each
+    consumer can start reading again from a timestamp or sequence number.
+
+- id: kds-capacity-unknown
+  domain: cost
+  prompt: >-
+    A startup is launching a mobile game and will send gameplay events to a Kinesis data stream.
+    The event volume is unknown and expected to be very spiky around tournaments. The small team
+    wants to avoid capacity planning and pay only for what it uses. Which configuration should a
+    solutions architect choose?
+  choices:
+    - text: A data stream in on-demand capacity mode
+      correct: true
+    - text: A provisioned data stream with enough shards for the highest peak the team can imagine
+      why: Pays for peak capacity all the time.
+    - text: A provisioned data stream with a single shard, resharded by hand when errors appear
+      why: Throttles during spikes and needs constant attention.
+    - text: An Amazon MSK provisioned cluster
+      why: Brokers have to be sized and paid for whether or not events arrive.
+  explanation: >-
+    On-demand streams scale automatically and are billed per GB written and read, which suits new
+    and unpredictable workloads.
+
+- id: kds-steady-cost
+  domain: cost
+  prompt: >-
+    A company ingests a steady 40 MB/s of telemetry around the clock into a Kinesis data stream in
+    on-demand capacity mode. The traffic has barely changed for a year and is expected to stay the
+    same. How can the company reduce the stream's cost?
+  choices:
+    - text: Switch the stream to provisioned capacity mode with enough shards for the steady throughput plus headroom
+      correct: true
+    - text: Lower the retention period to 12 hours
+      why: 24 hours is the minimum, and it's included in the price.
+    - text: Register the consumers for enhanced fan-out
+      why: Enhanced fan-out adds a charge; it doesn't reduce one.
+    - text: Encrypt the stream with an AWS managed key instead of a customer managed key
+      why: KMS charges are small next to the throughput charges.
+  explanation: >-
+    For steady, predictable traffic, paying per shard-hour in provisioned mode costs less than
+    paying per GB in on-demand mode.
+
+- id: firehose-parquet
+  domain: cost
+  prompt: >-
+    Amazon Data Firehose delivers JSON events to Amazon S3, and analysts query them with Amazon
+    Athena. Most queries select a few of the 80 fields, and the Athena bill keeps growing. How can
+    a solutions architect reduce the query cost with the LEAST effort?
+  choices:
+    - text: Turn on record format conversion in Firehose to write Apache Parquet, using a table schema in the Glue Data Catalog
+      correct: true
+    - text: Add a Lambda transformation that converts the records to CSV
+      why: CSV is still row-based, so queries still read every field.
+    - text: Increase the Firehose buffer size to 128 MiB
+      why: Larger files help a little, but queries still read all 80 fields.
+    - text: Move older objects to S3 Glacier Flexible Retrieval
+      why: Athena can't query them without a restore, and storage isn't the problem.
+  explanation: >-
+    Parquet is columnar and compressed, so Athena reads only the selected columns: often a
+    fraction of the bytes, and of the cost.
+
+- id: firehose-dynamic-partitioning
+  prompt: >-
+    A SaaS company sends events from thousands of tenants through Amazon Data Firehose to Amazon
+    S3. Each tenant's events must be stored under its own prefix, such as `tenant_id=42/`, so they
+    can be queried and deleted per tenant. Each event contains a tenant_id field. Which solution
+    requires the LEAST effort?
+  choices:
+    - text: Turn on dynamic partitioning in Firehose with a prefix built from the tenant_id field
+      correct: true
+    - text: Create one Firehose stream per tenant
+      why: Thousands of streams to create, route to and manage.
+    - text: Use an S3 event notification and a Lambda function to copy each new object into the tenant's prefix
+      why: Objects mix tenants, so the function would have to split and rewrite every file.
+    - text: Run a nightly S3 Batch Operations job to move objects into tenant prefixes
+      why: Batch Operations can't split files by their content.
+  explanation: >-
+    Dynamic partitioning reads keys from each record (with JQ expressions or a Lambda function) and
+    uses them in the S3 prefix.
+
+- id: msk-kafka-move
+  prompt: >-
+    A company runs a self-managed Apache Kafka cluster on Amazon EC2. Dozens of producer and
+    consumer applications use the Kafka client libraries. The company wants to stop patching and
+    scaling brokers itself, without changing the applications' code. Which service should it use?
+  choices:
+    - text: Amazon Managed Streaming for Apache Kafka (Amazon MSK)
+      correct: true
+    - text: Amazon Kinesis Data Streams
+      why: Applications would have to be rewritten for the Kinesis APIs.
+    - text: Amazon MQ
+      why: Amazon MQ runs ActiveMQ and RabbitMQ brokers, not Kafka.
+    - text: Amazon SQS FIFO queues
+      why: SQS has a different API and doesn't keep messages for multiple consumer groups.
+  explanation: >-
+    MSK runs Apache Kafka itself, so existing clients, tools and connectors keep working;
+    MSK Serverless or Express brokers reduce the capacity work further.
+
+- id: flink-windows
+  prompt: >-
+    A manufacturer streams sensor readings into a Kinesis data stream. It needs a rolling one-minute
+    average per machine and an alert within seconds when a reading deviates sharply from the
+    average. The team wants a managed service that keeps the state of these calculations across
+    failures. Which service should a solutions architect use?
+  choices:
+    - text: Amazon Managed Service for Apache Flink
+      correct: true
+    - text: Amazon Data Firehose with a Lambda transformation
+      why: Firehose processes each buffer on its own, with no state or windows across buffers.
+    - text: Amazon Athena queries on the delivered data, scheduled every minute
+      why: Data reaches S3 after buffering and each query takes time, so alerts would be late.
+    - text: AWS Glue crawlers on the stream
+      why: Crawlers catalog schemas; they don't process data.
+  explanation: >-
+    Flink applications compute windowed aggregations and detect patterns continuously, with state
+    checkpointed so they recover from failures.
+
+- id: firehose-no-replay
+  type: truefalse
+  exam: false
+  prompt: Amazon Data Firehose keeps delivered records for 24 hours so that consumers can replay them.
+  answer: false
+  explanation: >-
+    Firehose stores nothing after delivery. To replay, put a Kinesis data stream in front of
+    Firehose, or reprocess the files in S3.
+
+# --- Data lakes -------------------------------------------------------------------------
+
+- id: athena-adhoc-logs
+  domain: cost
+  prompt: >-
+    A security team occasionally, a few times a month, needs to run SQL queries on Application Load
+    Balancer access logs and CloudTrail logs stored in Amazon S3. What is the MOST cost-effective
+    solution?
+  choices:
+    - text: Define tables over the logs in the Glue Data Catalog and query them with Amazon Athena
+      correct: true
+    - text: Load the logs into an Amazon Redshift provisioned cluster
+      why: The cluster would cost money all month for a few queries.
+    - text: Run a long-running Amazon EMR cluster with Hive
+      why: Pays for idle instances between the rare queries.
+    - text: Index the logs in an Amazon OpenSearch Service domain
+      why: An always-on domain costs far more than occasional queries.
+  explanation: >-
+    Athena is serverless and charges only for the data each query scans, which fits occasional
+    queries on data already in S3.
+
+- id: athena-reduce-scan
+  type: multi
+  domain: cost
+  prompt: >-
+    A company stores 50 TB of CSV files in one S3 prefix and queries them with Amazon Athena. Almost
+    every query filters on the event_date column and selects 4 of the 60 columns. Which TWO changes
+    will reduce the query cost the MOST? (Choose TWO.)
+  choices:
+    - text: Convert the data to compressed Apache Parquet
+      correct: true
+    - text: Partition the data by event_date
+      correct: true
+    - text: Move the files to the S3 Standard-Infrequent Access storage class
+      why: Athena charges for data scanned whatever the storage class, and IA adds retrieval fees.
+    - text: Split the data into many 1 MB files
+      why: Many small files slow queries down and don't reduce the bytes read.
+    - text: Run the queries from an EC2 instance in the same Region
+      why: Where the query is started from doesn't change what Athena scans.
+  explanation: >-
+    Parquet lets Athena read only the 4 columns, and partitions let it skip every date outside the
+    filter, so each query scans a small fraction of the 50 TB.
+
+- id: glue-crawler-new-data
+  prompt: >-
+    New datasets from partner companies land in an S3 bucket every week, with different and
+    sometimes changing schemas. Analysts want to query them with Athena without anyone defining
+    tables by hand. What should a solutions architect set up?
+  choices:
+    - text: A scheduled AWS Glue crawler that creates and updates tables in the Glue Data Catalog
+      correct: true
+    - text: Athena CREATE TABLE AS SELECT queries for each new dataset
+      why: CTAS needs an existing source table, which is what's missing.
+    - text: S3 Inventory reports on the bucket
+      why: Inventory lists objects; it doesn't infer schemas or create tables.
+    - text: Amazon Macie discovery jobs
+      why: Macie finds sensitive data; it doesn't catalog datasets for queries.
+  explanation: >-
+    Crawlers infer schemas and partitions from the files and keep the catalog's tables up to date,
+    so new datasets become queryable in Athena.
+
+- id: glue-job-bookmarks
+  domain: cost
+  prompt: >-
+    A nightly AWS Glue ETL job reads all the raw files in an S3 prefix, transforms them and writes
+    the results. The raw data grows every day, so the job takes longer and costs more each night,
+    although only the new files need processing. What should a solutions architect do?
+  choices:
+    - text: Turn on job bookmarks for the Glue job
+      correct: true
+    - text: Increase the number of workers for the job
+      why: The job finishes sooner but still processes everything, at a higher cost per run.
+    - text: Use an incremental crawl on the raw prefix
+      why: Incremental crawls speed up cataloging, not the ETL job.
+    - text: Move the job to a long-running Amazon EMR cluster
+      why: Still reprocesses everything, and the cluster costs money all day.
+  explanation: >-
+    Job bookmarks keep track of the data a job has already processed, so each run handles only
+    new files.
+
+- id: glue-flex
+  domain: cost
+  prompt: >-
+    A data engineering team runs 200 AWS Glue Spark jobs every night. The jobs start at midnight,
+    take about an hour, and their results are needed by 8 AM. How can the team reduce the cost of
+    these jobs with the LEAST effort?
+  choices:
+    - text: Run the jobs with the Flex execution class
+      correct: true
+    - text: Rewrite the jobs for Amazon EMR on EC2 with Spot Instances
+      why: Could save money, but rewriting and operating clusters is much more effort.
+    - text: Convert the jobs to AWS Lambda functions
+      why: Lambda functions stop after 15 minutes and don't run Spark.
+    - text: Run the jobs as Glue streaming jobs
+      why: Streaming jobs run continuously and would cost more.
+  explanation: >-
+    Flex runs non-urgent jobs on spare capacity at a lower price per DPU-hour; start times may
+    vary, which the 8 AM deadline easily absorbs.
+
+- id: glue-databrew
+  prompt: >-
+    Business analysts who don't write code need to clean datasets before analysis: fix date
+    formats, remove duplicates and fill in missing values, using a visual interface. Which service
+    should they use?
+  choices:
+    - text: AWS Glue DataBrew
+      correct: true
+    - text: AWS Glue ETL jobs written in PySpark
+      why: Requires writing code.
+    - text: Amazon EMR notebooks
+      why: Requires writing code and running clusters.
+    - text: Quick Sight
+      why: Quick Sight visualizes data; it isn't a data preparation tool.
+  explanation: >-
+    DataBrew offers hundreds of ready-made transformations in a visual editor and runs them as jobs
+    on new data.
+
+- id: lf-pii-columns
+  domain: secure
+  prompt: >-
+    A data lake in Amazon S3 is cataloged in the Glue Data Catalog and queried through Amazon Athena
+    and Redshift Spectrum. Analysts must not see the columns that contain customers' personal data,
+    while the data science team must see all columns. The security team wants to manage this in one
+    place. What should a solutions architect use?
+  choices:
+    - text: AWS Lake Formation column-level permissions on the tables
+      correct: true
+    - text: S3 bucket policies that deny the analysts access to the personal data
+      why: The columns are inside the same files, so bucket policies can't separate them.
+    - text: A second copy of the data without the personal columns for the analysts
+      why: Doubles storage and pipelines, and the copies can drift apart.
+    - text: IAM policies on the Glue tables
+      why: IAM can allow or deny a table, but not individual columns.
+  explanation: >-
+    Lake Formation grants SELECT on chosen columns, and every integrated engine enforces it, so one
+    grant protects the data in Athena, Redshift Spectrum, EMR and Glue.
+
+- id: lf-tags-scale
+  domain: secure
+  prompt: >-
+    A data lake has 500 tables, and teams add new tables every week. Access depends on each table's
+    or column's sensitivity (public, internal, pii) and business domain. The data governance team
+    wants new tables to be covered without writing new grants. What should a solutions architect
+    recommend?
+  choices:
+    - text: Assign Lake Formation tags (LF-tags) to databases, tables and columns, and grant permissions on tag expressions
+      correct: true
+    - text: Grant Lake Formation permissions on each table to each team
+      why: Every new table needs new grants, which is the effort to avoid.
+    - text: Write an IAM policy per team listing its tables
+      why: Grows with every table and can't control columns.
+    - text: Create an S3 access point per team
+      why: Access points control access to S3 prefixes, not catalog tables and columns.
+  explanation: >-
+    With tag-based access control, a new table tagged domain=sales and sensitivity=internal is
+    immediately available to the principals granted that tag expression.
+
+- id: lf-row-filter
+  domain: secure
+  prompt: >-
+    Regional sales managers query a shared sales table in the data lake with Amazon Athena. Each
+    manager must see only the rows for their own region, and new regions are added often. Which
+    solution requires the LEAST ongoing effort?
+  choices:
+    - text: Lake Formation data filters that restrict each manager's role to the rows of their region
+      correct: true
+    - text: A separate S3 prefix and IAM policy per region
+      why: The table's files mix regions, so this means rewriting the data and a policy per region.
+    - text: An Athena view per region, with IAM policies that allow each manager only their view
+      why: Each region adds a view and a policy, and access to the underlying table still exposes every row.
+    - text: Amazon Macie jobs that flag rows from other regions
+      why: Macie reports sensitive data; it doesn't filter query results.
+  explanation: >-
+    Data filters add row-level (and cell-level) security to Lake Formation grants, enforced by
+    Athena and the other integrated engines.
+
+- id: lf-cross-account
+  domain: secure
+  prompt: >-
+    A central data lake account catalogs curated datasets. Analysts in several other AWS accounts
+    must query selected tables with their own Athena workgroups, without copies of the data, and the
+    central team wants to control and revoke access per table. What should a solutions architect
+    recommend?
+  choices:
+    - text: Share the tables from the central account with Lake Formation cross-account permissions
+      correct: true
+    - text: Replicate the data lake bucket to each analytics account with S3 Replication
+      why: Creates copies to pay for and secure, and access can't be revoked per table.
+    - text: Add a bucket policy that gives the other accounts read access to the whole bucket
+      why: Gives access to all files, with no table or column control.
+    - text: Load the tables into an Amazon Redshift cluster in each account every night
+      why: Copies data, adds clusters, and is a day behind.
+  explanation: >-
+    Lake Formation shares catalog resources with other accounts (through AWS RAM); the data stays
+    in the central account and the central team can revoke a grant at any time.
+
+- id: athena-partition-projection
+  prompt: >-
+    An Athena table is partitioned by year, month, day and hour over five years, which is tens of
+    thousands of partitions. Query planning has become slow, and the partition for each new hour
+    must be queryable as soon as its files arrive. What should a solutions architect do?
+  choices:
+    - text: Configure partition projection on the table
+      correct: true
+    - text: Run MSCK REPAIR TABLE every hour
+      why: Slow on many partitions, and new data waits for the next run.
+    - text: Run a Glue crawler every hour
+      why: Adds cost and delay, and doesn't make query planning faster.
+    - text: Store all files in a single prefix without partitions
+      why: Every query would scan five years of data.
+  explanation: >-
+    With projection, Athena calculates the partitions from the table's settings instead of reading
+    them from the catalog, so planning is fast and new hours need no registration.
+
+- id: s3-tables-iceberg
+  exam: false
+  prompt: >-
+    A data team wants to store analytics data as Apache Iceberg tables. It wants small files
+    compacted and old snapshots removed automatically, without running its own maintenance jobs.
+    Which storage should a solutions architect recommend?
+  choices:
+    - text: Amazon S3 Tables, with the tables in a table bucket
+      correct: true
+    - text: An S3 general purpose bucket, with scheduled AWS Glue jobs that compact the files
+      why: Works, but the team builds and runs the maintenance itself.
+    - text: Amazon EFS
+      why: A file system for applications; analytics engines don't manage Iceberg tables on it.
+    - text: Amazon S3 Glacier Instant Retrieval
+      why: A storage class for rarely accessed data, with no table management.
+  explanation: >-
+    Table buckets are built for Iceberg: they compact files, manage snapshots and remove
+    unreferenced files automatically, and handle higher request rates.
+
+- id: lake-raw-zone
+  domain: resilient
+  prompt: >-
+    A data engineering team cleans incoming data and overwrites the original files with the cleaned
+    versions. A bug in the cleaning job recently corrupted months of data that could not be
+    rebuilt. How should the data lake be designed to prevent this?
+  choices:
+    - text: Keep the incoming data unchanged in a raw zone and write the cleaned data to a separate curated zone
+      correct: true
+    - text: Run the cleaning job twice and compare the outputs
+      why: A deterministic bug produces the same wrong output twice.
+    - text: Store the cleaned data on Amazon EBS volumes with daily snapshots
+      why: Moves the lake off S3, and the originals would still be lost.
+    - text: Convert the data to Parquet before cleaning it
+      why: The format doesn't protect the original data from being overwritten.
+  explanation: >-
+    An immutable raw zone (with versioning, and lifecycle rules for older data) lets the team fix
+    the job and rebuild the curated zone at any time.
+
+- id: lf-iam-allowed
+  type: truefalse
+  exam: false
+  prompt: >-
+    When the special principal IAM_ALLOWED_PRINCIPALS has the ALL permission on a table, IAM
+    policies alone decide who can query it.
+  answer: true
+  explanation: >-
+    That's Lake Formation's backward-compatible default. Remove it, and Lake Formation grants
+    decide.
+
+# --- Warehousing, big data, search and dashboards ---------------------------------------
+
+- id: redshift-bi-warehouse
+  prompt: >-
+    A company is consolidating sales data from several operational databases. Hundreds of analysts
+    will run complex joins and aggregations over several terabytes of structured data through BI
+    dashboards, and they expect consistent performance. Which service should a solutions architect
+    recommend?
+  choices:
+    - text: Amazon Redshift
+      correct: true
+    - text: Amazon DynamoDB
+      why: A key-value database for fast lookups, not complex joins and aggregations.
+    - text: Amazon RDS for PostgreSQL with Multi-AZ
+      why: Built for transactions; analytics over terabytes would be slow and hard to scale.
+    - text: Amazon Athena on CSV files
+      why: Fine for ad hoc queries, but not consistent BI performance on raw CSV.
+  explanation: >-
+    Redshift's columnar storage and parallel processing are built for complex analytical SQL at
+    scale.
+
+- id: redshift-spectrum-history
+  domain: cost
+  prompt: >-
+    An Amazon Redshift provisioned cluster is almost full. 80% of the data is more than a year old
+    and rarely queried, but analysts must still be able to join it with current data in SQL. What
+    is the MOST cost-effective solution?
+  choices:
+    - text: Unload the old data to S3 as Parquet and query it with Redshift Spectrum
+      correct: true
+    - text: Add nodes to the cluster
+      why: Pays for compute to hold rarely used data.
+    - text: Move the old data to S3 Glacier Deep Archive
+      why: Archived data can't be queried without a restore that takes hours.
+    - text: Delete data older than a year
+      why: The analysts still need it.
+  explanation: >-
+    Spectrum queries data in S3 through external tables and joins it with local tables, so cold
+    data costs S3 prices instead of cluster capacity.
+
+- id: redshift-serverless-intermittent
+  domain: cost
+  prompt: >-
+    A finance team runs heavy analytical queries for three days at each month-end close. The rest of
+    the month, the warehouse is idle. The team wants to minimize cost and avoid managing capacity.
+    Which option should a solutions architect recommend?
+  choices:
+    - text: Amazon Redshift Serverless
+      correct: true
+    - text: A Redshift provisioned cluster with reserved nodes
+      why: Paid for every day of the year, including the idle ones.
+    - text: A Redshift provisioned cluster that an administrator pauses and resumes
+      why: Saves money but needs manual work, and the team still sizes nodes.
+    - text: A long-running Amazon EMR cluster with Spark SQL
+      why: Pays for idle instances and needs cluster management.
+  explanation: >-
+    Redshift Serverless scales capacity for the queries that run and charges only while they run.
+
+- id: redshift-zero-etl
+  prompt: >-
+    A company wants near-real-time analytics in Amazon Redshift on order data from its Amazon
+    Aurora MySQL database. It doesn't want to build or maintain ETL pipelines, and the analytics
+    must not slow down the production database. Which solution meets these requirements?
+  choices:
+    - text: An Aurora zero-ETL integration with Amazon Redshift
+      correct: true
+    - text: An AWS DMS task with change data capture into Redshift
+      why: Works, but it's a pipeline to configure, monitor and maintain.
+    - text: A nightly AWS Glue job that copies the tables into Redshift
+      why: Data would be up to a day old.
+    - text: Redshift federated queries against the Aurora database
+      why: Every analytical query would run against the production database.
+  explanation: >-
+    Zero-ETL integrations replicate Aurora data into Redshift within seconds, without pipelines to
+    manage and without running the analytics on Aurora.
+
+- id: redshift-cross-region-dr
+  domain: resilient
+  prompt: >-
+    A company's Amazon Redshift cluster runs in us-east-1. Its disaster recovery plan requires
+    restoring the warehouse in us-west-2 within a few hours if us-east-1 becomes unavailable, with
+    at most one day of data lost. What is the MOST cost-effective solution?
+  choices:
+    - text: Turn on cross-Region snapshot copy to us-west-2, with a snapshot copy grant for the encrypted cluster
+      correct: true
+    - text: Convert the cluster to a Multi-AZ deployment
+      why: Multi-AZ protects against an AZ failure, not a Regional one.
+    - text: Take manual snapshots in us-east-1 every day
+      why: The snapshots would be unavailable with the Region.
+    - text: Run a second cluster in us-west-2 and load the same data into it every day
+      why: Meets the goal at roughly double the cost.
+  explanation: >-
+    Snapshots copied automatically to the other Region can be restored there; for an encrypted
+    cluster, a snapshot copy grant lets Redshift use a KMS key in the destination Region.
+
+- id: redshift-concurrency-scaling
+  prompt: >-
+    Every morning, hundreds of users open BI dashboards at the same time, and their queries queue on
+    an Amazon Redshift provisioned cluster. The rest of the day the cluster is lightly used. How
+    can a solutions architect remove the morning queueing cost-effectively?
+  choices:
+    - text: Turn on concurrency scaling for the cluster
+      correct: true
+    - text: Resize the cluster to twice as many nodes
+      why: Pays for double capacity all day to handle one peak.
+    - text: Add Redshift read replicas
+      why: Redshift has no read replicas.
+    - text: Put Amazon ElastiCache in front of Redshift
+      why: The BI tool queries Redshift directly; caching would need application changes.
+  explanation: >-
+    Concurrency scaling adds capacity automatically while queries queue and removes it afterwards;
+    clusters earn free concurrency scaling credits every day.
+
+- id: emr-hadoop-migration
+  domain: cost
+  prompt: >-
+    A company runs an on-premises Hadoop cluster with HDFS for nightly Spark batch jobs that take
+    three hours. It wants to move to AWS with as few code changes as possible and at the lowest
+    cost. Which solution should a solutions architect recommend?
+  choices:
+    - text: Store the data in Amazon S3 and run the jobs on transient Amazon EMR clusters that terminate when the jobs finish
+      correct: true
+    - text: Run a long-running Amazon EMR cluster with all the data in HDFS
+      why: Pays for the cluster around the clock and ties the data to it.
+    - text: Rewrite the jobs as AWS Glue Python shell jobs
+      why: Requires rewriting the Spark jobs.
+    - text: Install Hadoop on Amazon EC2 instances
+      why: Keeps all the cluster management the company wants to leave behind.
+  explanation: >-
+    EMR runs the same Spark code. With the data in S3, clusters exist only while jobs run; EMR
+    Serverless would remove cluster management altogether.
+
+- id: opensearch-product-search
+  prompt: >-
+    An online store keeps its product catalog in Amazon DynamoDB. Customers need full-text search
+    with relevance ranking and tolerance for typos, and the search results must reflect catalog
+    changes within seconds. Which solution requires the LEAST custom code?
+  choices:
+    - text: Amazon OpenSearch Service, kept in sync with the table through a DynamoDB zero-ETL integration
+      correct: true
+    - text: DynamoDB Scan operations with a contains filter on the product name
+      why: Scans read the whole table on every search, are slow and costly, and don't rank results.
+    - text: Amazon Athena queries on a daily export of the table
+      why: Athena isn't built for interactive search, and results would be a day old.
+    - text: Amazon Kendra
+      why: Kendra no longer accepts new customers, and it targets document search, not product catalogs.
+  explanation: >-
+    OpenSearch provides relevance-ranked, typo-tolerant search, and the zero-ETL integration
+    replicates DynamoDB changes into the index without code.
+
+- id: opensearch-log-tiers
+  domain: cost
+  prompt: >-
+    Application logs are indexed in an Amazon OpenSearch Service domain. They must stay searchable
+    for one year, but almost all searches cover the last seven days. The domain's hot storage cost
+    keeps growing. What should a solutions architect do?
+  choices:
+    - text: Move indexes older than seven days to UltraWarm and then to cold storage with Index State Management policies
+      correct: true
+    - text: Add larger data nodes to the domain
+      why: Increases cost instead of reducing it.
+    - text: Delete indexes older than seven days
+      why: The logs must stay searchable for a year.
+    - text: Export old indexes to S3 Glacier Deep Archive
+      why: Archived data can't be searched.
+  explanation: >-
+    UltraWarm and cold storage keep older indexes searchable on S3-backed storage at a fraction of
+    the cost of hot nodes.
+
+- id: quicksight-embedded
+  prompt: >-
+    A SaaS company wants to show interactive dashboards inside its web application to 5,000
+    customer users. Each customer must see only its own data, and the company does not want to
+    manage BI servers. Which solution should a solutions architect recommend?
+  choices:
+    - text: Embedded Quick Sight dashboards with row-level security
+      correct: true
+    - text: A custom charting application on Amazon EC2
+      why: Servers and code to build and maintain.
+    - text: OpenSearch Dashboards
+      why: Built for log and search analytics, not customer-facing BI.
+    - text: Athena console access for each customer
+      why: Customers would need AWS access and write SQL.
+  explanation: >-
+    Quick Sight is serverless BI; dashboards embed in applications, and row-level security
+    filters the data for each user.
+
+# --- AI services ------------------------------------------------------------------------
+
+- id: ai-textract-forms
+  prompt: >-
+    An insurance company receives thousands of scanned claim forms as PDF files. It wants to extract
+    the policy number, claim amount and the table of damaged items from each form into Amazon
+    DynamoDB with the LEAST development effort. Which service should a solutions architect use?
+  choices:
+    - text: Amazon Textract
+      correct: true
+    - text: Amazon Rekognition
+      why: Rekognition detects text in images but not the structure of forms and tables.
+    - text: Amazon Comprehend
+      why: Comprehend analyzes text that has already been extracted.
+    - text: A custom OCR model trained with Amazon SageMaker AI
+      why: Far more effort than a pre-trained service.
+  explanation: >-
+    Textract extracts text, form key-value pairs and tables from scanned documents through an API.
+
+- id: ai-personalize-recs
+  exam: false
+  prompt: >-
+    An online retailer wants to show each visitor product recommendations based on their browsing
+    and purchase history, updated in real time. The company has no machine learning expertise.
+    Which service should it use?
+  choices:
+    - text: Amazon Personalize
+      correct: true
+    - text: A custom recommendation model in Amazon SageMaker AI
+      why: Requires machine learning expertise.
+    - text: Amazon Comprehend
+      why: Comprehend analyzes text, not shopping behavior.
+    - text: Amazon Forecast
+      why: Forecast predicts time series, and it no longer accepts new customers.
+  explanation: >-
+    Personalize trains recommendation models on interaction data and serves real-time
+    recommendations through an API.
+
+- id: ai-image-moderation
+  prompt: >-
+    A social media application lets users upload photos to Amazon S3. Photos with explicit or
+    violent content must be held back before they are published. Which solution requires the LEAST
+    development effort?
+  choices:
+    - text: Invoke a Lambda function on each upload that calls Amazon Rekognition content moderation and holds back flagged photos
+      correct: true
+    - text: Scan the bucket with Amazon Macie
+      why: Macie finds sensitive data such as personal information, not unsafe images.
+    - text: Train an image classifier in Amazon SageMaker AI
+      why: Far more effort than the pre-trained moderation API.
+    - text: Analyze the photos with Amazon Textract
+      why: Textract extracts text from documents.
+  explanation: >-
+    Rekognition's moderation API returns labels such as explicit or violent content with confidence
+    scores, which the function uses to decide.
+
+- id: ai-pii-transcripts
+  domain: secure
+  prompt: >-
+    Customer support chat transcripts are stored in Amazon S3. Before analysts can read them, names,
+    addresses and credit card numbers must be removed. Which solution should a solutions architect
+    recommend?
+  choices:
+    - text: Process new transcripts with Amazon Comprehend PII redaction and store the redacted copies in the analysts' bucket
+      correct: true
+    - text: Run Amazon Macie on the transcripts bucket
+      why: Macie reports where sensitive data is; it doesn't remove it.
+    - text: Encrypt the transcripts with a customer managed KMS key
+      why: Analysts who can decrypt still see the personal data.
+    - text: Use Amazon Rekognition to detect personal data
+      why: Rekognition analyzes images and video, not text documents.
+  explanation: >-
+    Comprehend detects personal data such as names, addresses and card numbers, and its redaction
+    jobs replace them with placeholders.
+
+- id: ai-bedrock-rag
+  exam: false
+  prompt: >-
+    A company wants a generative AI assistant that answers employees' questions from its internal
+    policy documents in Amazon S3, with citations. The documents change every week, and the company
+    does not want to train or fine-tune models. Which solution should a solutions architect
+    recommend?
+  choices:
+    - text: Amazon Bedrock with a knowledge base over the documents (retrieval-augmented generation)
+      correct: true
+    - text: Fine-tune a foundation model on the documents every week
+      why: Costly, slow, and answers go stale between runs; the company doesn't want training.
+    - text: Train a language model from scratch in Amazon SageMaker AI
+      why: Enormous cost and effort.
+    - text: An Amazon Lex bot with an intent for every question
+      why: Employees' questions can't all be anticipated, and every policy change needs new intents.
+  explanation: >-
+    A knowledge base retrieves the relevant passages for each question and the model answers from
+    them, with citations; a re-sync picks up changed documents.
+
+- id: ai-forecast-successor
+  exam: false
+  prompt: >-
+    In 2026, a retailer starts a project to forecast weekly demand for each product. It has
+    historical sales data but no machine learning engineers. Which AWS service should a solutions
+    architect recommend?
+  choices:
+    - text: Amazon SageMaker Canvas
+      correct: true
+    - text: Amazon Forecast
+      why: Forecast has not accepted new customers since July 2024.
+    - text: Amazon Personalize
+      why: Personalize makes recommendations, not time-series forecasts.
+    - text: Amazon Comprehend
+      why: Comprehend analyzes text.
+  explanation: >-
+    SageMaker Canvas builds forecasting models from historical data without code, and is the
+    recommended path for Forecast's workloads.
+
+- id: ai-rekognition-forms
+  type: truefalse
+  exam: false
+  prompt: Amazon Rekognition is the best service to extract key-value pairs and tables from scanned forms.
+  answer: false
+  explanation: That's Amazon Textract. Rekognition finds text in photos but not the structure of documents.

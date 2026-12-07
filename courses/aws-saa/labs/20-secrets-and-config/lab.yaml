@@ -1,0 +1,36 @@
+title: Move secrets out of plain text
+summary: Give a service its own multi-Region KMS key, move its database password to a generated, replicated Secrets Manager secret, keep secrets out of the Terraform state, and limit its role to reading only its own configuration.
+difficulty: intermediate
+mode: guided
+minutes: 35
+domain: secure
+modules: [data-protection]
+tags: [terraform, kms, secrets-manager, parameter-store, iam]
+objectives:
+  - Create a customer managed, multi-Region KMS key with automatic rotation and a replica in a recovery Region
+  - Store a generated database password in Secrets Manager, encrypted with your key and replicated to another Region
+  - Choose between Secrets Manager, SecureString and String parameters
+  - Keep secret values out of the Terraform state with ephemeral resources and write-only arguments
+  - Limit a role to its own secrets, and to decrypting them only through the services that store them
+open: [secrets.tf, app.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The service has its own KMS key with automatic rotation
+    run: python "$LAB_DIR/checks/check.py" key
+  - name: The database password is a generated secret, encrypted with that key
+    run: python "$LAB_DIR/checks/check.py" secret
+  - name: The secret and its key are replicated to the recovery Region
+    run: python "$LAB_DIR/checks/check.py" replica
+    hint: A replica key needs `provider = aws.dr` and `primary_key_arn`; the secret's `replica` block names the Region and the replica key's ARN.
+  - name: Secret values stay out of the Terraform state
+    run: python "$LAB_DIR/checks/check.py" state
+    hint: Values from an `ephemeral` resource can only go into write-only arguments such as `secret_string_wo` and `value_wo`, which Terraform never saves.
+  - name: Parameter Store holds no plain-text secrets
+    run: python "$LAB_DIR/checks/check.py" parameters
+  - name: The app role reads only its own configuration
+    run: python "$LAB_DIR/checks/check.py" app-role
+hints:
+  - Changing `multi_region` replaces the key — and everything encrypted with it in the lab. That's fine here, but plan multi-Region keys from the start in real systems.
+  - To write a new password later, increase `secret_string_wo_version`; Terraform only sends write-only values when that number changes.

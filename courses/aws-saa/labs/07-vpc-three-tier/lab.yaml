@@ -1,0 +1,33 @@
+title: Build a three-tier network across two AZs
+summary: Lay out public, application and data subnets in two Availability Zones, with a NAT gateway per AZ and an isolated data tier.
+difficulty: beginner
+mode: guided
+minutes: 35
+domain: resilient
+modules: [vpc]
+tags: [terraform, vpc, nat-gateway, subnets]
+objectives:
+  - Create one subnet per tier per Availability Zone from an address plan
+  - Give private application subnets outbound internet access through a NAT gateway in their own AZ
+  - Keep the data tier without any route to the internet
+open: [main.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The VPC exists with DNS support and hostnames
+    run: python "$LAB_DIR/checks/check.py" vpc
+  - name: Every tier has a subnet in each of two AZs
+    run: python "$LAB_DIR/checks/check.py" tiers
+    hint: 'Copy the pattern of `aws_subnet.public`: `for_each = local.azs`, `availability_zone = each.value`, and the CIDR from the tier''s map with `each.key`.'
+  - name: Public subnets route to the internet gateway
+    run: python "$LAB_DIR/checks/check.py" public
+  - name: App subnets use the NAT gateway in their own AZ
+    run: python "$LAB_DIR/checks/check.py" app
+    hint: 'Key the NAT gateways and app route tables by AZ letter too, so that `aws_nat_gateway.main[each.key]` is the one in the same AZ.'
+  - name: The data tier has no route to the internet
+    run: python "$LAB_DIR/checks/check.py" data
+hints:
+  - Every resource keyed by `local.azs` gets `each.key` (`"a"`, `"b"`) and `each.value` (the AZ name). Use the key to pick the matching resource in another map, such as `aws_subnet.public[each.key].id`.
+  - A NAT gateway needs `allocation_id` (from `aws_eip` with `domain = "vpc"`) and a `subnet_id` in a public subnet.
+  - A route to a NAT gateway uses `nat_gateway_id`, not `gateway_id`.

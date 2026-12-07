@@ -1,0 +1,505 @@
+# Question bank for the cost optimization module.
+
+# --- Seeing and controlling costs ---------------------------------------------------------
+
+- id: budget-forecast-alert
+  prompt: >-
+    A startup wants an email as soon as AWS predicts that this month's bill will exceed $5,000, so
+    it can react before the month ends. What should a solutions architect set up?
+  choices:
+    - text: An AWS Budgets cost budget of $5,000 with an alert on forecasted spend above 100%
+      correct: true
+    - text: A CloudWatch alarm on the EstimatedCharges metric above $5,000
+      why: Fires only once actual charges pass $5,000, not on the forecast.
+    - text: A Cost Explorer report reviewed at the end of the month
+      why: Too late to react.
+    - text: Cost Anomaly Detection with a $5,000 threshold
+      why: Flags unusual spending patterns, not a total budget.
+  explanation: >-
+    Budgets compare actual and forecasted cost with the budget and alert when a threshold is
+    crossed, so the forecast alert arrives early in the month.
+
+- id: cost-allocation-tags
+  prompt: >-
+    Every team tags its resources with a Project tag, but the Project tag doesn't appear in Cost
+    Explorer, so finance can't see costs per project. What must be done?
+  choices:
+    - text: Activate Project as a user-defined cost allocation tag in the Billing console of the management account
+      correct: true
+    - text: Add the tag again to every resource
+      why: The tags are there; they just aren't activated for billing.
+    - text: Create a separate AWS account per project
+      why: A large change for something a setting solves.
+    - text: Turn on AWS Config
+      why: Config records configuration, not costs.
+  explanation: >-
+    User-defined tags appear in billing tools only after activation; data is tagged from then on
+    (with an option to backfill history).
+
+- id: anomaly-detection-ml
+  prompt: >-
+    A company's monthly spend varies a lot between services and months, so fixed budget thresholds
+    either fire too often or miss problems. It wants to be alerted when a service's spend is unusual
+    for that service, with the likely root cause. What should it use?
+  choices:
+    - text: AWS Cost Anomaly Detection with a monitor per service
+      correct: true
+    - text: AWS Budgets with a fixed threshold per service
+      why: The fixed thresholds are what fail here.
+    - text: Trusted Advisor cost optimization checks
+      why: Recommend savings; they don't detect unusual spend.
+    - text: CloudTrail Insights
+      why: Detects unusual API activity, not cost.
+  explanation: >-
+    Anomaly Detection learns each service's normal spending pattern with machine learning and
+    reports deviations with their root cause.
+
+- id: compute-optimizer-rightsize
+  prompt: >-
+    A company runs 400 EC2 instances that were sized generously years ago. It wants data-driven
+    recommendations for smaller or different instance types, including Graviton options, with the
+    LEAST effort. Which service should it use?
+  choices:
+    - text: AWS Compute Optimizer
+      correct: true
+    - text: AWS Pricing Calculator
+      why: Estimates prices for a design you enter; it doesn't analyze running instances.
+    - text: Cost Explorer's Savings Plans recommendations
+      why: Recommend commitments, not instance sizes.
+    - text: Amazon Inspector
+      why: Finds vulnerabilities, not oversized instances.
+  explanation: >-
+    Compute Optimizer analyzes utilization metrics and recommends instance types and sizes for EC2,
+    Auto Scaling groups, EBS, Lambda, ECS on Fargate and RDS.
+
+- id: cost-categories-shared
+  prompt: >-
+    Five product teams use their own accounts, and a shared networking account serves all of them.
+    Finance wants a monthly cost per team that includes a fair share of the networking account,
+    without building custom reports. What should a solutions architect use?
+  choices:
+    - text: Cost categories with rules per team and split charge rules for the networking account
+      correct: true
+    - text: Separate invoices for each account
+      why: Shows the networking account as its own cost, not shared out.
+    - text: Resource tags on the networking account's resources only
+      why: Shared resources can't carry five teams' tags.
+    - text: AWS Budgets per team
+      why: Budgets track spend against targets; they don't allocate shared costs.
+  explanation: >-
+    Cost categories group costs into business units with rules, and split charges allocate shared
+    costs between them; Cost Explorer and budgets can use the categories.
+
+- id: consolidated-billing-sharing
+  prompt: >-
+    A company bought a Compute Savings Plan in its production account, but production now uses less
+    compute while the development accounts in the same organization use more. What happens to the
+    unused part of the commitment?
+  choices:
+    - text: With consolidated billing and discount sharing on, it applies to matching usage in the other accounts
+      correct: true
+    - text: It is wasted, because Savings Plans apply only to the account that bought them
+      why: Sharing across the organization is on by default.
+    - text: AWS refunds the unused part at the end of the month
+      why: Commitments aren't refunded.
+    - text: It converts automatically to On-Demand credits
+      why: No such conversion exists.
+  explanation: >-
+    Consolidated billing shares Savings Plans and Reserved Instance discounts across accounts and
+    pools usage for volume pricing, unless sharing is turned off.
+
+- id: pricing-calculator-estimate
+  prompt: >-
+    Before a migration, a solutions architect must give management a monthly cost estimate for the
+    proposed AWS architecture, including EC2, RDS, S3 and data transfer. Nothing is deployed yet.
+    What should the architect use?
+  choices:
+    - text: AWS Pricing Calculator
+      correct: true
+    - text: Cost Explorer
+      why: Shows costs of resources that already run.
+    - text: AWS Budgets
+      why: Tracks spending against targets once resources run.
+    - text: Compute Optimizer
+      why: Needs running resources to analyze.
+  explanation: >-
+    Pricing Calculator estimates the cost of services and configurations you describe, and the
+    estimate can be shared.
+
+# --- Compute and databases ----------------------------------------------------------------
+
+- id: commitment-baseline-peaks
+  prompt: >-
+    An application needs 10 instances around the clock, rises to 30 instances on weekdays from 9
+    a.m. to 6 p.m., and runs a nightly batch job that can be interrupted and retried. Which purchase
+    combination is MOST cost-effective?
+  choices:
+    - text: A Savings Plan for the 10-instance baseline, On-Demand for the daytime peak, and Spot for the batch job
+      correct: true
+    - text: A Savings Plan for 30 instances
+      why: Pays for 20 instances that sit idle most of the week.
+    - text: On-Demand for everything
+      why: Misses the discount on the steady baseline.
+    - text: Spot for everything
+      why: The baseline and peak serve users and shouldn't depend on interruptible capacity.
+  explanation: >-
+    Commit to what always runs, pay On-Demand for peaks that Auto Scaling adds and removes, and run
+    interruptible work on Spot.
+
+- id: dynamodb-capacity-mode-cost
+  prompt: >-
+    A DynamoDB table serves a steady 2,000 writes and 8,000 reads a second, 24 hours a day, with
+    little variation. It uses on-demand capacity mode. How can the company lower its cost?
+  choices:
+    - text: Switch to provisioned capacity with auto scaling, and buy reserved capacity for the steady base
+      correct: true
+    - text: Keep on-demand mode, which is always cheapest
+      why: On-demand costs more per request than well-used provisioned capacity.
+    - text: Add a global secondary index
+      why: Indexes add write and storage cost.
+    - text: Move the table to the Standard-IA table class
+      why: Lowers storage cost but raises request cost, the bigger part here.
+  explanation: >-
+    For steady, predictable traffic, provisioned capacity is cheaper per request, and reserved
+    capacity (or a Database Savings Plan) lowers it further.
+
+- id: aurora-serverless-dev
+  prompt: >-
+    Twenty development teams each have an Aurora MySQL database that is busy for a few hours on
+    weekdays and idle at night and on weekends. The company wants to cut costs without changing the
+    applications. What should a solutions architect recommend?
+  choices:
+    - text: Aurora Serverless v2 with a low minimum capacity and automatic pause when idle
+      correct: true
+    - text: Reserved Instances for every development cluster
+      why: Commits to paying for capacity that sits idle most of the week.
+    - text: Larger instances so the work finishes faster
+      why: Costs more per hour and doesn't address idle time.
+    - text: Migrate the databases to DynamoDB
+      why: Requires application changes.
+  explanation: >-
+    Aurora Serverless v2 scales capacity with demand, and with a minimum of 0 ACUs it can pause
+    when idle, so idle hours cost little.
+
+- id: spot-web-tier-mixed
+  prompt: >-
+    A stateless web tier behind an ALB runs 12 instances at all times and up to 60 at peak. The
+    company wants to cut costs without risking the minimum capacity. What should a solutions
+    architect configure?
+  choices:
+    - text: An Auto Scaling group with a mixed instances policy, an On-Demand base of 12 covered by a Savings Plan, Spot above the base across many instance types, and the price-capacity-optimized strategy
+      correct: true
+    - text: Spot Instances of a single instance type for the whole group
+      why: One type in one pool risks losing many instances at once, including the minimum.
+    - text: Dedicated Instances for all capacity
+      why: Costs more, for isolation nobody asked for.
+    - text: On-Demand for all capacity
+      why: Misses the Spot discount for the elastic part.
+  explanation: >-
+    The base stays on committed On-Demand capacity; diversified Spot handles peaks cheaply, and the
+    load balancer absorbs interruptions.
+
+- id: graviton-migration
+  prompt: >-
+    A company runs Java microservices on x86 EC2 instances and ElastiCache for Redis. It wants better
+    price-performance with minimal code changes. What should a solutions architect recommend
+    evaluating first?
+  choices:
+    - text: Graviton-based instance types for the EC2 instances and ElastiCache nodes
+      correct: true
+    - text: Dedicated Hosts
+      why: Cost more and don't improve price-performance.
+    - text: Moving to larger x86 instances
+      why: Adds cost.
+    - text: Rewriting the services in a compiled language
+      why: Far from minimal changes.
+  explanation: >-
+    Java runs on Arm without code changes, and Graviton instances usually give better
+    price-performance; ElastiCache, RDS, Lambda and Fargate offer Graviton too.
+
+- id: lambda-steady-load
+  prompt: >-
+    A Lambda function handles a constant 2,000 requests a second, all day, each taking 400 ms with
+    2 GB of memory. Its bill is much higher than expected. What is the MOST likely cost-effective
+    change?
+  choices:
+    - text: Run the code as a container on ECS with Fargate or EC2, sized for the steady load, and cover it with a Compute Savings Plan
+      correct: true
+    - text: Increase the function's memory to 10 GB
+      why: Raises the cost per GB-second unless it makes the code much faster.
+    - text: Add provisioned concurrency
+      why: Removes cold starts but doesn't make constant load cheaper on its own.
+    - text: Put API Gateway in front of the function
+      why: Adds a per-request cost.
+  explanation: >-
+    Lambda's per-request pricing shines for spiky or idle workloads; constant high load is usually
+    cheaper on always-on containers or instances.
+
+- id: schedule-dev-instances
+  prompt: >-
+    A company's development and test EC2 instances and RDS databases run 24/7, but developers use
+    them only from 8 a.m. to 6 p.m. on weekdays. What should a solutions architect do to cut their
+    cost the MOST?
+  choices:
+    - text: Stop them outside working hours with a schedule, for example the Instance Scheduler on AWS or EventBridge Scheduler
+      correct: true
+    - text: Buy 3-year Reserved Instances for them
+      why: About 30% of the week's hours are used; scheduling saves more than any commitment.
+    - text: Move them to larger instances
+      why: Increases cost.
+    - text: Move them to Dedicated Hosts
+      why: Increases cost.
+  explanation: >-
+    Running 50 of 168 hours a week cuts their compute cost by about 70%; stopped RDS instances
+    restart automatically after 7 days, which the schedule handles.
+
+- id: rds-steady-commitment
+  prompt: >-
+    A company's production RDS for MySQL database runs on the same db.r6g.2xlarge Multi-AZ instance
+    24/7 and will keep doing so for at least three years. What should it buy to minimize cost?
+  choices:
+    - text: A 3-year RDS Reserved Instance for the instance, paid all upfront
+      correct: true
+    - text: A Compute Savings Plan
+      why: Compute Savings Plans don't cover RDS.
+    - text: Spot Instances
+      why: RDS doesn't run on Spot.
+    - text: Nothing; On-Demand is cheapest for databases
+      why: Steady databases are the best case for a commitment.
+  explanation: >-
+    For a stable instance over three years, an RDS Reserved Instance with a full upfront payment
+    gives the largest discount; Database Savings Plans trade some discount for flexibility over one
+    year.
+
+- id: cache-instead-of-bigger-db
+  prompt: >-
+    An RDS database is scaled up every few months because of read load from product pages, which
+    show the same data to many users. Writes are light. What is the MOST cost-effective way to stop
+    the growth?
+  choices:
+    - text: Cache product data in ElastiCache and read from the cache first
+      correct: true
+    - text: Move to the next larger instance class again
+      why: Keeps the cost growing.
+    - text: Switch to Provisioned IOPS storage
+      why: Faster storage costs more and doesn't reduce repeated reads.
+    - text: Turn on Multi-AZ
+      why: Adds a standby that serves no reads.
+  explanation: >-
+    A cache serves repeated reads in memory, so a smaller database handles the writes and cache
+    misses.
+
+# --- Storage and networking ---------------------------------------------------------------
+
+- id: s3-class-selection
+  prompt: >-
+    A company keeps monthly financial reports that are read often in the first month, about once
+    a quarter for a year, and then rarely, but must be available within milliseconds whenever
+    needed. Which lifecycle plan is MOST cost-effective?
+  choices:
+    - text: Standard for 30 days, then Standard-IA, then Glacier Instant Retrieval after a year
+      correct: true
+    - text: Standard for 30 days, then Glacier Deep Archive
+      why: Deep Archive restores take hours, not milliseconds.
+    - text: Glacier Flexible Retrieval from day 1
+      why: Needs a restore before every read.
+    - text: Standard forever
+      why: Pays the highest storage price for data that is rarely read.
+  explanation: >-
+    Standard-IA and Glacier Instant Retrieval both serve reads in milliseconds at lower storage
+    prices, with retrieval fees that suit infrequent access.
+
+- id: nat-gateway-endpoint-cost
+  prompt: >-
+    EC2 instances in private subnets download about 50 TB a month from S3 in the same Region through
+    a NAT gateway, which is now a large part of the bill. How can a solutions architect reduce this
+    cost with the LEAST effort?
+  choices:
+    - text: Add an S3 gateway endpoint and route the private subnets' S3 traffic through it
+      correct: true
+    - text: Move the instances to public subnets
+      why: Exposes them and still pays for data transfer through public IPs.
+    - text: Replace the NAT gateway with a larger one
+      why: NAT gateways scale automatically; processing charges stay.
+    - text: Use S3 Transfer Acceleration
+      why: Adds a fee for long-distance uploads.
+  explanation: >-
+    Gateway endpoints for S3 and DynamoDB are free and keep traffic off the NAT gateway and its
+    per-GB processing charge.
+
+- id: s3-noncurrent-versions
+  prompt: >-
+    A versioned S3 bucket holds 5 TB of current data, but the bill shows 60 TB, because an
+    application overwrites the same objects every day. Old versions are needed only for 7 days of
+    recovery. What should a solutions architect do?
+  choices:
+    - text: Add a lifecycle rule that permanently deletes noncurrent versions 7 days after they become noncurrent
+      correct: true
+    - text: Suspend versioning on the bucket
+      why: Existing versions stay billed, and recovery from overwrites is lost.
+    - text: Move the bucket to Standard-IA
+      why: Daily overwrites would pay minimum durations and still keep every version.
+    - text: Delete the bucket and create a new one each week
+      why: Disruptive and risky.
+  explanation: >-
+    Noncurrent version expiration keeps the recovery window and removes the rest automatically.
+
+- id: ebs-gp3-migration
+  prompt: >-
+    A company has 300 TB of gp2 EBS volumes. Most volumes are 1 TB, with 3,000 baseline IOPS, which
+    is enough for their workloads. How can it reduce EBS costs without downtime or performance
+    loss?
+  choices:
+    - text: Modify the volumes to gp3 in place, keeping 3,000 IOPS and 125 MB/s
+      correct: true
+    - text: Change the volumes to sc1
+      why: Cold HDD can't deliver 3,000 random IOPS.
+    - text: Snapshot the volumes and recreate them as io2
+      why: io2 costs more and recreating needs downtime.
+    - text: Shrink the volumes to 500 GB
+      why: EBS volumes can't be shrunk in place, and gp2 IOPS would drop.
+  explanation: >-
+    gp3 costs about 20% less per GB than gp2 with 3,000 IOPS included; Elastic Volumes changes the
+    type while the volume is in use.
+
+- id: efs-lifecycle-ia
+  prompt: >-
+    An EFS file system holds 40 TB of project files. Files are worked on for a few weeks and then
+    rarely opened, but they must stay in the same file system and path. How can the company reduce
+    storage costs?
+  choices:
+    - text: Turn on EFS lifecycle management to move files to Infrequent Access and Archive after periods without access
+      correct: true
+    - text: Copy old files to S3 Glacier and delete them from EFS
+      why: Changes the path users and applications rely on.
+    - text: Switch to Provisioned Throughput
+      why: Changes throughput billing, not storage price.
+    - text: Move the file system to EBS volumes
+      why: EBS can't be shared by many instances in several AZs like EFS.
+  explanation: >-
+    Lifecycle management tiers files automatically while they remain visible at the same path,
+    and can move them back on access.
+
+- id: cross-az-transfer
+  prompt: >-
+    A nightly Spark job on EMR shuffles about 100 TB between its nodes, which are spread across three
+    AZs. Cross-AZ data transfer has become a large cost. The job can be rerun if it fails. What
+    should a solutions architect recommend?
+  choices:
+    - text: Launch each job's cluster in a single AZ
+      correct: true
+    - text: Add more nodes in each AZ
+      why: More nodes keep shuffling across AZs.
+    - text: Use a Transit Gateway between the subnets
+      why: Adds processing charges, and subnets in one VPC already route directly.
+    - text: Use public IP addresses between the nodes
+      why: Costs at least as much and exposes the nodes.
+  explanation: >-
+    Data transfer within one AZ over private IPs is free; a rerunnable batch job can give up AZ
+    redundancy for the savings.
+
+- id: deep-archive-compliance
+  prompt: >-
+    A bank must keep scanned contracts for 10 years after an account closes. Regulators may request a
+    document with five business days' notice; otherwise nobody reads them. What is the MOST
+    cost-effective storage?
+  choices:
+    - text: S3 Glacier Deep Archive, through a lifecycle rule or by uploading directly to it
+      correct: true
+    - text: S3 Standard-IA
+      why: Costs many times more per GB for data that's almost never read.
+    - text: S3 Glacier Instant Retrieval
+      why: Pays for millisecond access that isn't needed.
+    - text: EBS sc1 volumes
+      why: Costs more and isn't designed for archives.
+  explanation: >-
+    Deep Archive is the cheapest class; restores within 12 hours (48 for bulk) fit a notice period
+    of days.
+
+- id: snapshot-archive
+  prompt: >-
+    A company keeps monthly EBS snapshots of database volumes for seven years for compliance. They
+    are almost never restored, and a restore may take a few days. How can it reduce snapshot
+    storage costs?
+  choices:
+    - text: Move snapshots older than three months to the EBS Snapshots Archive tier
+      correct: true
+    - text: Delete all snapshots older than a year
+      why: Breaks the seven-year requirement.
+    - text: Copy the snapshots to another Region
+      why: Doubles the storage cost.
+    - text: Convert the snapshots to AMIs
+      why: AMIs are backed by the same snapshots and cost the same.
+  explanation: >-
+    Archived snapshots cost up to 75% less to store, with a 90-day minimum and restores that take
+    24 to 72 hours.
+
+- id: public-ipv4-cost
+  prompt: >-
+    A cost review finds charges for more than 300 public IPv4 addresses: Elastic IPs nobody uses, and
+    public IPs on instances in subnets that serve traffic only through a load balancer. What should
+    a solutions architect do?
+  choices:
+    - text: Release unused Elastic IPs and stop auto-assigning public IPv4 addresses to instances behind the load balancer
+      correct: true
+    - text: Keep the addresses, because public IPv4 addresses are free while attached
+      why: Every public IPv4 address is billed per hour, attached or not.
+    - text: Move the instances to Dedicated Hosts
+      why: Unrelated to IP address charges.
+    - text: Add a NAT gateway for each instance
+      why: Adds cost; NAT gateways also have public IPs.
+  explanation: >-
+    Public IPv4 addresses cost per hour each. Instances behind a load balancer need only private
+    addresses (and a NAT gateway or endpoints for outbound access).
+
+- id: sp-utilization-budget
+  prompt: >-
+    A company bought a large Compute Savings Plan last year. After several workloads moved to
+    containers on another platform, finance suspects part of the commitment goes unused. How can the
+    company be warned whenever the plan's monthly use drops below 90%?
+  choices:
+    - text: An AWS Budgets Savings Plans utilization budget with an alert below 90%
+      correct: true
+    - text: A cost budget on the Savings Plan's monthly fee
+      why: The fee is fixed; the budget would never show unused commitment.
+    - text: Cost Anomaly Detection
+      why: Flags unusual spend, not unused commitments.
+    - text: Trusted Advisor's low utilization EC2 instances check
+      why: Looks at instances, not at the commitment's utilization.
+  explanation: >-
+    Utilization budgets track how much of a Savings Plan or Reserved Instance commitment is used, and
+    coverage budgets how much eligible usage a commitment covers.
+
+- id: storage-lens-cleanup
+  prompt: >-
+    A company with 200 accounts and thousands of buckets wants to find which buckets hold the most
+    incomplete multipart upload data and noncurrent versions, and which have no lifecycle rules, so
+    it can clean them up. What should a solutions architect use?
+  choices:
+    - text: An S3 Storage Lens dashboard for the organization
+      correct: true
+    - text: S3 Inventory reports configured in every bucket
+      why: Lists objects bucket by bucket, without organization-wide metrics or recommendations.
+    - text: AWS Config managed rules
+      why: Check configurations, not storage metrics such as incomplete upload bytes.
+    - text: CloudTrail data events
+      why: Record requests, not how storage is used.
+  explanation: >-
+    Storage Lens aggregates storage and activity metrics across accounts, Regions and buckets, with
+    recommendations for cost and data protection.
+
+- id: tf-inbound-free
+  type: truefalse
+  exam: false
+  prompt: Data transferred from the internet into AWS is free.
+  answer: true
+  explanation: Inbound data transfer is free; data out to the internet, between AZs and between Regions is charged.
+
+- id: tf-ia-always-cheaper
+  type: truefalse
+  exam: false
+  prompt: S3 Standard-IA is always cheaper than S3 Standard.
+  answer: false
+  explanation: >-
+    Standard-IA's storage is cheaper, but retrieval fees, the 30-day minimum and the 128 KB minimum
+    size can make it more expensive for small, short-lived or frequently read objects.

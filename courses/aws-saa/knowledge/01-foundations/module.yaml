@@ -1,0 +1,8 @@
+title: Foundations
+description: Where AWS runs your workloads, who secures what, the Well-Architected Framework, and how SAA-C03 questions are built.
+domain: resilient
+objectives:
+  - Choose Regions, Availability Zones and edge locations for availability, latency, compliance and cost
+  - Split security duties between AWS and the customer for IaaS, managed and serverless services
+  - Map the Well-Architected pillars to the four exam domains
+  - Read a scenario question for its requirements and its qualifier before looking at the answers

@@ -1,0 +1,37 @@
+title: Orchestrate order fulfilment with EventBridge and Step Functions
+summary: Route OrderPlaced events from a custom EventBridge bus to a Step Functions workflow that records the order and notifies the warehouse through service integrations, with retries, a failure path, least-privilege roles and a dead-letter queue.
+difficulty: advanced
+mode: challenge
+minutes: 50
+domain: resilient
+modules: [integration]
+tags: [terraform, eventbridge, step-functions, sqs, dynamodb, iam]
+objectives:
+  - Route events from a custom event bus to a target with an event pattern
+  - Orchestrate a workflow with Step Functions service integrations instead of Lambda code
+  - Handle failures with retries, exponential backoff, a Catch path and a dead-letter queue
+  - Scope the workflow's and EventBridge's IAM roles to exactly the resources they use
+open: [workflow.tf, existing.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: Order events have their own event bus
+    run: python "$LAB_DIR/checks/check.py" bus
+  - name: The rule matches only OrderPlaced events from saa.orders
+    run: python "$LAB_DIR/checks/check.py" rule
+    hint: '`detail-type` contains a hyphen, so quote it as a key in `jsonencode`: `"detail-type" = ["OrderPlaced"]`.'
+  - name: The workflow records the order, notifies the warehouse and handles failures
+    run: python "$LAB_DIR/checks/check.py" workflow
+    hint: 'Optimized integrations have resources such as `arn:aws:states:::dynamodb:putItem`. Inside `Parameters`, a key ending in `.$` takes its value from the input, for example `"S.$" = "$.detail.order_id"`.'
+  - name: The workflow's role is least privilege
+    run: python "$LAB_DIR/checks/check.py" workflow-role
+  - name: EventBridge starts the workflow and keeps undeliverable events
+    run: python "$LAB_DIR/checks/check.py" trigger
+  - name: An OrderPlaced event flows through the workflow
+    run: python "$LAB_DIR/checks/check.py" end-to-end
+    hint: The check puts a test event on the bus, waits for the order in the table and the message in the queue, then cleans up.
+hints:
+  - The state machine's `definition` is JSON. Writing it with `jsonencode()` lets you reference `aws_dynamodb_table.fulfilment.name` and `aws_sqs_queue.warehouse.url` directly.
+  - '`States.JsonToString($.detail)` turns the event detail into a string for the SQS message body.'
+  - Set `ResultPath = null` on tasks whose output you don't need, so the original event stays the state's input for the next step.

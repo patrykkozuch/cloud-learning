@@ -1,0 +1,35 @@
+title: Cut the storage bill
+summary: Move logs through cheaper S3 storage classes with lifecycle rules, expire old versions and failed uploads, put unpredictable documents in Intelligent-Tiering without making them slow to download, and switch an EBS volume and a DynamoDB table to cheaper options.
+difficulty: intermediate
+mode: faded
+minutes: 35
+domain: cost
+modules: [cost]
+tags: [terraform, s3, s3-lifecycle, intelligent-tiering, ebs, dynamodb]
+objectives:
+  - Choose S3 storage classes from access patterns, retrieval times and minimum storage durations
+  - Write lifecycle rules that transition and expire objects, old versions and failed multipart uploads
+  - Use S3 Intelligent-Tiering for unpredictable access, and know when its archive tiers don't fit
+  - Lower EBS and DynamoDB storage costs with gp3 volumes and the Standard-IA table class
+open: [storage.tf, data.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: Logs move to cheaper classes and expire after 2 years
+    run: python "$LAB_DIR/checks/check.py" tiers
+    hint: One rule can hold several `transition` blocks, an `expiration` block and more. `filter {}` applies it to the whole bucket.
+  - name: Replaced log versions are deleted after 30 days
+    run: python "$LAB_DIR/checks/check.py" versions
+  - name: Failed multipart uploads are cleaned up in both buckets
+    run: python "$LAB_DIR/checks/check.py" uploads
+  - name: Documents use Intelligent-Tiering and stay instantly downloadable
+    run: python "$LAB_DIR/checks/check.py" documents
+    hint: A lifecycle transition with `days = 0` moves new objects to a storage class as soon as possible.
+  - name: The reports volume is gp3
+    run: python "$LAB_DIR/checks/check.py" volume
+  - name: The audit table uses the Standard-IA table class
+    run: python "$LAB_DIR/checks/check.py" table
+hints:
+  - Lifecycle configurations replace each other. Put all of a bucket's rules in one `aws_s3_bucket_lifecycle_configuration`.
+  - Applying a lifecycle configuration takes about a minute in this lab, because the provider waits for S3 to confirm it.

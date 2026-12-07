@@ -1,0 +1,41 @@
+title: Monitor and audit the order service
+summary: Turn the order API's JSON logs into error and latency metrics, alarm on them, page on-call only when customers are affected with a composite alarm, build a dashboard, and record every API call in a multi-Region CloudTrail trail with log file validation.
+difficulty: intermediate
+mode: guided
+minutes: 40
+domain: resilient
+modules: [operations]
+tags: [terraform, cloudwatch, cloudwatch-logs, sns, cloudtrail]
+objectives:
+  - Control log storage costs with a retention period
+  - Create metrics from structured logs with metric filters
+  - Alarm on M out of N data points and choose how missing data is treated
+  - Reduce alarm noise with a composite alarm that pages through SNS
+  - Record API activity in every Region with a CloudTrail trail and verify log integrity
+open: [monitoring.tf, audit.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: Logs are kept for 30 days
+    run: python "$LAB_DIR/checks/check.py" retention
+  - name: Error and latency metrics come from the logs
+    run: python "$LAB_DIR/checks/check.py" metrics
+    hint: In a JSON filter pattern, `$.field` selects a field, `=` compares it and `*` matches any value that exists.
+  - name: Alerts reach the on-call queue
+    run: python "$LAB_DIR/checks/check.py" alerts
+  - name: Two alarms watch errors and latency without paging
+    run: python "$LAB_DIR/checks/check.py" alarms
+    hint: '`evaluation_periods` is N and `datapoints_to_alarm` is M: the alarm fires when M of the last N periods breach.'
+  - name: A composite alarm pages only when customers are affected
+    run: python "$LAB_DIR/checks/check.py" composite
+  - name: A dashboard shows the service at a glance
+    run: python "$LAB_DIR/checks/check.py" dashboard
+  - name: Every API call in every Region is recorded, with log file validation
+    run: python "$LAB_DIR/checks/check.py" trail
+  - name: "End to end: an outage pages on-call"
+    run: python "$LAB_DIR/checks/check.py" end-to-end
+    hint: The check writes slow error lines to the log group and waits up to 90 seconds for the alarms. Run the earlier checks first.
+hints:
+  - Alarms evaluate on their own schedule. If you change one, it can take a minute to show a new state.
+  - To watch the alarms in the terminal, run `aws cloudwatch describe-alarms --alarm-name-prefix saa-orders --alarm-types MetricAlarm CompositeAlarm --query '[MetricAlarms, CompositeAlarms][].[AlarmName, StateValue]' --output table`.

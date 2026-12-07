@@ -1,0 +1,367 @@
+# Question bank for the resilience and disaster recovery module.
+
+# --- Designing for failure ----------------------------------------------------------------
+
+- id: static-stability-azs
+  prompt: >-
+    A web application needs six EC2 instances to handle its peak load. It runs in an Auto Scaling
+    group across three Availability Zones. The application must keep handling peak load if an AZ
+    fails, without waiting for new instances to launch. What is the MOST cost-effective
+    configuration?
+  choices:
+    - text: Three instances in each of the three AZs
+      correct: true
+    - text: Two instances in each of the three AZs
+      why: Losing an AZ leaves four instances until Auto Scaling launches more.
+    - text: Six instances in each of the three AZs
+      why: Survives an AZ failure with far more capacity than needed.
+    - text: Six instances in one AZ, with the other AZs empty
+      why: Losing that AZ takes the whole application down.
+  explanation: >-
+    With three per AZ, any two AZs still hold six instances: the design is statically stable, at
+    the cost of 50% extra capacity.
+
+- id: retry-backoff-jitter
+  prompt: >-
+    During a short outage of a downstream service, thousands of clients retry their failed calls
+    immediately and in sync. When the service recovers, the wave of retries overloads it again.
+    What should the clients do?
+  choices:
+    - text: Retry with exponential backoff and random jitter, up to a maximum number of attempts
+      correct: true
+    - text: Retry every 100 milliseconds until the call succeeds
+      why: Fixed, fast retries keep the clients synchronized and the service overloaded.
+    - text: Stop retrying and report every failure to the user
+      why: Many failures are transient; a few spaced-out retries would succeed.
+    - text: Open a new connection for each retry
+      why: Adds connection overhead without spreading the load.
+  explanation: >-
+    Backoff spaces retries out more and more; jitter randomizes them so clients don't retry
+    together. AWS SDKs implement this by default.
+
+- id: availability-series
+  prompt: >-
+    Every request to an application passes through three components in series: a load balancer, an
+    application tier and a database, each with 99.9% availability. What is the application's
+    approximate availability?
+  choices:
+    - text: 99.7%
+      correct: true
+    - text: 99.9%
+      why: The weakest component sets an upper bound; the combination is lower.
+    - text: 99.97%
+      why: That would be higher than any single component, which components in series can't be.
+    - text: 97%
+      why: Off by a factor of ten.
+  explanation: 0.999 × 0.999 × 0.999 ≈ 0.997. Components in series multiply their availabilities.
+
+- id: health-check-shallow
+  prompt: >-
+    An ALB's health check calls /health on each instance, and the endpoint also checks the shared
+    database. During a brief database failover, every instance was marked unhealthy at once and the
+    Auto Scaling group replaced all of them, which made the outage much longer. What should a
+    solutions architect change?
+  choices:
+    - text: Make the health check test only the instance and its local dependencies, and monitor the database separately with CloudWatch alarms
+      correct: true
+    - text: Lower the health check interval to 5 seconds
+      why: Instances would be marked unhealthy even faster.
+    - text: Add the cache and the payment API to the health check as well
+      why: More shared dependencies in the check make failures of every target more likely.
+    - text: Remove health checks from the target group
+      why: Broken instances would keep receiving traffic.
+  explanation: >-
+    A health check that includes a shared dependency turns one dependency failure into a failure of
+    every target. Check what replacing the instance can fix.
+
+- id: idempotent-payments
+  prompt: >-
+    An order service sends payment requests to a payment API. When a response times out, the
+    service retries, and some customers have been charged twice. How should a solutions architect
+    prevent duplicate charges while keeping the retries?
+  choices:
+    - text: Send a unique idempotency key with each payment, and have the payment API return the original result for repeated keys
+      correct: true
+    - text: Stop retrying payment requests
+      why: Transient failures would lose orders instead.
+    - text: Increase the timeout to five minutes
+      why: Reduces the chance of a retry but doesn't prevent duplicates.
+    - text: Send payments through an SQS standard queue
+      why: Standard queues deliver at least once, so duplicates can still happen.
+  explanation: >-
+    Idempotency makes retries safe: the API records each key (for example with a conditional write)
+    and processes a payment only once.
+
+- id: fis-az-experiment
+  prompt: >-
+    Before a peak season, a company wants to verify that its application keeps working when an
+    Availability Zone loses power, in a controlled way that stops automatically if customer impact
+    grows. Which service should it use?
+  choices:
+    - text: AWS Fault Injection Service with the AZ power interruption scenario and CloudWatch alarms as stop conditions
+      correct: true
+    - text: AWS Trusted Advisor
+      why: Trusted Advisor reviews configurations; it doesn't inject failures.
+    - text: Terminating random instances by hand in production
+      why: Uncontrolled, incomplete, and with no automatic stop.
+    - text: Amazon Inspector
+      why: Inspector finds software vulnerabilities.
+  explanation: >-
+    FIS scenarios disrupt several services in an AZ at once, and stop conditions end the
+    experiment when an alarm fires.
+
+- id: resilience-hub-targets
+  prompt: >-
+    A company wants to check its critical applications against RTO and RPO targets for AZ and
+    Regional failures, get recommendations when a target can't be met, and reassess after each
+    deployment. Which service should it use?
+  choices:
+    - text: AWS Resilience Hub
+      correct: true
+    - text: AWS Config
+      why: Config records configuration changes; it doesn't assess RTO and RPO.
+    - text: Amazon CloudWatch
+      why: CloudWatch monitors metrics and logs, not recovery objectives.
+    - text: AWS Backup Audit Manager
+      why: It audits backup compliance, not the whole application's resilience.
+  explanation: >-
+    Resilience Hub assesses an application against a resiliency policy, recommends improvements,
+    alarms and experiments, and detects drift after changes.
+
+- id: blast-radius-cells
+  prompt: >-
+    A multi-tenant SaaS service has had several incidents in which one tenant's malformed requests
+    crashed the service for every tenant. The company wants a failure like this to affect only a
+    small fraction of tenants. Which design should a solutions architect recommend?
+  choices:
+    - text: Split the service into independent cells, each a full copy of the stack serving a subset of tenants
+      correct: true
+    - text: Add more instances to the single shared fleet
+      why: The malformed requests would crash the new instances too.
+    - text: Deploy the shared fleet to a second Region
+      why: The same requests would reach and crash both Regions.
+    - text: Increase the instance size
+      why: A crash bug isn't a capacity problem.
+  explanation: >-
+    Cell-based architectures (and shuffle sharding) limit the blast radius: a problem in one cell
+    affects only the tenants routed to it.
+
+- id: zonal-autoshift
+  prompt: >-
+    An application runs behind an Application Load Balancer in three AZs with enough capacity to lose
+    one AZ. The operations team wants traffic moved away from an AZ automatically when AWS detects an
+    impairment there, without building its own detection. What should it turn on?
+  choices:
+    - text: Zonal autoshift in Amazon Application Recovery Controller for the load balancer
+      correct: true
+    - text: Cross-zone load balancing
+      why: Spreads traffic across AZs; it doesn't remove an impaired AZ.
+    - text: Route 53 latency-based routing
+      why: Chooses between Regions, not AZs.
+    - text: Auto Scaling scheduled actions
+      why: Schedules don't react to impairments.
+  explanation: >-
+    With zonal autoshift, AWS shifts the resource's traffic away from an AZ while it's impaired and
+    back afterwards; practice runs verify the remaining AZs can carry the load.
+
+# --- Disaster recovery --------------------------------------------------------------------
+
+- id: dr-backup-restore
+  domain: cost
+  prompt: >-
+    An internal application can be unavailable for up to 24 hours after a Regional disaster, and
+    losing up to 24 hours of data is acceptable. Which disaster recovery strategy is the MOST
+    cost-effective?
+  choices:
+    - text: Backup and restore, with daily backups copied to another Region and the infrastructure defined as code
+      correct: true
+    - text: Pilot light, with the database replicated continuously to another Region
+      why: Pays for continuous replication the requirements don't need.
+    - text: Warm standby in another Region
+      why: Pays for running servers that a 24-hour RTO doesn't need.
+    - text: Multi-site active/active in two Regions
+      why: The most expensive strategy, for requirements that allow a day of downtime.
+  explanation: >-
+    Hours of RTO and RPO fit backup and restore, the cheapest strategy: only backup storage and
+    copies cost money until a disaster.
+
+- id: dr-warm-standby
+  prompt: >-
+    After a Regional failure, a customer-facing application must be serving users again within 10
+    minutes, with at most a few seconds of data loss. Launching and warming up the application
+    servers from scratch takes about 30 minutes. Which strategy meets these requirements at the
+    LOWEST cost?
+  choices:
+    - text: Warm standby — a scaled-down copy of the application running in another Region, scaled up during failover
+      correct: true
+    - text: Pilot light — data replicated, application servers launched during failover
+      why: Launching the servers takes 30 minutes, longer than the RTO.
+    - text: Backup and restore
+      why: Restores take hours and lose up to a backup interval of data.
+    - text: Multi-site active/active at full capacity in both Regions
+      why: Meets the requirements at a higher cost than necessary.
+  explanation: >-
+    A warm standby already runs every component, so failover only shifts traffic and adds
+    capacity.
+
+- id: dr-active-active
+  prompt: >-
+    A global payments platform must keep accepting transactions with no downtime and no data loss
+    even if an entire AWS Region fails. Users are in North America and Europe. Which design meets
+    these requirements?
+  choices:
+    - text: Run the application in two Regions at full capacity behind Route 53 latency routing with health checks, using DynamoDB global tables with multi-Region strong consistency
+      correct: true
+    - text: Run in one Region with Multi-AZ, and copy nightly backups to a second Region
+      why: A Regional failure means hours of downtime and up to a day of lost data.
+    - text: A pilot light in a second Region with an Aurora cross-Region replica
+      why: Promotion and scaling take time, and asynchronous replication can lose recent writes.
+    - text: Run in one Region with an Auto Scaling group across three AZs
+      why: Doesn't survive a Regional failure.
+  explanation: >-
+    Multi-site active/active serves users from both Regions. With multi-Region strong consistency,
+    a write is replicated to at least one other Region before it succeeds, for an RPO of zero (the
+    table spans three Regions — here two replicas and a witness).
+
+- id: drs-servers
+  prompt: >-
+    A company runs 80 on-premises servers with various operating systems and wants to recover them
+    in AWS after a site disaster with an RPO of seconds and an RTO of minutes. It wants to pay as
+    little as possible for the standby. Which solution should a solutions architect recommend?
+  choices:
+    - text: AWS Elastic Disaster Recovery, replicating the servers continuously into a low-cost staging area
+      correct: true
+    - text: Nightly backups of the servers, restored to EC2 after a disaster
+      why: Loses up to a day of data, and restoring 80 servers takes hours.
+    - text: A warm standby of 80 running EC2 instances
+      why: Meets the targets at a far higher standby cost.
+    - text: AWS DataSync tasks copying the servers' files every hour
+      why: Copies files, not bootable servers, with an RPO of an hour.
+  explanation: >-
+    Elastic Disaster Recovery keeps block-level replicas in a cheap staging area and launches
+    recovery instances in minutes, from a recent point in time.
+
+- id: dr-quotas
+  prompt: >-
+    During a disaster recovery test, a company's failover to us-west-2 stalled because the Auto
+    Scaling groups couldn't launch the required number of instances. The same capacity runs fine in
+    us-east-1. What should the company have done?
+  choices:
+    - text: Raised the service quotas in us-west-2 to match production before the test
+      correct: true
+    - text: Used larger instance types in us-west-2
+      why: Quotas count vCPUs, so larger instances hit the same limit.
+    - text: Copied the AMIs to us-west-2
+      why: Missing AMIs cause a different error; the launches failed on capacity limits.
+    - text: Turned on cross-Region load balancing
+      why: Load balancers don't balance across Regions.
+  explanation: >-
+    Quotas are per Region. A recovery Region needs the same quotas as production, requested in
+    advance, and DR tests reveal such gaps.
+
+- id: dr-infra-as-code
+  prompt: >-
+    A company's DR plan for a Regional outage depends on engineers recreating VPCs, load balancers
+    and Auto Scaling groups by hand from a runbook, which took nine hours in the last test. How can
+    the company make recovery faster and more reliable?
+  choices:
+    - text: Define the infrastructure as code (CloudFormation or Terraform) and deploy it to the recovery Region during failover — or keep it deployed
+      correct: true
+    - text: Write a more detailed runbook
+      why: Manual steps stay slow and error-prone under pressure.
+    - text: Take EBS snapshots more often
+      why: Snapshots protect data, not the network and compute configuration.
+    - text: Use larger instances in the recovery Region
+      why: The delay is in building the environment, not in instance performance.
+  explanation: >-
+    Code recreates identical environments in minutes and can be tested regularly; pilot light and
+    warm standby keep part of it deployed already.
+
+- id: backup-cross-account
+  domain: secure
+  prompt: >-
+    A security review found that an attacker with administrator credentials in the production
+    account could delete both the workloads and all of their AWS Backup recovery points. How should
+    a solutions architect protect the backups?
+  choices:
+    - text: Copy the recovery points to a vault in a separate backup account in the organization, protected by a vault lock
+      correct: true
+    - text: Encrypt the production vault with a customer managed key
+      why: An administrator of the account can still delete the recovery points or the key.
+    - text: Take backups twice as often
+      why: More recovery points in the same account can be deleted just as easily.
+    - text: Store the backup plan in a CloudFormation stack
+      why: Protects the plan's definition, not the recovery points.
+  explanation: >-
+    Copies in a different account, with a lock, are out of reach of credentials stolen in
+    production; a logically air-gapped vault is another option.
+
+- id: backup-compliance-lock
+  domain: secure
+  prompt: >-
+    Regulators require that financial backups be kept for seven years and that nobody, including
+    administrators and the root user, can delete or shorten their retention. What should a
+    solutions architect configure?
+  choices:
+    - text: AWS Backup Vault Lock in compliance mode, with a minimum retention of seven years
+      correct: true
+    - text: AWS Backup Vault Lock in governance mode
+      why: Users with sufficient permissions can remove a governance-mode lock.
+    - text: An IAM policy that denies backup:DeleteRecoveryPoint
+      why: Administrators and the root user can change or bypass IAM policies.
+    - text: S3 Versioning on the backup bucket
+      why: AWS Backup stores recovery points in vaults, and versions can be deleted.
+  explanation: >-
+    After the cooling-off period, a compliance-mode lock can't be changed or removed by anyone, and
+    recovery points can't be deleted before their retention ends (WORM).
+
+- id: backup-org-policies
+  prompt: >-
+    A company with 300 AWS accounts wants every production database and volume backed up according
+    to one standard, including in accounts created later, and wants reports showing which resources
+    comply. What should a solutions architect recommend?
+  choices:
+    - text: AWS Backup policies in AWS Organizations, with AWS Backup Audit Manager reports
+      correct: true
+    - text: A backup script run by cron on an EC2 instance in each account
+      why: Hundreds of scripts to maintain, and no compliance reporting.
+    - text: Manual snapshots taken by each team
+      why: Inconsistent, and nothing proves compliance.
+    - text: Amazon Data Lifecycle Manager in the management account
+      why: DLM manages only EBS snapshots and AMIs, and doesn't report compliance across accounts.
+  explanation: >-
+    Backup policies apply plans across the organization automatically; Audit Manager frameworks
+    report on coverage, frequency and retention.
+
+- id: backup-restore-testing
+  prompt: >-
+    Auditors want evidence that a company's backups can actually be restored, every month, without
+    engineers doing manual restores. Which feature should the company use?
+  choices:
+    - text: AWS Backup restore testing
+      correct: true
+    - text: AWS Backup Vault Lock
+      why: Vault Lock protects recovery points; it doesn't test them.
+    - text: Cross-Region copy
+      why: A copy can be just as unrestorable as the original.
+    - text: Amazon EventBridge notifications for completed backup jobs
+      why: A completed backup job doesn't prove that a restore works.
+  explanation: >-
+    Restore testing restores selected recovery points on a schedule, can run validation, and
+    records the results for audits.
+
+- id: rto-rpo-definition
+  type: truefalse
+  exam: false
+  prompt: The recovery point objective (RPO) is the maximum time a service can be unavailable after a disaster.
+  answer: false
+  explanation: That's the RTO. The RPO is how much data, measured in time, can be lost.
+
+- id: static-stability-scaling
+  type: truefalse
+  exam: false
+  prompt: A statically stable application responds to an AZ failure by launching new instances in the healthy AZs.
+  answer: false
+  explanation: >-
+    A statically stable application already runs enough capacity in the healthy AZs, so it doesn't
+    depend on launching anything during the failure.

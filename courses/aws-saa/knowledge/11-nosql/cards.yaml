@@ -1,0 +1,33 @@
+- id: c-ddb-keys
+  front: Partition key and sort key — what does each do?
+  back: The partition key decides where an item is stored (hashed to a partition) and must be named in every Query. The sort key orders items within a partition and allows range conditions such as begins_with or between.
+- id: c-ddb-capacity-units
+  front: What is one RCU and one WCU?
+  back: One RCU is one strongly consistent read per second of up to 4 KB, or two eventually consistent reads. One WCU is one write per second of up to 1 KB. Transactions cost double.
+- id: c-ddb-capacity-modes
+  front: On-demand or provisioned capacity?
+  back: On-demand for new, spiky or unpredictable traffic — pay per request, no planning. Provisioned with auto scaling, plus reserved capacity, for steady and predictable traffic — cheaper per request.
+- id: c-ddb-hot-partition
+  front: What is a hot partition, and how do you fix it?
+  back: A few partition key values receive most of the traffic and hit per-partition limits while total capacity is unused. Fix with a higher-cardinality key or write sharding (key#0 to key#N).
+- id: c-ddb-streams
+  front: DynamoDB Streams in one card?
+  back: An ordered log of item changes (keys only, new image, old image, or both) kept for 24 hours, usually consumed by Lambda for event-driven processing. Kinesis Data Streams for DynamoDB keeps changes longer.
+- id: c-ddb-global-tables
+  front: What do DynamoDB global tables give you?
+  back: Replicas of a table in several Regions, each accepting reads and writes. Replication is asynchronous (usually under a second, last writer wins) or, with multi-Region strong consistency, synchronous with an RPO of zero.
+- id: c-dax
+  front: What is DAX?
+  back: DynamoDB Accelerator — an in-memory, write-through cache cluster in your VPC that is API-compatible with DynamoDB, cutting read latency to microseconds with minimal code change.
+- id: c-elasticache-engines
+  front: Valkey/Redis OSS or Memcached?
+  back: Valkey and Redis OSS — replication, Multi-AZ failover, backups, data structures such as sorted sets, pub/sub. Memcached — simple multithreaded key-value cache without replication or persistence.
+- id: c-memorydb
+  front: MemoryDB or ElastiCache?
+  back: ElastiCache is a cache in front of another database. MemoryDB is a durable primary database — in-memory speed with a Multi-AZ transaction log, so acknowledged writes are not lost.
+- id: c-stateless-web
+  front: How do you make a web tier stateless?
+  back: Keep sessions and shared state out of the instances — in ElastiCache or DynamoDB for sessions, S3 or EFS for files — so any instance can serve any request and instances can be replaced freely.
+- id: c-pb-retired
+  front: Which purpose-built databases are closed to new customers?
+  back: Amazon QLDB reached end of support in July 2025 (move ledgers to Aurora PostgreSQL). Timestream for LiveAnalytics closed to new customers in June 2025 (use Timestream for InfluxDB).

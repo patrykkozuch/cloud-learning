@@ -1,0 +1,9 @@
+{
+  "saa-orders": [
+    {"PutRequest": {"Item": {"customer_id": {"S": "c-100"}, "order_id": {"S": "o-1001"}, "created_at": {"S": "2026-11-02T09:15:00Z"}, "status": {"S": "DELIVERED"}, "total": {"N": "42.50"}}}},
+    {"PutRequest": {"Item": {"customer_id": {"S": "c-100"}, "order_id": {"S": "o-1007"}, "created_at": {"S": "2026-11-20T16:40:00Z"}, "status": {"S": "SHIPPED"}, "total": {"N": "18.00"}}}},
+    {"PutRequest": {"Item": {"customer_id": {"S": "c-100"}, "order_id": {"S": "o-1012"}, "created_at": {"S": "2026-12-01T08:05:00Z"}, "status": {"S": "PENDING"}, "total": {"N": "99.90"}}}},
+    {"PutRequest": {"Item": {"customer_id": {"S": "c-200"}, "order_id": {"S": "o-1003"}, "created_at": {"S": "2026-11-05T12:00:00Z"}, "status": {"S": "PENDING"}, "total": {"N": "7.25"}}}},
+    {"PutRequest": {"Item": {"customer_id": {"S": "c-200"}, "order_id": {"S": "o-1010"}, "created_at": {"S": "2026-11-28T19:30:00Z"}, "status": {"S": "DRAFT"}, "total": {"N": "64.00"}, "expires_at": {"N": "1795980600"}}}}
+  ]
+}

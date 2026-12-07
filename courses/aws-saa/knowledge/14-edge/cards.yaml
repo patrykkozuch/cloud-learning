@@ -1,0 +1,30 @@
+- id: c-r53-alias
+  front: When do you use a Route 53 alias record?
+  back: To point a name — including the zone apex — at an AWS resource (load balancer, CloudFront, API Gateway, S3 website, VPC endpoint, Global Accelerator) or another record in the zone. Answers follow the target's IP changes, and queries to AWS resources are free.
+- id: c-r53-routing-policies
+  front: Route 53 routing policies in one line each?
+  back: Simple — one resource. Weighted — split by percentage. Latency — fastest Region. Failover — primary, standby when unhealthy. Geolocation — by the user's country or continent. Geoproximity — by distance with a bias. IP-based — by the client's CIDR block. Multivalue — up to eight healthy answers.
+- id: c-r53-health-checks
+  front: Three kinds of Route 53 health checks?
+  back: Endpoint (HTTP, HTTPS or TCP to an IP address or name, from checkers on the internet), calculated (combines child checks with a threshold), and CloudWatch alarm (for private resources the checkers can't reach).
+- id: c-r53-active-active-passive
+  front: Active-active or active-passive DNS failover?
+  back: Active-passive — failover records; the secondary only serves when the primary's health check fails. Active-active — latency, weighted or geolocation records with health checks; every Region serves, and a failed one is dropped from answers.
+- id: c-cf-cache-policies
+  front: Cache policy, origin request policy or response headers policy?
+  back: Cache policy — what goes in the cache key (headers, cookies, query strings) and the TTLs. Origin request policy — extra values forwarded to the origin without being in the cache key. Response headers policy — headers added to responses, such as CORS and security headers.
+- id: c-cf-origin-protection
+  front: How do you stop users from bypassing CloudFront?
+  back: S3 — origin access control and a bucket policy for the distribution's ARN. ALB, NLB or EC2 — VPC origins in private subnets. Public custom origins — the CloudFront origin-facing prefix list in the security group plus a secret custom header checked by the origin.
+- id: c-cf-functions-vs-lambda-edge
+  front: CloudFront Functions or Lambda@Edge?
+  back: CloudFront Functions — JavaScript, viewer events, under a millisecond, millions of requests per second, cheapest; redirects, rewrites, headers, token checks. Lambda@Edge — Node.js or Python, viewer and origin events, up to seconds, network and body access; calls to other services.
+- id: c-cf-price-classes
+  front: CloudFront price classes?
+  back: Price Class 100 — North America, Europe, Israel and Türkiye only (cheapest). Price Class 200 — adds the Middle East, India and much of Asia and Africa. Price Class All — every edge location, including South America, Australia and New Zealand.
+- id: c-ga-essentials
+  front: AWS Global Accelerator in four facts?
+  back: Two static anycast IPv4 addresses (plus two IPv6 with dual-stack); TCP and UDP over the AWS global network from the nearest edge location; health checks move new connections between Regions in seconds; traffic dials and endpoint weights shift traffic.
+- id: c-waf-vs-shield
+  front: AWS WAF, Shield Standard or Shield Advanced?
+  back: WAF — layer 7 rules (SQL injection, XSS, rate limits, geo, managed rule groups) on CloudFront, ALB, API Gateway, AppSync and more. Shield Standard — free, automatic layer 3/4 DDoS protection. Shield Advanced — $3,000 a month per organization; response team, layer 7 mitigation, cost protection.

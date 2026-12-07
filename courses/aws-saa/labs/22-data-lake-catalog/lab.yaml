@@ -1,0 +1,50 @@
+title: Catalog and govern the sales data lake
+summary: Catalog raw order exports with a nightly, incremental Glue crawler, define the curated Parquet orders table with partition projection so Athena scans less, and put Lake Formation in charge of who can use the data.
+difficulty: advanced
+mode: challenge
+minutes: 50
+domain: performant
+modules: [analytics]
+tags: [terraform, glue, lake-formation, athena, s3, iam]
+objectives:
+  - Catalog raw data with a scheduled, incremental Glue crawler that runs with a least-privilege role
+  - Define a partitioned Parquet table with partition projection, so queries read less data and new days need no crawler
+  - Move a data lake from IAM-only access to Lake Formation permissions
+  - Grant database and data location permissions with Lake Formation
+open: [catalog.tf, existing.tf]
+actions:
+  - label: Init
+    command: terraform init
+  - label: Plan
+    command: terraform plan
+  - label: Apply
+    command: terraform apply -auto-approve
+  # The emulator confirms revoked Lake Formation grants differently from AWS, so the first
+  # destroy reports an error for each grant; the second one finishes the job.
+  - label: Destroy
+    command: terraform destroy -auto-approve || terraform destroy -auto-approve
+    confirm: true
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: A crawler catalogs the raw exports every night, reading only new folders
+    run: python "$LAB_DIR/checks/check.py" crawler
+    hint: An incremental crawl (`recrawl_policy`) also needs a `schema_change_policy` that logs changes instead of applying them.
+  - name: The crawler's role can only read the raw exports
+    run: python "$LAB_DIR/checks/check.py" crawler-role
+    hint: '`AWSGlueServiceRole` grants no access to your bucket. Add an inline policy for `s3:GetObject` on `raw/orders/*` and `s3:ListBucket` on the bucket.'
+  - name: The curated orders are a Parquet table partitioned by day
+    run: python "$LAB_DIR/checks/check.py" table
+  - name: Athena finds each day's orders through partition projection
+    run: python "$LAB_DIR/checks/check.py" projection
+    hint: Partition projection is configured with table `parameters`. In Terraform, write the template variable as `$${order_date}`.
+  - name: Lake Formation controls access to the lake
+    run: python "$LAB_DIR/checks/check.py" governance
+    hint: Lake Formation's default permissions apply only to databases and tables created after the change, so the database should `depends_on` the settings.
+  - name: The crawler and analysts get only the Lake Formation permissions they need
+    run: python "$LAB_DIR/checks/check.py" grants
+hints:
+  - 'Parquet tables use `org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat`, `org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat` and the SerDe `org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe`.'
+  - The data source `aws_iam_session_context` turns the ARN from `aws_caller_identity` into the role ARN of whoever runs Terraform, which you can add to the data lake administrators.
+  - An `aws_lakeformation_permissions` resource grants one principal permissions on one resource, such as a `database` or a `data_location` block.

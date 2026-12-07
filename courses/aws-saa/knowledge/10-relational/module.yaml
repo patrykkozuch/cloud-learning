@@ -1,0 +1,7 @@
+title: Relational databases
+description: Amazon RDS and Amazon Aurora — engines, networking and security, backups, Multi-AZ, read replicas, RDS Proxy, and Aurora's storage, endpoints, Serverless v2 and Global Database.
+domain: resilient
+objectives:
+  - Design a secure, recoverable RDS deployment with backups, encryption and managed credentials
+  - Choose between Multi-AZ instances, Multi-AZ DB clusters, read replicas and RDS Proxy for availability and scale
+  - Pick Aurora features — replicas and endpoints, Serverless v2, Global Database, cloning — for a scenario

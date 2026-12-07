@@ -1,0 +1,18 @@
+- id: c-mgn
+  front: How does AWS Application Migration Service keep cutover downtime short?
+  back: A replication agent copies each server's disks continuously at block level to a low-cost staging area. Test instances launch at any time without touching the source; at cutover only the last changes replicate before the cutover instances start — minutes of downtime.
+- id: c-discovery
+  front: What do discovery tools collect before a migration, and which tools?
+  back: Server inventory, specifications, utilization, installed software and network dependencies, used for right-sizing, business cases and wave planning. Application Discovery Service (agents or agentless collector) and Migration Hub are closed to new customers; AWS Transform's discovery tool and assessments replace them.
+- id: c-datasync
+  front: When is DataSync the answer?
+  back: Moving or regularly synchronizing file and object data — NFS, SMB, HDFS, object storage, other clouds — into S3 (any storage class), EFS or FSx, with schedules, incremental copies, filters, bandwidth limits and verification. An agent is needed for on-premises storage.
+- id: c-offline-transfer
+  front: When do you transfer data offline, and how today?
+  back: When the network can't move the data before the deadline (1 Gbps is about 10 TB a day at best) or would starve production. Exam questions say Snowball Edge; since November 2025 new customers use AWS Data Transfer Terminals or partner devices, and DataSync for the changes afterwards.
+- id: c-transfer-family
+  front: What does AWS Transfer Family provide?
+  back: Managed SFTP, FTPS, FTP and AS2 endpoints in front of S3 or EFS, so partners keep their clients. Users from the service, Directory Service or a custom identity provider; VPC endpoints with Elastic IPs for allow lists; workflows, connectors to partner servers and browser web apps.
+- id: c-schema-conversion
+  front: DMS Schema Conversion or the AWS Schema Conversion Tool?
+  back: Both convert schemas and code for engine changes such as Oracle to Aurora PostgreSQL and flag what needs manual work. DMS Schema Conversion is managed, in the DMS console; SCT is a downloadable tool that also converts data warehouses (Teradata, Netezza) to Redshift.

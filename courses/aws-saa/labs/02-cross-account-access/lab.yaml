@@ -1,0 +1,38 @@
+title: Cross-account access for an auditor
+summary: Let an external auditor's account read one bucket through a role with an external ID — then assume the role yourself.
+difficulty: beginner
+mode: guided
+minutes: 20
+domain: secure
+modules: [iam]
+tags: [aws-cli, iam, sts]
+objectives:
+  - Write a trust policy that names another account and requires an external ID
+  - Grant read-only access to one bucket with a permission policy
+  - Assume a role with AWS STS and use its temporary credentials
+open: [trust-policy.json, read-reports.json, steps.sh]
+actions:
+  - label: Run steps.sh
+    command: bash steps.sh
+  - label: Who am I?
+    command: aws sts get-caller-identity
+checks:
+  - name: Only the auditor's account 111122223333 can assume saa-audit-reader
+    run: python "$LAB_DIR/checks/check.py" principal
+    hint: Run `steps.sh` to create the role. The trust policy's principal is the auditor's account, `arn:aws:iam::111122223333:root`.
+  - name: Assuming the role requires the external ID audit-7731
+    run: python "$LAB_DIR/checks/check.py" external-id
+    hint: 'Add `"Condition": {"StringEquals": {"sts:ExternalId": "audit-7731"}}` to the statement in `trust-policy.json`, then run `steps.sh` again.'
+  - name: Sessions last at most one hour
+    run: python "$LAB_DIR/checks/check.py" duration
+    hint: One hour is 3600 seconds. Set `MAX_SESSION` in `steps.sh` and run it again.
+  - name: The role can list saa-audit-reports and read its objects — nothing else
+    run: python "$LAB_DIR/checks/check.py" permissions
+    hint: '`s3:GetObject` applies to objects: `arn:aws:s3:::saa-audit-reports/*`.'
+  - name: The auditor's session uses the external ID
+    run: python "$LAB_DIR/checks/check.py" session
+    hint: Add `--external-id "$EXTERNAL_ID"` to the `aws sts assume-role` command in step 4 and run `steps.sh` again.
+hints:
+  - The trust policy decides *who* may assume the role; the permission policy decides *what* the role may do.
+  - 'A condition block sits next to `Action` in the statement: `"Condition": {"StringEquals": {"sts:ExternalId": "audit-7731"}}`.'
+  - "`s3:ListBucket` applies to the bucket ARN, `s3:GetObject` to `arn:aws:s3:::saa-audit-reports/*`."

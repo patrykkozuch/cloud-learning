@@ -1,0 +1,8 @@
+title: Amazon S3
+description: Object storage end to end — storage classes and lifecycle, versioning, access control and encryption, Object Lock, performance, replication and events.
+domain: resilient
+objectives:
+  - Pick a storage class from an access pattern and automate transitions with lifecycle rules
+  - Keep buckets private and encrypted, and enforce TLS and key choices with bucket policies
+  - Protect objects with versioning, Object Lock and replication to another Region or account
+  - Scale request rates and transfers, and react to new objects with events

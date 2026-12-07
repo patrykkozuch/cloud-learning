@@ -1,0 +1,7 @@
+title: NoSQL, caching and purpose-built databases
+description: DynamoDB data modeling, capacity, global tables and DAX; in-memory caching with ElastiCache and MemoryDB; and choosing document, graph, wide-column, time-series and search databases.
+domain: performant
+objectives:
+  - Model a DynamoDB table and its indexes from access patterns, and choose its capacity mode
+  - Add a cache with the right strategy — DAX, ElastiCache or CloudFront — to cut latency and database load
+  - Match a workload to the purpose-built database that fits its data model

@@ -1,0 +1,8 @@
+title: Migration and hybrid data transfer
+description: Plan migrations with the 7 Rs, discover and rehost servers with AWS Transform and Application Migration Service, move databases with AWS DMS, and transfer data online and offline with DataSync, Transfer Family, Storage Gateway and physical transfer options.
+domain: performant
+objectives:
+  - Choose a migration strategy for each application and plan migrations in waves
+  - Rehost servers and migrate databases with minimal downtime
+  - Choose between online and offline data transfer from the data size, bandwidth and deadline
+  - Connect on-premises applications to AWS storage with Storage Gateway and Transfer Family

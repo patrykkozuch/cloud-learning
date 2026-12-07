@@ -1,0 +1,9 @@
+title: Identity and access management
+description: Who can do what in an AWS account — users, roles, policies, how AWS evaluates them, temporary credentials and federation for employees and app users.
+domain: secure
+objectives:
+  - Choose between IAM users, groups and roles, and protect the root user
+  - Read and write identity-based and resource-based policies with conditions
+  - Predict the outcome of a request with the policy evaluation logic, within and across accounts
+  - Design cross-account and third-party access with roles and external IDs
+  - Federate a workforce with IAM Identity Center and Directory Service, and app users with Cognito

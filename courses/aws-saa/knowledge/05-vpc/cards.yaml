@@ -1,0 +1,30 @@
+- id: c-vpc-reserved-ips
+  front: Which addresses does AWS reserve in every subnet?
+  back: The first four (network, VPC router, Amazon DNS, future use) and the last one (broadcast). A /24 leaves 251 usable addresses, a /28 leaves 11.
+- id: c-vpc-cidr-sizes
+  front: Allowed CIDR sizes for a VPC and its subnets?
+  back: Between /16 (65,536 addresses) and /28 (16 addresses), for both. Add secondary CIDR blocks to grow; existing blocks cannot be resized.
+- id: c-vpc-nat-types
+  front: Zonal, regional and private NAT gateways?
+  back: "Zonal: in one AZ's public subnet with an Elastic IP; one per AZ for HA. Regional: one ID that expands across AZs, no public subnet needed. Private: no Elastic IP, for traffic to other VPCs or on premises."
+- id: c-vpc-egress-only-igw
+  front: How do IPv6 instances get outbound-only internet access?
+  back: Through an egress-only internet gateway (route ::/0 to it). NAT is not used for IPv6.
+- id: c-vpc-ephemeral-ports
+  front: Which port range must a stateless network ACL allow for return traffic?
+  back: Ephemeral ports, usually 1024-65535 to cover all clients, NAT gateways and load balancers (Linux uses 32768-60999, Windows 49152-65535).
+- id: c-vpc-flow-logs
+  front: What do VPC Flow Logs capture, and where can they go?
+  back: Connection metadata (addresses, ports, protocol, bytes, ACCEPT/REJECT) for a VPC, subnet or ENI, to CloudWatch Logs, S3 or Data Firehose. No packet contents.
+- id: c-vpc-sourcevpce
+  front: How do you allow a bucket to be used only through one VPC endpoint?
+  back: A bucket policy that denies all S3 actions when aws:SourceVpce is not the endpoint ID (aws:SourceVpc for any endpoint in a VPC). aws:SourceIp does not work through endpoints.
+- id: c-vpc-privatelink
+  front: Why does AWS PrivateLink work between VPCs with overlapping CIDRs?
+  back: Nothing is routed between the networks. The consumer gets an interface endpoint with its own private IP, and connections flow one way to the provider's Network Load Balancer.
+- id: c-vpc-ipv4-charge
+  front: Which public IPv4 addresses does AWS charge for?
+  back: All of them, by the hour, whether attached or idle — Elastic IPs, auto-assigned addresses, and those of load balancers and NAT gateways.
+- id: c-vpc-network-firewall
+  front: When do you pick AWS Network Firewall over security groups and NACLs?
+  back: For stateful inspection across a whole VPC, intrusion prevention (Suricata rules) and domain allow or deny lists for outbound traffic, often centralized in an inspection VPC.

@@ -1,0 +1,546 @@
+# Question bank for the exam review module: scenarios that combine several domains, written like
+# the hardest exam questions. The module's domain is secure; other questions say their domain.
+
+# --- Reference architectures and the keyword decoder ---------------------------------------
+
+- id: rev-single-points
+  type: multi
+  domain: resilient
+  prompt: >-
+    An architecture review lists these components of an order system: Route 53 records with
+    health checks; an Application Load Balancer in two AZs; an Auto Scaling group in the same two
+    AZs with a minimum of two instances; an RDS for MySQL Single-AZ DB instance; one EC2 instance
+    that runs the nightly invoicing job from cron; and an S3 bucket for invoices. Which TWO changes
+    remove single points of failure? (Choose TWO.)
+  choices:
+    - text: Convert the database to a Multi-AZ deployment
+      correct: true
+    - text: Run the invoicing job from EventBridge Scheduler on a managed service such as Lambda, ECS on Fargate or AWS Batch, instead of on one instance
+      correct: true
+    - text: Add a second Application Load Balancer in another AZ
+      why: An ALB already runs in every AZ it is enabled in.
+    - text: Replicate the bucket to a second bucket in the same Region
+      why: S3 Standard already stores data across at least three AZs.
+    - text: Add a second set of Route 53 records
+      why: Route 53 is a global service with a 100% availability SLA.
+  explanation: >-
+    Regional services such as ALB and S3 are already spread across AZs. The Single-AZ database and
+    the lone job instance are the parts whose failure stops the system — the second only once a
+    night, which is exactly why it is easy to miss.
+
+- id: rev-landing-zone
+  prompt: >-
+    A company is moving to 60 AWS accounts. Every account must send CloudTrail logs to a central
+    log archive account, no one in a member account may turn that logging off, and employees must
+    sign in with their existing corporate identities. Which approach meets these requirements with
+    the LEAST operational overhead?
+  choices:
+    - text: Set up an AWS Control Tower landing zone with IAM Identity Center connected to the corporate identity provider, and enroll the accounts
+      correct: true
+    - text: Create a trail in each account with CloudFormation StackSets, and IAM users for each employee in each account
+      why: Works for logging, but thousands of IAM users to manage, and nothing stops a member account from changing its trail.
+    - text: Create the organization in AWS Organizations and ask each account owner to configure CloudTrail
+      why: Manual, inconsistent, and nothing prevents changes.
+    - text: Turn on AWS Config in each account with a rule that checks for a trail
+      why: Detects a missing trail after the fact; doesn't create the logging, prevent changes or handle sign-in.
+  explanation: >-
+    Control Tower builds the multi-account landing zone — an organization trail to the log archive
+    account, preventive controls so member accounts can't change it, and IAM Identity Center for
+    workforce sign-in — and applies it to every enrolled account.
+
+- id: rev-imds-ssrf
+  prompt: >-
+    A penetration test found a server-side request forgery (SSRF) bug in a web application that
+    runs on EC2 instances in an Auto Scaling group. Through the bug, the testers fetched the
+    instance role's temporary credentials from the instance metadata service. The developers will
+    fix the bug, but the security team wants credentials protected from this class of attack
+    right away. What should a solutions architect do?
+  choices:
+    - text: Require IMDSv2 in the launch template with a hop limit of 1, and replace the instances with an instance refresh
+      correct: true
+    - text: Add a network ACL rule that denies traffic to 169.254.169.254
+      why: Metadata requests never leave the instance, so network ACLs can't filter them.
+    - text: Remove the instance role and put access keys in the application's configuration file
+      why: Long-term keys on disk are a worse exposure than temporary credentials.
+    - text: Turn on GuardDuty
+      why: GuardDuty can detect credentials used from outside AWS, but it doesn't stop them from being fetched.
+  explanation: >-
+    IMDSv2 requires a session token obtained with a PUT request carrying a special header, which
+    typical SSRF bugs can't send, and a hop limit of 1 keeps the token from leaving the instance.
+    The launch template change applies to new instances; an instance refresh replaces the old ones.
+
+- id: rev-encrypt-existing-rds
+  prompt: >-
+    A compliance audit found that a production RDS for PostgreSQL DB instance is not encrypted at
+    rest. It must be encrypted with a customer managed KMS key. What must the team do?
+  choices:
+    - text: Take a snapshot, copy it with encryption using the key, restore a new DB instance from the encrypted copy, and move the application to it
+      correct: true
+    - text: Modify the DB instance and turn on encryption
+      why: Encryption can only be chosen when a DB instance is created.
+    - text: Create an encrypted read replica and promote it
+      why: A read replica of an unencrypted DB instance can't be encrypted.
+    - text: Turn on EBS encryption by default in the Region
+      why: Affects new EBS volumes, not RDS storage, and never existing resources.
+  explanation: >-
+    Encryption at rest is fixed when storage is created, so the data has to move to new encrypted
+    storage. To keep the cutover short, the new instance can be brought up to date with DMS change
+    data capture before the switch.
+
+- id: rev-lambda-db-secret
+  prompt: >-
+    A Lambda function connects to an Aurora MySQL cluster with a password stored in an encrypted
+    environment variable. A new policy requires database passwords to be rotated automatically
+    every 30 days, with no password in code or configuration. Which solution meets the policy with
+    the LEAST operational overhead?
+  choices:
+    - text: Store the credentials in Secrets Manager with automatic rotation every 30 days, and have the function read the secret at runtime
+      correct: true
+    - text: Store the password as a SecureString in Parameter Store and update it by hand every month
+      why: Parameter Store has no built-in rotation, and a manual process isn't automatic.
+    - text: Encrypt the environment variable with a customer managed KMS key that rotates yearly
+      why: Rotating the key doesn't change the database password.
+    - text: Write a cron job on an EC2 instance that changes the password and redeploys the function
+      why: Custom machinery to build, secure and operate.
+  explanation: >-
+    Secrets Manager rotates RDS and Aurora credentials on a schedule and updates the database for
+    you. The function reads the current value at runtime, ideally cached by the Parameters and
+    Secrets Lambda Extension.
+
+- id: rev-waf-sqli-rate
+  prompt: >-
+    An online shop behind CloudFront and an Application Load Balancer sees SQL injection attempts
+    and occasional floods of requests to its login page from a handful of IP addresses at a time.
+    The team wants both blocked at the edge with the least effort. What should a solutions
+    architect configure?
+  choices:
+    - text: An AWS WAF web ACL on the CloudFront distribution with the AWS managed SQL database rule group and a rate-based rule
+      correct: true
+    - text: Security group rules on the load balancer that deny the attacking addresses
+      why: Security groups can't deny, and behind CloudFront the load balancer sees CloudFront's addresses.
+    - text: AWS Shield Standard
+      why: Protects against network and transport layer DDoS attacks automatically; it doesn't inspect requests for SQL injection.
+    - text: Amazon Inspector
+      why: Finds vulnerabilities in software; it doesn't filter traffic.
+  explanation: >-
+    AWS WAF inspects HTTP requests. Managed rule groups cover common attacks such as SQL
+    injection, and rate-based rules block addresses that send too many requests in a time window.
+
+- id: rev-presigned-upload
+  prompt: >-
+    Users of a mobile app upload photos of up to 50 MB. Today the photos pass through the
+    company's API servers on their way to S3, which keeps the servers busy. The company wants the
+    app to upload directly to S3, for signed-in users only, without storing AWS credentials in the
+    app. What should a solutions architect recommend?
+  choices:
+    - text: After authenticating the user, the API returns a presigned URL that allows one PUT of one object key for a few minutes
+      correct: true
+    - text: Allow public writes to an uploads/ prefix in the bucket policy
+      why: Anyone could upload anything.
+    - text: Embed the access keys of an IAM user with s3:PutObject permission in the app
+      why: Keys in an app can be extracted and never expire.
+    - text: Turn on S3 Transfer Acceleration for the bucket
+      why: Speeds up long-distance uploads; it doesn't authorize them.
+  explanation: >-
+    A presigned URL carries the permissions of the credentials that signed it, limited to one
+    operation on one object until it expires. The servers only sign; the bytes go straight to S3.
+
+- id: rev-private-rest-api
+  prompt: >-
+    An internal REST API on API Gateway must be callable only from the company's VPCs, and its
+    traffic must not cross the internet. What should a solutions architect configure?
+  choices:
+    - text: A private REST API, an interface VPC endpoint for execute-api in the VPCs, and a resource policy that allows only those endpoints
+      correct: true
+    - text: A Regional REST API with a WAF rule that allows only the NAT gateways' IP addresses
+      why: The traffic still goes over the internet, through the NAT gateways.
+    - text: An edge-optimized REST API that requires an API key
+      why: API keys identify clients for usage plans; they're not an access control, and the API stays public.
+    - text: A gateway VPC endpoint for API Gateway
+      why: Gateway endpoints exist only for S3 and DynamoDB.
+  explanation: >-
+    Private APIs are reachable only through interface endpoints, and the API's resource policy
+    can restrict them further with the aws:SourceVpce or aws:SourceVpc condition keys.
+
+- id: rev-guardduty-isolate
+  prompt: >-
+    GuardDuty reports that an EC2 instance is communicating with a known command-and-control
+    server. The security team wants such instances isolated automatically within minutes, while
+    keeping them available for forensic investigation. What should a solutions architect set up?
+  choices:
+    - text: An EventBridge rule on the GuardDuty finding that starts an automation which snapshots the instance's volumes and replaces its security groups with one that allows no traffic
+      correct: true
+    - text: An EventBridge rule that terminates the instance
+      why: Fast, but destroys the evidence the team wants to keep.
+    - text: A weekly review of GuardDuty findings in Security Hub
+      why: Not automatic, and far slower than minutes.
+    - text: Turn on Amazon Inspector for the instance
+      why: Inspector finds vulnerabilities; it doesn't respond to findings.
+  explanation: >-
+    GuardDuty findings arrive in EventBridge, which can start Lambda or Systems Manager Automation.
+    An isolation security group cuts traffic while the instance and its snapshots stay available.
+    Existing tracked connections can survive a security group change, so many playbooks also
+    tighten the subnet's network ACL.
+
+- id: rev-premium-video
+  prompt: >-
+    A training company sells video courses. Thousands of video segments are stored in an S3
+    bucket and must be delivered worldwide with low latency, only to signed-in paying subscribers,
+    and never directly from the bucket. Which solution meets these requirements?
+  choices:
+    - text: A CloudFront distribution with origin access control and a bucket policy that allows only the distribution, and signed cookies issued to subscribers when they sign in
+      correct: true
+    - text: Make the bucket public and give subscribers the object URLs
+      why: Anyone with a URL could download the videos, directly from the bucket.
+    - text: S3 presigned URLs for every segment, with S3 Transfer Acceleration
+      why: Serves every request from the bucket's Region, and signing thousands of segment URLs per viewer is clumsy.
+    - text: A CloudFront distribution with AWS WAF geographic match rules
+      why: Limits countries, not subscribers, and leaves the bucket reachable.
+  explanation: >-
+    Origin access control lets only CloudFront read the bucket. Signed cookies authorize many
+    files at once without changing their URLs, which suits video made of many segments.
+
+- id: rev-mobile-api-auth
+  prompt: >-
+    A startup is building a serverless API with API Gateway REST APIs and Lambda for its mobile
+    app. Users must be able to sign up and sign in with an email address or with a social
+    identity provider, and API Gateway must reject requests without a valid token before any
+    function runs. Which solution has the LEAST operational overhead?
+  choices:
+    - text: An Amazon Cognito user pool with the social identity providers, and a Cognito user pool authorizer on the API
+      correct: true
+    - text: A user table in DynamoDB with password hashes, and a Lambda authorizer that checks them
+      why: Builds and operates an identity system the startup doesn't need to own.
+    - text: An IAM user for each customer, with requests signed with Signature Version 4
+      why: IAM users are for people and systems in your organization, not millions of app users.
+    - text: API keys and a usage plan for each user
+      why: API keys are for metering and throttling clients, not for authenticating users.
+  explanation: >-
+    Cognito user pools handle sign-up, sign-in, social federation and tokens; API Gateway
+    validates the tokens with a Cognito authorizer (or a JWT authorizer on HTTP APIs).
+
+- id: rev-org-data-perimeter
+  prompt: >-
+    A company with 300 accounts in AWS Organizations wants to make sure that no principal outside
+    the organization can ever access its S3 data — even if someone writes a bucket policy that
+    grants access to another account by mistake. Which solution meets this requirement with the
+    LEAST effort?
+  choices:
+    - text: A resource control policy attached to the root of the organization that denies S3 access unless aws:PrincipalOrgID equals the organization's ID, with exceptions for AWS service principals
+      correct: true
+    - text: A service control policy that denies S3 access to principals outside the organization
+      why: SCPs limit the organization's own identities; they can't affect principals in other accounts.
+    - text: A statement with aws:PrincipalOrgID in every bucket policy
+      why: Has to be added to and kept in every bucket, and a mistaken edit can remove it.
+    - text: Amazon Macie in every account
+      why: Finds sensitive data and reports public or shared buckets; it doesn't block access.
+  explanation: >-
+    RCPs set the maximum permissions on resources in member accounts, whatever their resource
+    policies say, so one policy enforces the perimeter for every bucket — including new ones.
+
+- id: rev-vendor-role
+  prompt: >-
+    A third-party monitoring service needs read-only access to CloudWatch metrics in a company's
+    account. The vendor runs in its own AWS account and serves many customers. How should a
+    solutions architect grant the access?
+  choices:
+    - text: Create an IAM role with read-only CloudWatch permissions, trusted by the vendor's account, with a condition that requires the external ID the vendor assigned to the company
+      correct: true
+    - text: Create an IAM user with read-only CloudWatch permissions and give its access keys to the vendor
+      why: Long-term keys held by a third party, to rotate by hand.
+    - text: Give the vendor the root user's credentials with MFA
+      why: Full, unrestricted access to the account.
+    - text: Add a resource-based policy to CloudWatch metrics that allows the vendor's account
+      why: CloudWatch metrics don't support resource-based policies; cross-account access uses roles.
+  explanation: >-
+    The external ID prevents the confused deputy problem — another customer of the vendor can't
+    trick the vendor into assuming the company's role, because they don't know its external ID.
+
+- id: rev-tls-to-targets
+  prompt: >-
+    A healthcare application runs on EC2 instances behind an Application Load Balancer. A new
+    regulation requires data to be encrypted in transit all the way to the instances. The load
+    balancer has an HTTPS listener with an ACM certificate and forwards to the instances on port
+    80. What should a solutions architect change?
+  choices:
+    - text: Install certificates on the instances, listen on 443, and change the target group's protocol to HTTPS
+      correct: true
+    - text: Restrict the instances' security group to the load balancer's security group
+      why: Good practice, but the traffic is still unencrypted.
+    - text: Move the instances to private subnets
+      why: Changes reachability, not encryption.
+    - text: Turn on VPC Flow Logs
+      why: Records traffic metadata; encrypts nothing.
+  explanation: >-
+    The load balancer terminates TLS and opens a new connection to each target, encrypted only
+    when the target group uses HTTPS. A Network Load Balancer with TCP listeners that pass TLS
+    through to the instances also meets the requirement.
+
+# --- Final review ---------------------------------------------------------------------------
+
+- id: rev-scp-no-grant
+  prompt: >-
+    An account is in an OU whose only SCP allows all EC2 and S3 actions. A developer's IAM role in
+    the account has a policy that allows all S3 and DynamoDB actions. What can the developer do?
+  choices:
+    - text: Use S3 only
+      correct: true
+    - text: Use EC2, S3 and DynamoDB
+      why: SCPs don't add permissions; the role doesn't allow EC2, and the SCP doesn't allow DynamoDB.
+    - text: Use EC2 and S3
+      why: The SCP allows EC2, but nothing in the role grants it.
+    - text: Use S3 and DynamoDB
+      why: DynamoDB is outside the SCP's maximum.
+  explanation: >-
+    An action must be allowed by the identity's policies and by every SCP above the account. An
+    SCP that allows actions only sets the maximum; it grants nothing on its own.
+
+- id: rev-standby-reads
+  domain: performant
+  prompt: >-
+    Monthly reports slow down an RDS for MySQL database that runs as a Multi-AZ DB instance
+    deployment with one standby. A developer proposes to point the reports at the standby, which
+    is idle. What should a solutions architect recommend?
+  choices:
+    - text: Create a read replica and point the reports at it
+      correct: true
+    - text: Point the reports at the standby's endpoint
+      why: The standby of a Multi-AZ DB instance can't serve reads.
+    - text: Convert the deployment to Single-AZ to free the standby's capacity
+      why: Loses the high availability and doesn't add read capacity.
+    - text: Run the reports from a snapshot restored every morning
+      why: Possible, but stale data and more work than a replica.
+  explanation: >-
+    A Multi-AZ DB instance's standby only takes over on failover. Read replicas serve reads
+    asynchronously. A Multi-AZ DB cluster has two readable standbys, if both properties are needed
+    in one deployment.
+
+- id: rev-sessions-scale-in
+  domain: resilient
+  prompt: >-
+    Users of a web application are signed out at random, usually when the Auto Scaling group
+    scales in. The application keeps sessions in memory, and the load balancer has sticky
+    sessions turned on. What should a solutions architect change so that sessions survive
+    scaling and instance failures?
+  choices:
+    - text: Store sessions in ElastiCache or DynamoDB, and turn off sticky sessions
+      correct: true
+    - text: Increase the duration of the sticky session cookie
+      why: Sessions are still lost with the instance that holds them.
+    - text: Turn off scale-in for the group
+      why: Wastes money and still loses sessions when an instance fails.
+    - text: Use a Network Load Balancer instead
+      why: Changes the load balancer, not where the sessions live.
+  explanation: >-
+    Stateless web servers can be added, removed and replaced freely. The session lives in a shared
+    store that every instance can read.
+
+- id: rev-flash-sale-orders
+  domain: resilient
+  prompt: >-
+    During flash sales, an order web tier calls a payment service synchronously. When the payment
+    service slows down, the web servers run out of threads and orders are lost. The company wants
+    no order to be lost and the website to stay responsive during spikes. What should a solutions
+    architect recommend?
+  choices:
+    - text: Have the web tier write each order to an SQS queue, and process the queue with workers that scale on its backlog, with a dead-letter queue for failing orders
+      correct: true
+    - text: Double the size of the web servers
+      why: Bigger servers wait on the same slow dependency.
+    - text: Add a read replica to the order database
+      why: The bottleneck is the synchronous payment call, not database reads.
+    - text: Put CloudFront in front of the web tier
+      why: Orders are dynamic writes; caching doesn't help them.
+  explanation: >-
+    The queue accepts orders as fast as customers place them and holds them until the workers
+    catch up. Each part scales on its own, and the DLQ keeps orders that keep failing for
+    investigation.
+
+- id: rev-lambda-db-connections
+  domain: resilient
+  prompt: >-
+    A Lambda function behind an API connects to an RDS for PostgreSQL DB instance. During traffic
+    spikes, thousands of concurrent invocations open connections until the database refuses new
+    ones and requests fail. What is the MOST effective fix with the fewest code changes?
+  choices:
+    - text: Put RDS Proxy between the function and the database, and connect through the proxy endpoint
+      correct: true
+    - text: Move the database to a larger instance class
+      why: Raises the connection limit a little; the spikes still exhaust it.
+    - text: Set the function's reserved concurrency to 1
+      why: Prevents the exhaustion by refusing almost all traffic.
+    - text: Rewrite the application to use DynamoDB
+      why: Could work, but far from the fewest changes.
+  explanation: >-
+    RDS Proxy pools and shares a small number of database connections among many function
+    invocations, and keeps the application connected during failovers.
+
+- id: rev-catalog-cache
+  domain: performant
+  prompt: >-
+    A product catalog runs on Aurora MySQL. 95% of the requests are reads, mostly of the same few
+    thousand popular products, and the read latency must drop to around a millisecond. Writes must
+    not be affected. What should a solutions architect recommend?
+  choices:
+    - text: Put an ElastiCache cluster in front of the database and cache product reads with lazy loading and a TTL
+      correct: true
+    - text: Move the cluster to a larger writer instance
+      why: Doesn't bring reads near a millisecond, and costs more for every request.
+    - text: Send the reads to the Multi-AZ standby
+      why: Aurora has no idle standby; its replicas already serve reads in milliseconds, not sub-milliseconds.
+    - text: Migrate the catalog to Amazon Redshift
+      why: A data warehouse for analytics, not low-latency lookups.
+  explanation: >-
+    An in-memory cache answers repeated reads in about a millisecond or less and takes load off
+    the database. Lazy loading caches what is actually read; the TTL bounds staleness.
+
+- id: rev-global-site
+  domain: performant
+  prompt: >-
+    A news website runs in one Region. Readers on other continents see slow page loads: images
+    and scripts load slowly, and so do the API calls that return personalized content. Which
+    solution improves both with the least effort?
+  choices:
+    - text: A CloudFront distribution with an S3 origin for static files, cached with long TTLs, and the API as a second origin with caching turned off for personalized paths
+      correct: true
+    - text: S3 Cross-Region Replication of the static files to a bucket on each continent
+      why: Several copies to keep in sync, and nothing for the API calls.
+    - text: Larger instances for the API servers
+      why: The delay is distance, not server capacity.
+    - text: Global Accelerator in front of the S3 bucket
+      why: Global Accelerator doesn't cache, and S3 isn't one of its endpoint types.
+  explanation: >-
+    CloudFront serves cached files from edge locations near readers and carries uncached API
+    requests over the AWS network on reused connections, which speeds them up too.
+
+- id: rev-scale-on-requests
+  domain: performant
+  prompt: >-
+    Load tests show that the web servers of an application slow down at about 1,500 requests a
+    minute each, while their CPU is only 35% busy. The Auto Scaling group has a target tracking
+    policy on average CPU at 70%, so it doesn't add servers in time. What should a solutions
+    architect change?
+  choices:
+    - text: Replace the policy with target tracking on ALBRequestCountPerTarget, with a target of about 1,000 requests per target
+      correct: true
+    - text: Lower the CPU target to 20%
+      why: Tracks a metric that doesn't reflect the bottleneck, and runs extra servers at quiet times.
+    - text: Add scheduled scaling for business hours only
+      why: Doesn't respond to unexpected peaks.
+    - text: Move to larger instances with more CPU
+      why: The CPU isn't the constraint.
+  explanation: >-
+    Scale on the metric that saturates first. When requests per server limit the application,
+    target tracking on request count per target keeps each server below its limit.
+
+- id: rev-athena-parquet
+  domain: performant
+  prompt: >-
+    Analysts query 30 TB of JSON logs in S3 with Athena. Most queries filter on a single day, but
+    each one scans the whole data set, takes minutes and costs a lot. What should a solutions
+    architect do to make the queries faster and cheaper?
+  choices:
+    - text: Convert the logs to Parquet with AWS Glue, partitioned by date, and register the partitions in the Glue Data Catalog
+      correct: true
+    - text: Load the logs into an RDS for PostgreSQL database
+      why: Not built for scanning 30 TB, and expensive to run.
+    - text: Copy the logs to S3 Express One Zone
+      why: Faster storage doesn't reduce how much data each query scans.
+    - text: Compress the JSON files with ZIP
+      why: Athena can't read ZIP archives, and every byte would still be scanned.
+  explanation: >-
+    Athena charges by data scanned. Partitions let it skip days a query doesn't need, and a
+    compressed columnar format lets it read only the columns a query uses.
+
+- id: rev-internal-tool-cost
+  domain: cost
+  prompt: >-
+    An internal tool used by 20 employees a few times a day runs on two On-Demand m5.large
+    instances behind an Application Load Balancer, with an RDS for MySQL DB instance, around the
+    clock. The data is a few thousand simple records. Which change is the MOST cost-effective?
+  choices:
+    - text: Rebuild it on API Gateway, Lambda and DynamoDB on-demand
+      correct: true
+    - text: Buy Reserved Instances for the instances and the database
+      why: Cheaper per hour, but still pays for capacity that sits idle almost all the time.
+    - text: Move the instances to Spot Instances
+      why: Cheaper per hour, still idle around the clock, and can be interrupted.
+    - text: Move to larger instances to reduce the number of instances to one
+      why: Removes redundancy and still pays for idle capacity.
+  explanation: >-
+    With pay-per-request services, a lightly used tool costs close to nothing, and there are no
+    servers or database instances to patch.
+
+- id: rev-thumbnail-events
+  domain: cost
+  prompt: >-
+    An EC2 instance polls an S3 bucket every minute, around the clock, for new images and creates
+    thumbnails. A few thousand images arrive each day, mostly during business hours. Which design
+    is the MOST cost-effective?
+  choices:
+    - text: An S3 event notification that invokes a Lambda function for each new image
+      correct: true
+    - text: A smaller instance that polls every five minutes
+      why: Still pays for idle time, and adds delay.
+    - text: A Spot Instance that polls every minute
+      why: Cheaper, but still idle most of the time and can be interrupted.
+    - text: An S3 Inventory report processed once a day
+      why: Thumbnails would arrive a day late.
+  explanation: >-
+    Event-driven processing runs only when there is work. Lambda charges per invocation and
+    duration, so a few thousand images a day cost very little.
+
+- id: rev-dev-hours
+  domain: cost
+  prompt: >-
+    A company's development environments — EC2 instances and RDS DB instances — are used only on
+    weekdays from 08:00 to 18:00, but run all the time. Which approach reduces their cost the MOST
+    with little effort?
+  choices:
+    - text: Stop the instances and DB instances outside working hours on a schedule, for example with EventBridge Scheduler or the Instance Scheduler on AWS solution
+      correct: true
+    - text: Buy three-year Reserved Instances for all development instances
+      why: Discounts hours that aren't needed — about 70% of the week.
+    - text: Run the development DB instances on Spot Instances
+      why: RDS doesn't run on Spot Instances.
+    - text: Move the environments to a cheaper Region
+      why: Saves a little, and still pays for every idle hour.
+  explanation: >-
+    Fifty hours of use a week out of 168 means stopping outside working hours removes about 70% of
+    the compute hours. A stopped RDS DB instance restarts automatically after seven days, which a
+    schedule handles.
+
+- id: rev-log-retention-cost
+  domain: cost
+  prompt: >-
+    CloudWatch Logs storage is a growing part of a company's bill. Application logs must be kept
+    for one year for audits, but they are rarely read after 30 days. What is the MOST
+    cost-effective way to keep them?
+  choices:
+    - text: Stream the logs to S3 with a subscription filter and Amazon Data Firehose, set the log groups' retention to 30 days, and add an S3 lifecycle rule that moves objects to a Glacier storage class and deletes them after a year
+      correct: true
+    - text: Keep the logs in CloudWatch Logs with retention set to Never expire
+      why: The most expensive place to keep logs that nobody reads.
+    - text: Copy the logs to EBS volumes attached to an archive instance
+      why: Block storage costs more than S3 Glacier, and adds an instance to run.
+    - text: Delete the logs after 30 days
+      why: Breaks the one-year audit requirement.
+  explanation: >-
+    Recent logs stay searchable in CloudWatch Logs; older ones live in S3 at a fraction of the
+    price and expire automatically when they are no longer required.
+
+- id: rev-tf-scp-grants
+  type: truefalse
+  exam: false
+  prompt: An SCP that allows s3:* gives the users and roles in the affected accounts permission to use S3.
+  answer: false
+  explanation: SCPs never grant permissions. They set the maximum; the identity's own policies must still allow the action.
+
+- id: rev-tf-global-tables-backup
+  type: truefalse
+  exam: false
+  prompt: DynamoDB global tables protect a table against accidental deletion of its items.
+  answer: false
+  explanation: >-
+    Deletes replicate to every replica within seconds. Point-in-time recovery and backups protect
+    against bad writes; global tables protect against the loss of a Region.

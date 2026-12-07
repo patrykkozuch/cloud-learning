@@ -1,0 +1,43 @@
+title: Replicate order exports to a second Region
+summary: Copy new order exports to a disaster recovery bucket in another Region within 15 minutes, as Standard-IA.
+difficulty: intermediate
+mode: faded
+minutes: 30
+domain: resilient
+modules: [s3]
+tags: [terraform, s3, replication, disaster-recovery]
+objectives:
+  - Prepare buckets in two Regions for replication with versioning
+  - Give Amazon S3 a role with only the permissions replication needs
+  - Write a replication rule with a prefix filter, delete marker replication, a cheaper storage class and Replication Time Control
+open: [main.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The DR bucket is in us-west-2
+    run: python "$LAB_DIR/checks/check.py" region
+    hint: The DR bucket needs `provider = aws.dr`. A bucket cannot change Region, so if it already exists elsewhere, run `terraform apply -replace=aws_s3_bucket.dr` in the terminal.
+  - name: Both buckets are versioned
+    run: python "$LAB_DIR/checks/check.py" versioning
+    hint: 'An `aws_s3_bucket_versioning` resource for the DR bucket, with `provider = aws.dr`.'
+  - name: Amazon S3 can assume the replication role
+    run: python "$LAB_DIR/checks/check.py" trust
+    hint: 'A `principals` block with `type = "Service"` and `identifiers = ["s3.amazonaws.com"]`.'
+  - name: The role can replicate into the DR bucket, and nothing more
+    run: python "$LAB_DIR/checks/check.py" permissions
+    hint: 'One more statement: the three `s3:Replicate*` actions on `"${aws_s3_bucket.dr.arn}/*"`.'
+  - name: Exports replicate to the DR bucket as Standard-IA
+    run: python "$LAB_DIR/checks/check.py" rule
+    hint: '`filter { prefix = "exports/" }` in the rule and `storage_class = "STANDARD_IA"` in the destination.'
+  - name: Delete markers replicate
+    run: python "$LAB_DIR/checks/check.py" deletes
+    hint: '`delete_marker_replication { status = "Enabled" }` in the rule.'
+  - name: Replication Time Control and metrics are on
+    run: python "$LAB_DIR/checks/check.py" rtc
+    hint: 'In the destination: `replication_time` with `time { minutes = 15 }` and `metrics` with `event_threshold { minutes = 15 }`, both `status = "Enabled"`.'
+hints:
+  - A resource uses the default provider configuration unless it says `provider = aws.dr`. The bucket and every resource that configures it need it.
+  - Replication rules live on the source bucket, and the role belongs to the source account. The destination is named by its bucket ARN.
+  - Bucket-level permissions (`s3:ListBucket`, `s3:GetReplicationConfiguration`) apply to the bucket ARN; object-level ones to `<bucket ARN>/*`.
+  - Press Ctrl+Space inside the `rule` and `destination` blocks to see their arguments.

@@ -1,0 +1,34 @@
+- front: "Policy evaluation: what is the result when no policy allows a request?"
+  back: It is denied — the implicit default deny.
+- front: Where do the credentials of an assumed IAM role come from?
+  back: AWS STS issues temporary credentials when the role is assumed (for example via `AssumeRole`); they expire automatically.
+- front: What is an EC2 instance profile?
+  back: A container for an IAM role that passes the role to an instance; applications on it get temporary credentials from the instance metadata service.
+- front: Identity-based policy vs resource-based policy?
+  back: Identity-based policies attach to users, groups or roles. Resource-based policies attach to a resource (such as an S3 bucket policy) and name a `Principal`.
+- front: What does a permissions boundary do?
+  back: It sets the maximum permissions that identity-based policies can grant to a user or role. It grants nothing on its own.
+- id: c-iam-cross-account
+  front: What must be true for a principal in account A to read a bucket in account B (without assuming a role)?
+  back: A's identity policy must allow the action, and B's bucket policy must allow A's principal.
+- id: c-iam-external-id
+  front: What problem does an external ID in a role's trust policy solve?
+  back: The confused deputy problem — a third party serving many customers cannot be tricked into using your role for someone else.
+- id: c-iam-session-limits
+  front: How long can a role session last?
+  back: 15 minutes up to the role's maximum session duration (default 1 hour, maximum 12 hours). Role chaining is limited to 1 hour.
+- id: c-iam-imdsv2
+  front: Why require IMDSv2 on EC2?
+  back: Metadata requests need a session token from a PUT request, which blocks most SSRF attempts to steal the instance role's credentials.
+- id: c-iam-identity-center
+  front: What does IAM Identity Center use to give users access to accounts?
+  back: Permission sets, assigned to users or groups per account; Identity Center creates matching roles in each account.
+- id: c-iam-ad-options
+  front: AD Connector vs AWS Managed Microsoft AD?
+  back: AD Connector proxies requests to an on-premises AD and stores nothing in AWS. Managed Microsoft AD is a real AD in AWS that can trust the on-premises domain.
+- id: c-iam-cognito
+  front: Cognito user pools vs identity pools?
+  back: User pools sign users in and issue JWTs. Identity pools exchange tokens for temporary AWS credentials so the app can call AWS services directly.
+- id: c-iam-access-analyzer
+  front: Four things IAM Access Analyzer does?
+  back: External access findings, unused access findings, policy validation and policy generation from CloudTrail activity.

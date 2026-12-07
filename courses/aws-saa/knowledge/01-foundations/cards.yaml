@@ -1,0 +1,30 @@
+- id: c-fnd-region-order
+  front: In what order should you weigh the factors when choosing a Region?
+  back: Compliance and data residency, then latency to users, then service and feature availability, then price.
+- id: c-fnd-az-min
+  front: How many Availability Zones does every AWS Region have?
+  back: At least three, each with independent power, cooling and networking.
+- id: c-fnd-az-id
+  front: Why use AZ IDs (use1-az1) instead of AZ names (us-east-1a) across accounts?
+  back: AZ names map to different physical zones in each account; AZ IDs identify the same physical zone everywhere.
+- id: c-fnd-local-zone
+  front: What is an AWS Local Zone?
+  back: An extension of a Region into a large metro area, running a subset of services (EC2, EBS, ...) for single-digit-millisecond latency to local users.
+- id: c-fnd-wavelength
+  front: What is AWS Wavelength for?
+  back: Running compute inside telecom 5G networks for ultra-low-latency mobile and edge applications.
+- id: c-fnd-outposts
+  front: What does AWS Outposts provide?
+  back: AWS-managed racks or servers in your own data centre, running AWS services with the same APIs — for low latency to on-premises systems and local data residency.
+- id: c-fnd-shared
+  front: "Shared responsibility in one line?"
+  back: AWS secures the cloud (facilities, hardware, virtualisation, managed-service software); you secure what you put in it (data, IAM, configuration, guest OS on EC2).
+- id: c-fnd-artifact
+  front: Where do you get AWS's SOC, PCI and ISO compliance reports?
+  back: AWS Artifact.
+- id: c-fnd-exam-format
+  front: SAA-C03 format in numbers?
+  back: 65 questions (50 scored + 15 unscored), 130 minutes, scaled score 100–1,000, 720 to pass, no penalty for guessing.
+- id: c-fnd-qualifier
+  front: How do you use the qualifier (MOST cost-effective, LEAST operational overhead) in an exam question?
+  back: Only after eliminating every option that misses a requirement — it chooses between options that all work.

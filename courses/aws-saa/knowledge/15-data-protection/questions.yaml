@@ -1,0 +1,493 @@
+- id: kms-envelope
+  prompt: >-
+    An application must encrypt video files of up to 2 GB with a customer managed KMS key before
+    storing them. A developer reports that the KMS Encrypt API rejects the files. What should the
+    application do?
+  choices:
+    - text: Call GenerateDataKey, encrypt each file locally with the plaintext data key, and store the encrypted data key with the file
+      correct: true
+    - text: Split each file into 4 KB chunks and call Encrypt for every chunk
+      why: Millions of KMS calls per file — slow, expensive and likely to be throttled.
+    - text: Request a quota increase for the Encrypt payload size
+      why: The 4 KB limit on direct encryption is fixed.
+    - text: Export the KMS key and encrypt the files with it locally
+      why: KMS keys can't be exported.
+  explanation: >-
+    Envelope encryption encrypts the data with a data key and only the small data key with the KMS
+    key, so one KMS call protects a file of any size.
+
+- id: kms-audit-control
+  prompt: >-
+    A financial company stores reports in S3 encrypted with SSE-S3. Auditors now require that the
+    company controls who may decrypt the reports, can see every use of the key, and can stop all
+    access to the data immediately in an emergency. What should the solutions architect do?
+  choices:
+    - text: Encrypt the reports with SSE-KMS using a customer managed key, and review its use in CloudTrail
+      correct: true
+    - text: Keep SSE-S3 and enable S3 server access logging
+      why: SSE-S3 keys are managed entirely by S3, with no key policy to control or disable.
+    - text: Use SSE-KMS with the AWS managed key aws/s3
+      why: Its key policy can't be changed and the key can't be disabled.
+    - text: Enable S3 Object Lock in compliance mode
+      why: Prevents deletion; doesn't control who can decrypt.
+  explanation: >-
+    A customer managed key has a key policy you control, every use is logged in CloudTrail, and
+    disabling the key immediately stops decryption.
+
+- id: kms-rotation-yearly
+  prompt: >-
+    Compliance requires that the key material of the KMS key protecting a DynamoDB table is
+    changed every year, and that data encrypted before the change remains readable. Which
+    approach has the LEAST operational overhead?
+  choices:
+    - text: Use a customer managed key with automatic rotation enabled
+      correct: true
+    - text: Create a new key every year and re-encrypt the table with it
+      why: Works but is manual and needs a migration each year.
+    - text: Import new key material every year
+      why: Imported material must be generated, protected and imported by you each time.
+    - text: Schedule deletion of the key every year and create a new one
+      why: Deleting the key makes the data encrypted with it unreadable.
+  explanation: >-
+    Automatic rotation creates new key material on schedule and keeps the old material to decrypt
+    older data, with the same key ID and no re-encryption.
+
+- id: kms-cancel-deletion
+  prompt: >-
+    An administrator scheduled a customer managed KMS key for deletion three days ago by mistake.
+    Several applications now fail to read their data. What should be done?
+  choices:
+    - text: Cancel the key deletion and enable the key again
+      correct: true
+    - text: Create a new key with the same alias
+      why: A new key has different key material and can't decrypt the existing data.
+    - text: Restore the key from an AWS Backup recovery point
+      why: AWS Backup doesn't back up KMS keys.
+    - text: Contact AWS Support to recover the key material
+      why: Not needed — the key is still recoverable during its waiting period, and AWS can't recover deleted key material.
+  explanation: >-
+    A key pending deletion can't be used, but the deletion can be cancelled during the 7–30 day
+    waiting period. After cancelling, the key is disabled; enable it to use it again.
+
+- id: kms-multi-region-dr
+  domain: resilient
+  prompt: >-
+    An application encrypts records on the client side with a KMS key in us-east-1 and stores them
+    in a DynamoDB global table that also replicates to us-west-2. During a Regional outage, the
+    application running in us-west-2 must decrypt the records without calling us-east-1. What
+    should be used?
+  choices:
+    - text: A multi-Region KMS key with a replica in us-west-2
+      correct: true
+    - text: A second single-Region key in us-west-2
+      why: It has different key material, so it can't decrypt records encrypted in us-east-1.
+    - text: The AWS managed key aws/dynamodb
+      why: Server-side keys don't decrypt client-side encrypted data, and they are regional anyway.
+    - text: A cross-Region VPC endpoint to KMS in us-east-1
+      why: Still depends on us-east-1 being available.
+  explanation: >-
+    Multi-Region keys share the same key ID and key material in several Regions, so data
+    encrypted in one Region can be decrypted in another.
+
+- id: kms-cloudhsm
+  prompt: >-
+    A regulator requires a bank to keep its encryption keys in single-tenant hardware security
+    modules validated at FIPS 140-3 Level 3, under the bank's exclusive control, with no access by
+    the cloud provider. Which service meets this requirement?
+  choices:
+    - text: AWS CloudHSM
+      correct: true
+    - text: AWS KMS with customer managed keys
+      why: KMS HSMs are multi-tenant and operated by AWS.
+    - text: AWS Secrets Manager
+      why: Stores secrets encrypted with KMS; it's not an HSM.
+    - text: AWS Certificate Manager
+      why: Manages TLS certificates, not HSMs.
+  explanation: CloudHSM gives you dedicated HSMs whose keys and users only you manage.
+
+- id: kms-external-key-store
+  prompt: >-
+    A company must keep its root encryption keys in its own HSMs outside AWS, while S3 and EBS in
+    its AWS accounts encrypt data with keys that depend on them. What should a solutions architect
+    use?
+  choices:
+    - text: AWS KMS keys in an external key store connected to the company's HSMs
+      correct: true
+    - text: KMS keys with imported key material
+      why: Imported material is stored inside KMS.
+    - text: An AWS CloudHSM cluster
+      why: CloudHSM runs in AWS, not in the company's own data center.
+    - text: SSE-C with keys sent from the data center
+      why: Works only for S3, not EBS, and sends the key with every request.
+  explanation: >-
+    With an external key store, every use of the KMS key calls the company's external HSM; KMS never
+    stores the key.
+
+- id: kms-encryption-context
+  prompt: >-
+    A SaaS application encrypts each tenant's documents with one customer managed key. Security
+    requires that a document of one tenant can never be decrypted in a request made for another
+    tenant, and that each decryption in CloudTrail shows the tenant. What should be used?
+  choices:
+    - text: An encryption context containing the tenant ID on every Encrypt and Decrypt call
+      correct: true
+    - text: A separate alias for each tenant pointing to the same key
+      why: Aliases are just names; any alias decrypts data from the same key.
+    - text: A grant for each tenant
+      why: Grants give principals permissions; they don't bind ciphertext to a tenant.
+    - text: Automatic key rotation
+      why: Changes key material over time, not per tenant.
+  explanation: >-
+    Encryption context is bound to the ciphertext: decryption fails unless the same tenant ID is
+    supplied, and the context is logged in CloudTrail and can be required by policies.
+
+- id: kms-tenant-cost
+  domain: cost
+  prompt: >-
+    A SaaS provider is asked to give each of its 20,000 small tenants a separate customer managed
+    KMS key, but its margin per tenant is very low. Which approach keeps tenant separation for
+    encrypted data at the LOWEST cost?
+  choices:
+    - text: One customer managed key per environment, with the tenant ID as encryption context and IAM conditions on it
+      correct: true
+    - text: One customer managed key per tenant
+      why: 20,000 keys cost $20,000 a month before any requests.
+    - text: One AWS managed key per tenant
+      why: You can't create AWS managed keys; there is one per service.
+    - text: One CloudHSM cluster per tenant
+      why: Far more expensive than KMS keys.
+  explanation: >-
+    Encryption context lets one key keep tenants' ciphertexts apart, and policies can limit each
+    principal to its own tenant ID. Dedicated keys remain an option for tenants who pay for them.
+
+- id: kms-viaservice
+  prompt: >-
+    A data team's role may use a customer managed key only to read objects in S3. Its members must
+    not be able to call kms:Decrypt directly on data they copied elsewhere. What should be added to
+    the policy that allows kms:Decrypt?
+  choices:
+    - text: A condition that kms:ViaService equals s3.<Region>.amazonaws.com
+      correct: true
+    - text: A condition on aws:SourceIp with the office's IP range
+      why: Limits where calls come from, not which service makes them.
+    - text: An encryption context condition with the bucket name
+      why: Helps, but the team could pass the same context in a direct call.
+    - text: A permissions boundary that allows only s3:GetObject
+      why: Would also block kms:Decrypt, which S3 needs on the team's behalf.
+  explanation: kms:ViaService allows the action only when the named AWS service makes the request for the principal.
+
+- id: kms-asymmetric-sign
+  prompt: >-
+    A company issues software license files that partners must verify offline, without AWS
+    credentials. The signing key must never leave a managed service. What should be used?
+  choices:
+    - text: An asymmetric KMS key used to sign the files, with its public key given to the partners
+      correct: true
+    - text: A symmetric KMS key and the Encrypt API
+      why: Verifying would need the same secret key and access to KMS.
+    - text: An HMAC KMS key
+      why: Verifying an HMAC requires the same secret key.
+    - text: An ACM public certificate
+      why: ACM certificates protect TLS connections; their private keys can't sign arbitrary files.
+  explanation: >-
+    Asymmetric keys sign inside KMS, and anyone with the downloadable public key can verify the
+    signature offline.
+
+- id: sm-rotation
+  prompt: >-
+    An application uses credentials for an Amazon RDS for PostgreSQL database that are stored in a
+    configuration file. Security requires that the password is encrypted, changes automatically
+    every 30 days, and that the application always gets the current one. What should be done?
+  choices:
+    - text: Store the credentials in AWS Secrets Manager with automatic rotation every 30 days, and have the application read the secret at run time
+      correct: true
+    - text: Store the credentials in a SecureString parameter and update it with a monthly cron job
+      why: Custom code to rotate the password in the database and the parameter, with no staging labels.
+    - text: Encrypt the configuration file with KMS
+      why: Encrypts the file but doesn't rotate the password.
+    - text: Store the password in an S3 bucket with versioning
+      why: No rotation, and access is harder to scope and audit.
+  explanation: >-
+    Secrets Manager rotates RDS credentials on a schedule and keeps the current value under the
+    AWSCURRENT label.
+
+- id: ps-vs-sm
+  domain: cost
+  prompt: >-
+    An application has 300 configuration values, three of which are secrets that never rotate. The
+    team wants them encrypted and organized by environment at the LOWEST cost. What should they
+    use?
+  choices:
+    - text: Parameter Store standard parameters in a hierarchy, with SecureString parameters for the three secrets
+      correct: true
+    - text: Secrets Manager for all 300 values
+      why: About $120 a month for values that are mostly not secret.
+    - text: Parameter Store advanced parameters for all values
+      why: Advanced parameters cost extra and aren't needed for small values.
+    - text: A DynamoDB table with client-side encryption
+      why: More code to build and maintain than a managed parameter store.
+  explanation: Standard parameters are free, and SecureString encrypts the secrets with KMS.
+
+- id: sm-replication-dr
+  domain: resilient
+  prompt: >-
+    An application is deployed in eu-west-1 with a warm standby in eu-central-1. It reads its
+    database credentials from Secrets Manager in eu-west-1. During a Regional outage, the standby
+    must still read the credentials. What should be done?
+  choices:
+    - text: Replicate the secret to eu-central-1 and have the standby read the local replica
+      correct: true
+    - text: Have the standby read the secret from eu-west-1
+      why: Fails when eu-west-1 is unavailable.
+    - text: Copy the password into the standby's environment variables
+      why: Exposes the password, and the copy goes stale after rotation.
+    - text: Store a backup of the secret in an S3 bucket in eu-central-1
+      why: A plaintext copy outside Secrets Manager, and it isn't kept in sync.
+  explanation: >-
+    Replica secrets are kept in sync with the primary, including rotations, and can be promoted to
+    standalone secrets during a disaster.
+
+- id: sm-cross-account
+  type: multi
+  prompt: >-
+    A Lambda function in account B must read a secret stored in Secrets Manager in account A. The
+    function's role already has an IAM policy that allows secretsmanager:GetSecretValue and
+    kms:Decrypt on the secret and its key. Which TWO changes are also required? (Choose TWO.)
+  choices:
+    - text: Add a resource policy to the secret that allows the role in account B
+      correct: true
+    - text: Encrypt the secret with a customer managed key whose key policy allows the role in account B
+      correct: true
+    - text: Replicate the secret to account B
+      why: Secrets replicate to other Regions, not to other accounts.
+    - text: Keep the secret encrypted with the aws/secretsmanager key
+      why: AWS managed keys can't be used by other accounts.
+    - text: Create a VPC peering connection between the accounts
+      why: Secrets Manager is reached through its API; networking isn't the issue.
+  explanation: >-
+    Cross-account access needs permission on the secret (resource policy), on the key (key policy)
+    and in the caller's account (IAM policy).
+
+- id: sm-alternating-users
+  domain: resilient
+  prompt: >-
+    After enabling rotation for a database secret, a highly available application sees a few
+    seconds of login failures each time the password changes. What should the solutions architect
+    change?
+  choices:
+    - text: Use the alternating users rotation strategy, so one valid user always exists while the other is updated
+      correct: true
+    - text: Rotate the password less often
+      why: Fewer failures, but still failures at every rotation.
+    - text: Disable rotation
+      why: Breaks the security requirement.
+    - text: Cache the password in the application forever
+      why: The cached password stops working after rotation.
+  explanation: >-
+    With alternating users, the rotation function changes the password of the user that isn't
+    current, so connections keep working throughout.
+
+- id: sm-lambda-cache
+  domain: performant
+  prompt: >-
+    A Lambda function that handles 2,000 requests per second calls Secrets Manager on every
+    invocation to read an API key. The calls add latency and cost. What should be done with the
+    LEAST code change?
+  choices:
+    - text: Add the AWS Parameters and Secrets Lambda Extension and read the secret through its local cache
+      correct: true
+    - text: Put the API key in plain text in an environment variable
+      why: Exposes the secret to anyone who can view the function's configuration.
+    - text: Increase the function's memory
+      why: Doesn't reduce the number of calls to Secrets Manager.
+    - text: Read the secret from a DynamoDB table instead
+      why: Moves the secret to a less suitable store and still makes a call per invocation.
+  explanation: >-
+    The extension caches secrets and parameters inside the execution environment and refreshes them
+    on a configurable TTL.
+
+- id: ps-public-ami
+  domain: resilient
+  prompt: >-
+    A CloudFormation template used in eight Regions hard-codes the ID of an Amazon Linux AMI in
+    each Region and often points to outdated images. How can the template always launch the latest
+    Amazon Linux image in any Region?
+  choices:
+    - text: Use a parameter of type AWS::SSM::Parameter::Value pointing to the public Systems Manager parameter for the latest Amazon Linux AMI
+      correct: true
+    - text: Use the same AMI ID in every Region
+      why: AMI IDs are different in every Region.
+    - text: Search the AMI catalog in a custom resource Lambda function
+      why: Works but is custom code to maintain.
+    - text: Copy one AMI to all Regions every month
+      why: Manual and still out of date between copies.
+  explanation: AWS publishes the latest AMI IDs as public parameters in every Region.
+
+- id: acm-private-ca
+  prompt: >-
+    Internal microservices that call each other on private host names must use mutual TLS with
+    certificates from a company-controlled authority, renewed automatically. What should be used?
+  choices:
+    - text: AWS Private CA, with private certificates issued and renewed through ACM
+      correct: true
+    - text: ACM public certificates
+      why: Public certificates can't be issued for private host names such as orders.internal.
+    - text: Self-signed certificates on each service
+      why: Every service must trust every other one manually, and nothing renews them.
+    - text: CloudHSM with certificates stored in Parameter Store
+      why: CloudHSM can protect a CA's keys, but building and renewing a PKI is up to you.
+  explanation: AWS Private CA is a managed private certificate authority; ACM can issue and renew its certificates.
+
+- id: acm-exportable
+  exam: false
+  prompt: >-
+    A web server on an EC2 instance runs NGINX without a load balancer and needs a publicly trusted
+    TLS certificate from AWS. What can the team use since June 2025?
+  choices:
+    - text: An exportable ACM public certificate, installed on the instance with its private key
+      correct: true
+    - text: A free ACM public certificate attached to the instance
+      why: Standard ACM public certificates can only be used on integrated services; their private keys can't be exported.
+    - text: An AWS Private CA certificate
+      why: Browsers don't trust private CAs.
+    - text: An IAM server certificate
+      why: A legacy store for certificates you obtained elsewhere.
+  explanation: >-
+    Exportable public certificates are paid per certificate and can be used on any server, in AWS
+    or elsewhere.
+
+- id: acm-dns-renewal
+  type: truefalse
+  exam: false
+  prompt: ACM renews a DNS-validated public certificate automatically as long as its validation CNAME record stays in place.
+  answer: true
+  explanation: Remove the record and ACM can no longer prove domain control, so renewal fails.
+
+- id: gd-crypto-mining
+  prompt: >-
+    A company wants to be alerted when instances in its accounts communicate with known
+    cryptocurrency mining pools or when credentials are used from unusual locations. It doesn't
+    want to install agents or manage log analysis. Which service should it enable?
+  choices:
+    - text: Amazon GuardDuty
+      correct: true
+    - text: Amazon Inspector
+      why: Finds vulnerabilities in software; it doesn't watch activity.
+    - text: Amazon Macie
+      why: Finds sensitive data in S3.
+    - text: AWS Config
+      why: Records configuration changes; it doesn't analyze network traffic or API activity for threats.
+  explanation: >-
+    GuardDuty analyzes CloudTrail events, VPC Flow Logs and DNS logs with threat intelligence and
+    machine learning, without agents.
+
+- id: macie-pii
+  prompt: >-
+    After a merger, a company must find which of its 3,000 S3 buckets contain personal data such as
+    names, addresses and passport numbers. What should be used?
+  choices:
+    - text: Amazon Macie with automated sensitive data discovery
+      correct: true
+    - text: Amazon GuardDuty S3 Protection
+      why: Detects suspicious access to S3, not what the objects contain.
+    - text: S3 Storage Lens
+      why: Reports usage and activity, not data content.
+    - text: Amazon Inspector
+      why: Scans software for vulnerabilities.
+  explanation: Macie uses pattern matching and machine learning to find sensitive data in S3 objects.
+
+- id: inspector-cve
+  prompt: >-
+    A security team must know, continuously, which EC2 instances and container images in Amazon
+    ECR contain software with known vulnerabilities, including CVEs published after deployment.
+    Which service should be used?
+  choices:
+    - text: Amazon Inspector
+      correct: true
+    - text: Amazon GuardDuty
+      why: Detects threats from activity; it doesn't inventory vulnerable packages.
+    - text: AWS Security Hub CSPM alone
+      why: Checks configurations against standards; it relies on Inspector for vulnerability findings.
+    - text: AWS Trusted Advisor
+      why: Gives best-practice checks, not package vulnerability scans.
+  explanation: >-
+    Inspector rescans instances, images and Lambda functions automatically when new CVEs are
+    published.
+
+- id: sechub-cis
+  prompt: >-
+    A company with 40 accounts must continuously check all of them against the CIS AWS Foundations
+    Benchmark and see the results, together with GuardDuty and Inspector findings, in one place.
+    What should it use?
+  choices:
+    - text: AWS Security Hub CSPM with the CIS standard enabled and cross-account, cross-Region aggregation
+      correct: true
+    - text: Amazon Detective
+      why: Investigates findings; it doesn't run benchmark checks.
+    - text: AWS Trusted Advisor
+      why: Doesn't implement the CIS benchmark or aggregate security findings.
+    - text: Amazon Inspector
+      why: Scans for vulnerabilities, not benchmark compliance.
+  explanation: >-
+    Security Hub CSPM runs standards checks through AWS Config and collects findings from GuardDuty,
+    Inspector, Macie and partner tools across accounts and Regions.
+
+- id: detective-root-cause
+  prompt: >-
+    GuardDuty reports that an IAM role made unusual API calls. An analyst needs to see quickly what
+    else the role and the source IP address did in the past weeks, with visualizations. What
+    should be used?
+  choices:
+    - text: Amazon Detective
+      correct: true
+    - text: Amazon Macie
+      why: Finds sensitive data in S3.
+    - text: AWS Config
+      why: Shows resource configuration history, not principals' activity.
+    - text: Amazon Inspector
+      why: Finds vulnerabilities.
+  explanation: Detective builds a behavior graph from CloudTrail, VPC Flow Logs and GuardDuty findings for investigations.
+
+- id: gd-malware-s3
+  prompt: >-
+    Customers upload files to an S3 bucket that are later processed by internal systems. The
+    company wants every new object scanned for malware, without running its own scanning servers.
+    What should it use?
+  choices:
+    - text: GuardDuty Malware Protection for S3 on the bucket
+      correct: true
+    - text: Amazon Macie
+      why: Finds sensitive data, not malware.
+    - text: Amazon Inspector
+      why: Scans software packages on instances, images and functions, not uploaded files.
+    - text: S3 Object Lock
+      why: Prevents deletion; doesn't scan content.
+  explanation: >-
+    Malware Protection for S3 scans newly uploaded objects and can tag them with the result, so
+    downstream systems process only clean files.
+
+- id: inspector-not-threats
+  type: truefalse
+  exam: false
+  prompt: Amazon Inspector alerts you when an attacker is mining cryptocurrency on one of your instances.
+  answer: false
+  explanation: That's GuardDuty. Inspector finds vulnerabilities and network exposure before they are exploited.
+
+- id: sechub-prioritize
+  exam: false
+  prompt: >-
+    A security team receives thousands of findings a week from GuardDuty, Inspector and Security
+    Hub CSPM and can't tell which matter most. Which AWS service correlates them to highlight
+    combined exposures, such as a vulnerable, internet-reachable instance with a powerful role?
+  choices:
+    - text: AWS Security Hub
+      correct: true
+    - text: Amazon Detective
+      why: Helps investigate one finding at a time.
+    - text: AWS Config
+      why: Records configurations, not threat or vulnerability findings.
+    - text: Amazon EventBridge
+      why: Routes findings; it doesn't analyze them.
+  explanation: >-
+    Security Hub (generally available since December 2025) correlates signals in near real time to
+    prioritize the risks that combine into real exposures.

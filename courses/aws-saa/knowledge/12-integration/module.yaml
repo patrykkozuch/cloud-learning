@@ -1,0 +1,7 @@
+title: Application integration
+description: Decoupling with Amazon SQS, fan-out with SNS, event routing with EventBridge, orchestration with Step Functions, APIs with API Gateway, and Amazon MQ for existing brokers.
+domain: resilient
+objectives:
+  - Decouple components with queues, topics and event buses so that failures and load spikes stay contained
+  - Choose between SQS standard and FIFO queues, SNS, EventBridge and Amazon MQ for a messaging need
+  - Orchestrate multi-step processes with Step Functions and expose them through API Gateway

@@ -1,0 +1,8 @@
+title: Exam review and architecture patterns
+description: Bring the course together. Review an architecture pillar by pillar, recognize the reference architectures that most scenarios are built on, decode requirement phrases into services, and finish with the traps, look-alike services and domain checklists that decide the last points on the exam.
+domain: secure
+objectives:
+  - Review an architecture against the four exam domains and find its weakest points
+  - Recognize the reference architectures behind most scenarios and the services each domain adds to them
+  - Map requirement phrases in a question to the services and features they point to
+  - Avoid the common distractor patterns and tell look-alike services apart

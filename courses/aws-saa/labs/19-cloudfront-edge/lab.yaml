@@ -1,0 +1,38 @@
+title: Put a static site behind CloudFront and AWS WAF
+summary: Make the site bucket private, serve it through CloudFront with an origin access control, HTTPS, edge caching and a custom 404 page, and protect it with an AWS WAF rate limit and managed rules.
+difficulty: intermediate
+mode: faded
+minutes: 35
+domain: performant
+modules: [edge]
+tags: [terraform, cloudfront, s3, oac, waf]
+objectives:
+  - Keep an S3 origin private with an origin access control and a bucket policy scoped to one distribution
+  - Redirect viewers to HTTPS and cache content at edge locations with a managed cache policy
+  - Choose a price class that matches where users are
+  - Protect a distribution with AWS WAF rate-based and managed rules
+open: [site.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The bucket is private
+    run: python "$LAB_DIR/checks/check.py" private
+  - name: CloudFront signs its requests with an origin access control
+    run: python "$LAB_DIR/checks/check.py" oac
+    hint: The REST endpoint is `aws_s3_bucket.site.bucket_regional_domain_name`. An S3 origin needs no `custom_origin_config` block.
+  - name: Only the distribution can read the objects
+    run: python "$LAB_DIR/checks/check.py" bucket-policy
+    hint: The condition is `StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.site.arn }`.
+  - name: Viewers get HTTPS and the home page
+    run: python "$LAB_DIR/checks/check.py" https
+  - name: Edge locations cache compressed files where the customers are
+    run: python "$LAB_DIR/checks/check.py" caching
+  - name: Missing pages show the 404 page
+    run: python "$LAB_DIR/checks/check.py" errors
+  - name: AWS WAF rate-limits requests and blocks common exploits
+    run: python "$LAB_DIR/checks/check.py" waf
+    hint: Rules with a `managed_rule_group_statement` take `override_action { none {} }` instead of `action`.
+hints:
+  - The bucket policy refers to the distribution's ARN while the distribution doesn't refer to the policy, so Terraform creates them in the right order.
+  - '`data "aws_cloudfront_cache_policy"` looks up a managed policy by `name`, just like the CachingDisabled one in the starter.'

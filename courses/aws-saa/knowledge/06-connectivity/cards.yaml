@@ -1,0 +1,24 @@
+- id: c-conn-peering-rules
+  front: Three rules of VPC peering?
+  back: No overlapping CIDRs, not transitive, no edge-to-edge routing (a peer cannot use your internet gateway, NAT gateway, VPN or Direct Connect).
+- id: c-conn-tgw
+  front: What can attach to a transit gateway?
+  back: VPCs, Site-to-Site VPN connections, Direct Connect gateways (transit VIF), other transit gateways (peering, also across Regions) and SD-WAN appliances (Connect attachments).
+- id: c-conn-vpn-bandwidth
+  front: Site-to-Site VPN bandwidth limits?
+  back: Two tunnels per connection, up to 1.25 Gbps each; large bandwidth tunnels up to 5 Gbps on Transit Gateway or Cloud WAN; ECMP across connections for more.
+- id: c-conn-dx-speeds
+  front: Direct Connect dedicated vs hosted speeds?
+  back: "Dedicated: 1, 10, 100 or 400 Gbps from AWS. Hosted: 50 Mbps to 25 Gbps from a Direct Connect Partner."
+- id: c-conn-vif-types
+  front: The three Direct Connect virtual interface types?
+  back: "Private VIF: to a VPC's virtual private gateway or a Direct Connect gateway. Transit VIF: to transit gateways through a Direct Connect gateway. Public VIF: to public AWS endpoints such as S3."
+- id: c-conn-dx-resiliency
+  front: High vs maximum Direct Connect resiliency?
+  back: "High: one connection at each of two DX locations. Maximum: two connections at each of two locations, on separate devices."
+- id: c-conn-resolver-endpoints
+  front: Route 53 Resolver inbound vs outbound endpoints?
+  back: "Inbound: on-premises DNS servers forward queries to these IPs to resolve AWS private names. Outbound: forwarding rules send queries for chosen domains from VPCs to on-premises DNS."
+- id: c-conn-lattice
+  front: When is Amazon VPC Lattice the answer?
+  back: Service-to-service communication across many VPCs and accounts, even with overlapping CIDRs, with IAM auth policies and HTTP routing, without managing network connectivity.

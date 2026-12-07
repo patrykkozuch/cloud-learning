@@ -1,0 +1,8 @@
+title: Multi-account governance
+description: Why serious AWS estates use many accounts, and how AWS Organizations, service control and resource control policies, Control Tower and resource sharing keep them secure and manageable.
+domain: secure
+objectives:
+  - Explain why accounts are the strongest isolation boundary and design an OU structure
+  - Use SCPs and RCPs as organization-wide guardrails, and know whom they affect
+  - Set up a governed landing zone with AWS Control Tower and its controls
+  - Share resources such as subnets and transit gateways across accounts with AWS RAM

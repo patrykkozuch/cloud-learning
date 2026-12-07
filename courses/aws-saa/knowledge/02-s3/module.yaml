@@ -1,6 +1,0 @@
-title: Amazon S3
-description: Object storage — durability, storage classes, versioning and protecting data.
-domain: resilient
-objectives:
-  - Pick a storage class from an access pattern
-  - Protect objects with versioning, encryption and Object Lock

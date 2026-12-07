@@ -1,0 +1,26 @@
+# Flashcards for the exam review module.
+
+- id: c-rev-six-architectures
+  front: Which six architectures do most exam scenarios build on?
+  back: A multi-AZ web application (CloudFront, ALB, Auto Scaling, Aurora, ElastiCache); a serverless API (API Gateway, Lambda, DynamoDB, Cognito); event-driven processing (S3 events or EventBridge, SNS fan-out, SQS, Step Functions); a data lake (Kinesis or Firehose, S3, Glue, Athena, Redshift, Lake Formation); a hybrid network (Direct Connect with VPN backup, Transit Gateway, Route 53 Resolver); a multi-account landing zone (Organizations, Control Tower, SCPs and RCPs, IAM Identity Center).
+- id: c-rev-hidden-spofs
+  front: Where do single points of failure hide in an otherwise multi-AZ design?
+  back: One NAT gateway for all AZs; one instance that runs scheduled jobs; a Single-AZ database or cache; sessions kept in instance memory; a DNS record without a health check; a synchronous call to a dependency without a queue or timeout; one Direct Connect connection without a backup.
+- id: c-rev-endpoints
+  front: Gateway endpoint or interface endpoint?
+  back: Gateway — S3 and DynamoDB only, a route table entry, free, not reachable from on-premises or other Regions. Interface (PrivateLink) — most AWS services and your own services, network interfaces with private IPs in your subnets, security groups, charged per hour and per GB, reachable over Direct Connect or VPN. S3 offers both.
+- id: c-rev-edge
+  front: CloudFront or Global Accelerator?
+  back: CloudFront — caches HTTP and HTTPS content at edge locations, with WAF, signed URLs and cookies, and origin access control. Global Accelerator — two static anycast IP addresses, TCP and UDP, routes to the nearest healthy Regional endpoint over the AWS network with fast failover, no caching.
+- id: c-rev-streaming
+  front: SQS, Kinesis Data Streams or Amazon Data Firehose?
+  back: SQS — independent tasks for a pool of workers, no ordering across messages (FIFO for groups), no replay. Kinesis Data Streams — ordered records per shard, several consumers, replay for up to 365 days. Data Firehose — managed delivery to S3, Redshift, OpenSearch and partners with buffering and format conversion, no replay.
+- id: c-rev-db-reads
+  front: Multi-AZ DB instance, Multi-AZ DB cluster or read replica?
+  back: Multi-AZ DB instance — one synchronous standby for failover, serves no reads. Multi-AZ DB cluster — a writer and two readable standbys in three AZs, faster failover. Read replica — asynchronous copy for reads, in the same or another Region, promotable for disaster recovery.
+- id: c-rev-security-services
+  front: GuardDuty, Inspector, Macie, Detective, Security Hub or Config?
+  back: GuardDuty detects threats from account, network and DNS activity. Inspector finds software vulnerabilities and network exposure in instances, container images and functions. Macie finds sensitive data in S3. Detective investigates a finding's root cause. Security Hub gathers findings and checks security standards. Config records configurations and evaluates compliance rules.
+- id: c-rev-last-week
+  front: How do you use the last week before the exam?
+  back: Take the practice exam under exam conditions; for every wrong and every guessed answer, write why the right answer wins and why yours lost; revisit the weakest domain's modules and labs; keep flashcard reviews going; retake the practice exam two days before, aiming for a comfortable margin; rest the evening before.

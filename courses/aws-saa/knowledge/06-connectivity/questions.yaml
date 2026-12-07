@@ -1,0 +1,336 @@
+- id: conn-peering-transitive
+  prompt: >-
+    VPC A is peered with VPC B, and VPC B is peered with VPC C. Applications in VPC A must now
+    reach a database in VPC C. The CIDR blocks do not overlap. What should the solutions architect do?
+  choices:
+    - text: Create a peering connection between VPC A and VPC C and add routes on both sides
+      correct: true
+    - text: Add a route in VPC A for VPC C's CIDR block that points to the A-B peering connection
+      why: Peering is not transitive; VPC B will not forward the traffic.
+    - text: Enable transitive routing on the peering connections
+      why: There is no such option.
+    - text: Place a NAT gateway in VPC B to forward traffic to VPC C
+      why: Edge-to-edge routing through a peer's gateways is not supported.
+  explanation: Each pair of VPCs that must communicate needs its own peering connection (or a transit gateway for many VPCs).
+
+- id: conn-tgw-many-vpcs
+  prompt: >-
+    A company has 60 VPCs in 12 accounts in one Region. All VPCs must reach each other and the
+    on-premises network over a Site-to-Site VPN. Which solution has the LEAST operational overhead?
+  choices:
+    - text: A transit gateway shared with all accounts through AWS RAM, with every VPC and the VPN connection attached
+      correct: true
+    - text: A full mesh of VPC peering connections, plus a VPN connection to each VPC
+      why: 1,770 peering connections and 60 VPNs are a lot to manage.
+    - text: AWS PrivateLink endpoint services in every VPC
+      why: PrivateLink exposes individual services, not full network connectivity.
+    - text: One VPC with a VPN, peered with all other VPCs
+      why: Peering is not transitive, so the other VPCs could not use the VPN.
+  explanation: Transit Gateway is the hub for many VPCs and hybrid connections, and it is shared across accounts with AWS RAM.
+
+- id: conn-dx-encryption
+  domain: secure
+  prompt: >-
+    A company uses an AWS Direct Connect connection with a private virtual interface. A new
+    compliance rule requires all traffic between the data center and the VPC to be encrypted in
+    transit. The company's port and location do not support MACsec. What should the solutions architect do?
+  choices:
+    - text: Establish an AWS Site-to-Site VPN connection that runs over the Direct Connect connection
+      correct: true
+    - text: Enable encryption on the private virtual interface
+      why: Virtual interfaces have no encryption setting.
+    - text: Nothing; Direct Connect traffic is encrypted by default
+      why: Direct Connect is private but not encrypted.
+    - text: Replace the private virtual interface with a public virtual interface
+      why: A public VIF reaches public endpoints; it does not add encryption.
+  explanation: An IPsec VPN over Direct Connect adds encryption while keeping the private path.
+
+- id: conn-vpn-backup
+  domain: resilient
+  prompt: >-
+    A company reaches its VPCs through a single AWS Direct Connect connection. It needs a backup
+    path at the LOWEST cost, and it can tolerate lower bandwidth during an outage. What should the
+    solutions architect recommend?
+  choices:
+    - text: An AWS Site-to-Site VPN connection over the internet as a backup, with BGP routing preferring Direct Connect
+      correct: true
+    - text: A second Direct Connect connection at the same location
+      why: It costs more and does not survive the loss of that location.
+    - text: A link aggregation group with two connections at the same location
+      why: A LAG adds bandwidth but shares the location's fate.
+    - text: AWS Client VPN for the data center servers
+      why: Client VPN is for individual users' devices.
+  explanation: A VPN backup is cheap and quick to set up; BGP fails over automatically when Direct Connect is down.
+
+- id: conn-dx-max-resiliency
+  domain: resilient
+  prompt: >-
+    A trading platform's connection to AWS must survive the failure of a router, a Direct Connect
+    connection or a whole Direct Connect location, without losing capacity. Which design follows
+    the AWS maximum resiliency model?
+  choices:
+    - text: Two dedicated connections at each of two Direct Connect locations, on separate devices
+      correct: true
+    - text: Four dedicated connections in a link aggregation group at one location
+      why: Losing the location loses everything.
+    - text: One dedicated connection at each of two locations
+      why: That is the high resiliency model; one connection failure halves capacity.
+    - text: One dedicated connection with a Site-to-Site VPN backup
+      why: The VPN backup has lower, less predictable capacity.
+  explanation: Maximum resiliency uses separate connections terminating on separate devices in more than one location.
+
+- id: conn-dx-gateway
+  prompt: >-
+    A company has one Direct Connect connection in Virginia. Its on-premises network must reach
+    VPCs in us-east-1 and eu-west-1 privately. What is the simplest way to do this?
+  choices:
+    - text: Create a Direct Connect gateway, associate both VPCs' virtual private gateways with it, and connect it with a private virtual interface
+      correct: true
+    - text: Order a second Direct Connect connection in Europe
+      why: Not needed; a Direct Connect gateway reaches VPCs in other Regions.
+    - text: Peer the two VPCs and route European traffic through the us-east-1 VPC
+      why: Peering does not support edge-to-edge routing to the Direct Connect connection.
+    - text: Create a public virtual interface
+      why: Public VIFs reach public AWS endpoints, not private VPC addresses.
+  explanation: A Direct Connect gateway is a global resource that connects a virtual interface to VPCs (or transit gateways) in multiple Regions.
+
+- id: conn-public-vif
+  domain: cost
+  prompt: >-
+    A data center sends large volumes of data to Amazon S3 over the internet. The company already
+    has a Direct Connect connection to its VPC and wants the S3 traffic to use it, for consistent
+    performance and lower data transfer cost. What should be configured?
+  choices:
+    - text: A public virtual interface on the Direct Connect connection
+      correct: true
+    - text: A second private virtual interface to the virtual private gateway
+      why: Private VIFs reach VPC address space, not S3's public endpoints (without an interface endpoint).
+    - text: S3 Transfer Acceleration
+      why: Acceleration uses the internet and edge locations, and costs extra.
+    - text: A gateway VPC endpoint for S3
+      why: Gateway endpoints cannot be used from on premises.
+  explanation: A public VIF reaches AWS public endpoints, such as S3, over Direct Connect. (An S3 interface endpoint over a private VIF also works.)
+
+- id: conn-vpn-throughput
+  type: multi
+  prompt: >-
+    A company's Site-to-Site VPN to a transit gateway is limited by the bandwidth of a single
+    tunnel. It needs about 8 Gbps of encrypted throughput while it waits for Direct Connect. Which
+    TWO options increase VPN bandwidth? (Choose TWO.)
+  choices:
+    - text: Use large bandwidth tunnels (up to 5 Gbps each) on the transit gateway VPN connections
+      correct: true
+    - text: Create several VPN connections to the transit gateway and enable equal-cost multi-path (ECMP) routing with BGP
+      correct: true
+    - text: Attach the VPN to a virtual private gateway with large bandwidth tunnels
+      why: Large bandwidth tunnels are not supported on virtual private gateways.
+    - text: Increase the MTU of the tunnels to 9001 bytes
+      why: VPN tunnels support an MTU of 1500 at most.
+    - text: Use AWS Client VPN instead
+      why: Client VPN connects users, not networks.
+  explanation: On Transit Gateway, tunnels can run at up to 5 Gbps and ECMP spreads traffic across multiple tunnels and connections.
+
+- id: conn-client-vpn
+  domain: secure
+  prompt: >-
+    Remote employees need secure access from their laptops to internal applications in private
+    subnets, authenticating with the corporate identity provider. Which AWS service should be used?
+  choices:
+    - text: AWS Client VPN with SAML-based authentication
+      correct: true
+    - text: AWS Site-to-Site VPN with a customer gateway for each employee
+      why: Site-to-Site VPN connects networks, not individual devices.
+    - text: AWS Direct Connect hosted connections
+      why: Direct Connect links data centers, not laptops.
+    - text: Public IP addresses on the application instances with security group allowlists
+      why: It exposes the instances to the internet.
+  explanation: Client VPN is a managed remote-access VPN for users, integrated with certificates, Active Directory or SAML.
+
+- id: conn-resolver-inbound
+  prompt: >-
+    Servers in a data center, connected through Direct Connect, must resolve records in a Route 53
+    private hosted zone associated with a VPC. What should the solutions architect configure?
+  choices:
+    - text: A Route 53 Resolver inbound endpoint in the VPC, and conditional forwarding on the on-premises DNS servers to its IP addresses
+      correct: true
+    - text: A Route 53 Resolver outbound endpoint with a forwarding rule
+      why: Outbound endpoints send queries from the VPC to other DNS servers.
+    - text: Make the hosted zone public
+      why: That would expose internal names to the internet.
+    - text: Point the on-premises servers at 169.254.169.253
+      why: That address is reachable only from inside the VPC.
+  explanation: Inbound endpoints give on-premises resolvers IP addresses in the VPC to send queries to.
+
+- id: conn-privatelink-one-service
+  domain: secure
+  prompt: >-
+    A partner's VPC in another account must call one internal API that runs behind a Network Load
+    Balancer. The partner must not be able to reach any other resource in the company's VPC. Which
+    solution meets this requirement?
+  choices:
+    - text: Publish the API as a VPC endpoint service and let the partner create an interface endpoint to it
+      correct: true
+    - text: Create a VPC peering connection and restrict access with network ACLs
+      why: Peering exposes the network; NACLs are a coarse and error-prone way to narrow it.
+    - text: Attach both VPCs to a shared transit gateway
+      why: That routes the networks together.
+    - text: Expose the API on the internet and give the partner an API key
+      why: The traffic would leave the private network.
+  explanation: PrivateLink exposes a single service, one way, without routing between the VPCs.
+
+- id: conn-lattice
+  prompt: >-
+    Dozens of microservices run in VPCs in different accounts, some with overlapping CIDR blocks.
+    Services must call each other over HTTPS, and each service must decide with IAM which callers
+    it accepts. Which solution has the LEAST operational overhead?
+  choices:
+    - text: Amazon VPC Lattice service network with auth policies
+      correct: true
+    - text: A transit gateway with route tables for each service
+      why: Overlapping CIDRs cannot be routed, and routing gives no per-service IAM authorization.
+    - text: VPC peering between every pair of VPCs
+      why: Overlaps break peering, and the mesh is unmanageable.
+    - text: A Network Load Balancer and endpoint service for every microservice
+      why: It works, but means many NLBs and endpoints to operate, and no IAM-based authorization.
+  explanation: VPC Lattice connects services across VPCs and accounts at the application layer, with IAM auth policies and no need for non-overlapping addresses.
+
+- id: conn-cloud-wan
+  prompt: >-
+    A global company runs VPCs and branch offices in eight Regions. It wants to define the whole
+    network, including segments for production and development, centrally in one policy, with AWS
+    managing the routing between Regions. Which service fits BEST?
+  choices:
+    - text: AWS Cloud WAN
+      correct: true
+    - text: VPC peering between all VPCs
+      why: Peering has no central policy or segments and does not scale.
+    - text: One transit gateway in the main Region
+      why: A transit gateway is Regional; other Regions would need their own and peering between them, configured by hand.
+    - text: AWS Direct Connect SiteLink
+      why: SiteLink connects Direct Connect locations; it does not manage a global network of VPCs.
+  explanation: Cloud WAN builds a global network from a central policy, with segments and automatic routing between Regions.
+
+- id: conn-tgw-peering
+  prompt: Two transit gateways in different Regions must exchange traffic between their attached VPCs. What connects them?
+  choices:
+    - text: A transit gateway peering attachment, with static routes in each transit gateway route table
+      correct: true
+    - text: A VPC peering connection between the transit gateways
+      why: VPC peering connects VPCs, not transit gateways.
+    - text: A Direct Connect gateway
+      why: It connects Direct Connect to VPCs or transit gateways, not transit gateways to each other.
+    - text: Route propagation between the transit gateways
+      why: Peering attachments do not propagate routes; you add static routes.
+  explanation: Inter-Region transit gateway peering uses the AWS backbone, and routes across it are static.
+
+- id: conn-tgw-blackhole
+  domain: secure
+  prompt: >-
+    A transit gateway route table is used by several spoke VPCs. The security team wants traffic
+    from these spokes to the CIDR of a quarantined VPC to be dropped at the transit gateway. What
+    should be added to the route table?
+  choices:
+    - text: A static blackhole route for the quarantined VPC's CIDR
+      correct: true
+    - text: A propagation from the quarantined VPC's attachment
+      why: That would make it reachable.
+    - text: A security group rule on the transit gateway
+      why: Transit gateways have no security groups.
+    - text: A network ACL on the transit gateway attachment
+      why: Network ACLs belong to subnets, not to the transit gateway.
+  explanation: Blackhole routes drop matching traffic in a transit gateway route table.
+
+- id: conn-sitelink
+  prompt: >-
+    A company's offices in Chicago and Frankfurt are each connected to a nearby Direct Connect
+    location. It wants traffic between the two offices to travel over the AWS backbone, without
+    going through a VPC. What should it enable?
+  choices:
+    - text: Direct Connect SiteLink on the virtual interfaces
+      correct: true
+    - text: A transit gateway in each Region with peering between them
+      why: It works, but it routes through Regions and costs more to run.
+    - text: VPC peering between VPCs in both Regions
+      why: Peering does not carry on-premises traffic between offices.
+    - text: Amazon CloudFront
+      why: CloudFront delivers content to users; it does not interconnect offices.
+  explanation: SiteLink sends traffic between Direct Connect locations directly over the AWS network.
+
+- id: conn-tgw-cost
+  domain: cost
+  prompt: >-
+    Two VPCs in the same Region exchange several terabytes per day through a transit gateway that
+    also connects 30 other VPCs. Which change reduces the data transfer cost between these two VPCs
+    the MOST?
+  choices:
+    - text: Add a VPC peering connection between the two VPCs, with more specific routes in their route tables
+      correct: true
+    - text: Add a second transit gateway for the two VPCs
+      why: It still charges per GB processed.
+    - text: Move both VPCs' traffic through a NAT gateway
+      why: NAT gateways add processing charges.
+    - text: Enable ECMP on the transit gateway
+      why: ECMP balances VPN traffic; it does not reduce charges.
+  explanation: Transit Gateway charges per GB processed; peering has no processing charge (only standard cross-AZ data transfer).
+
+- id: conn-accelerated-vpn
+  prompt: >-
+    Branch offices on several continents connect to a transit gateway in us-east-1 with
+    Site-to-Site VPN. Performance varies with internet congestion. How can the company improve
+    VPN performance with the LEAST change?
+  choices:
+    - text: Enable acceleration on the VPN connections so that traffic enters the AWS network at the nearest edge location
+      correct: true
+    - text: Replace the transit gateway with a virtual private gateway
+      why: Accelerated VPN requires a transit gateway, and nothing would improve.
+    - text: Use AWS Client VPN for the branch offices
+      why: Client VPN is for individual devices.
+    - text: Add more tunnels to each VPN connection
+      why: Each connection has exactly two tunnels.
+  explanation: Accelerated Site-to-Site VPN uses AWS Global Accelerator to carry traffic over the AWS backbone sooner.
+
+- id: conn-vpn-tunnels
+  domain: resilient
+  prompt: >-
+    During AWS maintenance on a Site-to-Site VPN, a company's connection to its VPC goes down
+    although AWS reports that one tunnel stayed up. What is the MOST likely cause?
+  choices:
+    - text: The customer gateway was configured with only one of the two tunnels
+      correct: true
+    - text: Site-to-Site VPN does not support redundancy
+      why: Every VPN connection has two tunnels for exactly this purpose.
+    - text: The virtual private gateway must be replaced with a NAT gateway
+      why: NAT gateways do not terminate VPN connections.
+    - text: The VPC's network ACL blocks the second tunnel
+      why: Tunnel endpoints on AWS's side are not in your subnets.
+  explanation: Configure both tunnels, preferably with BGP, so traffic fails over when one tunnel is under maintenance.
+
+- id: conn-hosted
+  domain: cost
+  prompt: >-
+    A company needs a private connection to AWS with about 500 Mbps of consistent bandwidth, and
+    wants to avoid paying for unused capacity. What should it order?
+  choices:
+    - text: A 500 Mbps hosted connection from an AWS Direct Connect Partner
+      correct: true
+    - text: A 1 Gbps dedicated connection from AWS
+      why: Larger than needed, and dedicated ports come only in 1, 10, 100 and 400 Gbps.
+    - text: A 10 Gbps dedicated connection shared with other companies
+      why: Dedicated connections are not shared between customers.
+    - text: Two Site-to-Site VPN connections
+      why: VPN runs over the internet, so bandwidth is not consistent.
+  explanation: Hosted connections come in capacities from 50 Mbps to 25 Gbps through partners.
+
+- id: conn-peering-overlap
+  type: truefalse
+  exam: false
+  prompt: Two VPCs with overlapping CIDR blocks can be peered as long as you only route the subnets that do not overlap.
+  answer: false
+  explanation: AWS refuses to create a peering connection between VPCs with overlapping CIDR blocks.
+
+- id: conn-attachment-association
+  type: truefalse
+  exam: false
+  prompt: A transit gateway attachment can be associated with several transit gateway route tables at once.
+  answer: false
+  explanation: An attachment is associated with exactly one route table, but it can propagate into many.

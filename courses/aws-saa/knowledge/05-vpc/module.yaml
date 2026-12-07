@@ -1,0 +1,7 @@
+title: Amazon VPC
+description: Private networks in AWS — CIDR planning, subnets and routing, NAT and VPC endpoints, security groups, network ACLs, flow logs and network firewalls.
+domain: secure
+objectives:
+  - Plan VPC and subnet address ranges and lay out public, application and data tiers across Availability Zones
+  - Give private subnets outbound internet access with NAT, and reach AWS services privately with gateway and interface endpoints
+  - Filter traffic in layers with security groups, network ACLs and AWS Network Firewall, and record it with flow logs

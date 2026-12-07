@@ -1,0 +1,441 @@
+- id: vpc-public-subnet
+  prompt: What makes a subnet in a VPC a public subnet?
+  choices:
+    - text: Its route table has a route for 0.0.0.0/0 to an internet gateway
+      correct: true
+    - text: The subnet setting that auto-assigns public IPv4 addresses is turned on
+      why: Without a route to an internet gateway, public addresses are useless.
+    - text: Its network ACL allows all inbound traffic
+      why: The default network ACL allows everything in every subnet, public or private.
+    - text: A NAT gateway has been created in it
+      why: A NAT gateway must be placed in a public subnet; it does not make the subnet public.
+  explanation: Only the route to an internet gateway distinguishes a public subnet from a private one.
+
+- id: vpc-reserved-ips
+  domain: performant
+  prompt: A team creates the subnet 10.0.4.0/28. How many IP addresses can it assign to instances and other resources?
+  choices:
+    - text: "11"
+      correct: true
+    - text: "16"
+      why: The total size of a /28; AWS reserves five of those addresses.
+    - text: "14"
+      why: Subtracts only the network and broadcast addresses; AWS reserves five in every subnet.
+    - text: "12"
+      why: AWS reserves five addresses per subnet, not four.
+  explanation: A /28 has 16 addresses, and AWS reserves 5 in every subnet (the first four and the last).
+
+- id: vpc-nat-ha
+  domain: resilient
+  prompt: >-
+    EC2 instances in private subnets in three Availability Zones reach the internet through one
+    NAT gateway in AZ a. Outbound internet access must survive the loss of any single AZ. Which
+    solution meets this requirement?
+  choices:
+    - text: Create a NAT gateway in a public subnet in each AZ, and route each AZ's private subnets to the NAT gateway in the same AZ
+      correct: true
+    - text: Add a second 0.0.0.0/0 route in the same route table that points to a NAT gateway in AZ b
+      why: A route table cannot hold two routes for the same destination.
+    - text: Enable cross-zone failover on the existing NAT gateway
+      why: There is no such setting; a zonal NAT gateway is redundant only within its AZ.
+    - text: Replace the NAT gateway with a NAT instance in an Auto Scaling group with a maximum size of one
+      why: It adds operational work and still has failover gaps while a new instance starts.
+  explanation: >-
+    Zonal NAT gateways are highly available only inside their AZ. One per AZ, with AZ-local
+    routing, removes the cross-AZ dependency (a regional NAT gateway is the other option).
+
+- id: vpc-s3-gateway-cost
+  domain: cost
+  prompt: >-
+    An analytics application in private subnets reads several terabytes per day from an S3 bucket
+    in the same Region. The traffic flows through a NAT gateway, and NAT data processing charges
+    are high. What is the MOST cost-effective solution?
+  choices:
+    - text: Create a gateway VPC endpoint for S3 and associate it with the private subnets' route tables
+      correct: true
+    - text: Create an interface VPC endpoint for S3 in each AZ
+      why: Interface endpoints charge per hour per AZ and per GB; the gateway endpoint is free.
+    - text: Enable S3 Transfer Acceleration on the bucket
+      why: Acceleration speeds up long-distance transfers and costs extra.
+    - text: Move the bucket to a different Region closer to the users
+      why: Cross-Region traffic adds data transfer charges.
+  explanation: Gateway endpoints for S3 and DynamoDB carry the traffic without NAT and without charge.
+
+- id: vpc-nacl-ephemeral
+  prompt: >-
+    A private subnet uses a custom network ACL. Its instances download software updates over HTTPS
+    through a NAT gateway. The outbound NACL rules allow TCP 443 to 0.0.0.0/0, but downloads time
+    out. Which inbound rule fixes the problem?
+  choices:
+    - text: Allow TCP 1024-65535 from 0.0.0.0/0
+      correct: true
+    - text: Allow TCP 443 from 0.0.0.0/0
+      why: The replies come from port 443 but are addressed to the instance's ephemeral port.
+    - text: No inbound rule is needed, because responses to outbound requests are allowed automatically
+      why: That is true for security groups, which are stateful, not for network ACLs.
+    - text: Allow all traffic from the NAT gateway's security group
+      why: NACL rules use CIDR blocks, and NAT gateways have no security groups.
+  explanation: NACLs are stateless, so return traffic to ephemeral ports must be allowed explicitly.
+
+- id: vpc-sg-reference
+  prompt: >-
+    Application servers in an Auto Scaling group connect to an Amazon RDS for MySQL database. The
+    database must accept connections only from the application servers, whose IP addresses change
+    as the group scales. What is the MOST secure and maintainable configuration?
+  choices:
+    - text: In the database's security group, allow TCP 3306 with the application servers' security group as the source
+      correct: true
+    - text: In the database's security group, allow TCP 3306 from the CIDR blocks of the application subnets
+      why: Any resource placed in those subnets could connect.
+    - text: Add a network ACL rule on the database subnets that allows TCP 3306 from the application servers' security group
+      why: Network ACL rules cannot reference security groups.
+    - text: Use a Lambda function that updates the database's security group with each new instance's IP address
+      why: Custom automation for something security group references do natively.
+  explanation: Referencing the source security group admits exactly the members of that group, however many there are.
+
+- id: vpc-block-ip
+  type: multi
+  prompt: >-
+    A web application behind an internet-facing Application Load Balancer receives malicious
+    requests from a small set of IP addresses. Which TWO actions block those addresses? (Choose TWO.)
+  choices:
+    - text: Add deny rules for the addresses to the network ACL of the load balancer's subnets
+      correct: true
+    - text: Create an AWS WAF web ACL with an IP set rule that blocks the addresses, and associate it with the load balancer
+      correct: true
+    - text: Add deny rules for the addresses to the load balancer's security group
+      why: Security groups support only allow rules.
+    - text: Add deny rules for the addresses to the network ACL of the instances' subnets
+      why: The instances receive traffic from the load balancer's addresses, not from the clients.
+    - text: Turn on VPC Flow Logs for the load balancer's network interfaces
+      why: Flow logs record traffic; they do not block it.
+  explanation: Only NACLs (at the subnet that sees the client address) and AWS WAF can deny specific source IPs.
+
+- id: vpc-egress-only
+  prompt: >-
+    EC2 instances in a dual-stack VPC must reach the internet over IPv6 to download updates, but
+    must not accept connections started from the internet over IPv6. What should be added to the
+    private subnets' route table?
+  choices:
+    - text: A ::/0 route to an egress-only internet gateway
+      correct: true
+    - text: A ::/0 route to an internet gateway
+      why: IPv6 addresses are public, so an internet gateway would allow inbound connections too.
+    - text: A ::/0 route to a NAT gateway
+      why: NAT gateways handle IPv4; IPv6 needs no address translation.
+    - text: A ::/0 route to a virtual private gateway
+      why: A virtual private gateway leads to a VPN or Direct Connect, not to the internet.
+  explanation: The egress-only internet gateway is the IPv6 equivalent of outbound-only NAT.
+
+- id: vpc-eip
+  domain: resilient
+  prompt: >-
+    A partner allowlists a single public IPv4 address for traffic from a company's EC2 instance. If
+    the instance fails, a replacement must take over with the same address. What should the company use?
+  choices:
+    - text: An Elastic IP address that is reassociated with the replacement instance
+      correct: true
+    - text: The auto-assigned public IPv4 address of the instance
+      why: It is released when the instance stops or terminates.
+    - text: A secondary private IP address on the instance's network interface
+      why: Private addresses are not reachable from the partner's network over the internet.
+    - text: An IPv6 address from the subnet's range
+      why: The partner allowlists an IPv4 address.
+  explanation: Elastic IP addresses belong to the account until released and can move between instances.
+
+- id: vpc-public-ipv4-cost
+  type: multi
+  domain: cost
+  prompt: >-
+    A cost review finds high charges for public IPv4 addresses in a VPC. Which TWO actions reduce
+    these charges? (Choose TWO.)
+  choices:
+    - text: Release Elastic IP addresses that are not associated with any resource
+      correct: true
+    - text: Move instances that sit behind a load balancer into private subnets without public IPv4 addresses
+      correct: true
+    - text: Turn on DNS hostnames for the VPC
+      why: DNS names do not affect address charges.
+    - text: Add a secondary IPv4 CIDR block to the VPC
+      why: Private address ranges are not charged.
+    - text: Replace security groups with network ACLs
+      why: Firewall type has nothing to do with address charges.
+  explanation: AWS charges for every public IPv4 address per hour, idle Elastic IPs included.
+
+- id: vpc-endpoint-private-dns
+  prompt: >-
+    A team creates an interface VPC endpoint for AWS Secrets Manager with private DNS enabled, but
+    applications in the VPC still resolve the service's public IP addresses. What is the MOST likely cause?
+  choices:
+    - text: The VPC's DNS hostnames or DNS support attribute is turned off
+      correct: true
+    - text: The endpoint's security group does not allow inbound TCP 443
+      why: That causes timeouts after resolution, not public DNS answers.
+    - text: The private route tables have no route to the endpoint
+      why: Interface endpoints are reached by private IP within the VPC; no route is needed.
+    - text: The endpoint policy does not allow secretsmanager:GetSecretValue
+      why: That causes access denied errors, not public DNS answers.
+  explanation: Private DNS for interface endpoints requires both enableDnsSupport and enableDnsHostnames.
+
+- id: vpc-endpoint-sg
+  prompt: >-
+    Applications resolve the private IP addresses of an interface VPC endpoint for Amazon SQS, but
+    their connections time out. What should a solutions architect check first?
+  choices:
+    - text: That the endpoint's security group allows inbound TCP 443 from the applications
+      correct: true
+    - text: That the endpoint has an Elastic IP address
+      why: Interface endpoints use private IP addresses only.
+    - text: That the private subnets' route tables contain the SQS prefix list
+      why: Prefix list routes belong to gateway endpoints, which SQS does not have.
+    - text: That a NAT gateway exists in each AZ
+      why: Endpoint traffic stays inside the VPC.
+  explanation: Interface endpoints are network interfaces with security groups; HTTPS must be allowed in.
+
+- id: vpc-endpoint-policy
+  prompt: >-
+    EC2 instances reach Amazon S3 through a gateway VPC endpoint. The security team must prevent a
+    compromised instance from uploading data to S3 buckets that the company does not own. Which
+    solution meets this requirement?
+  choices:
+    - text: Attach an endpoint policy that allows access only to the company's buckets
+      correct: true
+    - text: Add a bucket policy to each company bucket that allows access only from the endpoint
+      why: That protects the company's buckets, not the attacker's.
+    - text: Add an outbound security group rule that allows only the company's bucket names
+      why: Security groups cannot filter by bucket name.
+    - text: Turn on S3 Block Public Access on the company's buckets
+      why: It does not stop uploads to other accounts' buckets.
+  explanation: An endpoint policy limits which resources can be used through the endpoint, so data cannot leave to foreign buckets that way.
+
+- id: vpc-sourcevpce
+  prompt: >-
+    A bucket that holds build artifacts must be accessible only through a specific gateway VPC
+    endpoint. Which bucket policy statement enforces this?
+  choices:
+    - text: Deny s3:* for all principals when aws:SourceVpce is not equal to the endpoint ID
+      correct: true
+    - text: Allow s3:* for all principals when aws:SourceIp is in the VPC's CIDR block
+      why: Requests through VPC endpoints do not match aws:SourceIp, and an Allow alone does not block other paths.
+    - text: Deny s3:* for all principals when aws:SecureTransport is false
+      why: That enforces TLS, not the network path.
+    - text: Allow s3:* for the endpoint's ID as the principal
+      why: An endpoint is not a principal.
+  explanation: A Deny with StringNotEquals on aws:SourceVpce blocks every request that does not arrive through that endpoint.
+
+- id: vpc-privatelink-saas
+  prompt: >-
+    A software company must offer its API to hundreds of customers' VPCs in other AWS accounts.
+    Many customers use the same CIDR blocks, and customers must not be able to reach each other or
+    the rest of the provider's network. Which solution meets these requirements?
+  choices:
+    - text: Put the API behind a Network Load Balancer and publish it as a VPC endpoint service that customers connect to with interface endpoints
+      correct: true
+    - text: Create a VPC peering connection with every customer VPC
+      why: Peering fails with overlapping CIDRs and exposes whole networks.
+    - text: Attach every customer VPC to a shared transit gateway
+      why: Overlapping CIDRs cannot be routed, and customers would share a routing domain.
+    - text: Expose the API through an internet gateway with an IP allowlist
+      why: The traffic would cross the internet, and customers' egress addresses change.
+  explanation: AWS PrivateLink connects consumers to a service without routing between the networks, so overlapping CIDRs do not matter.
+
+- id: vpc-flow-logs-reject
+  prompt: >-
+    Connections to an application intermittently fail, and the team suspects firewall rules. They
+    need to see which connections are rejected and query the data with SQL at low cost. Which
+    solution meets these requirements?
+  choices:
+    - text: Publish VPC Flow Logs for rejected traffic to Amazon S3 and query them with Amazon Athena
+      correct: true
+    - text: Search AWS CloudTrail for rejected connections
+      why: CloudTrail records API calls, not network traffic.
+    - text: Use Traffic Mirroring to copy all packets to an analysis instance
+      why: Packet capture is far more data and work than needed.
+    - text: Install the CloudWatch agent and collect the system logs
+      why: Operating system logs do not show security group or NACL decisions.
+  explanation: Flow logs record ACCEPT and REJECT decisions; S3 plus Athena is the cheap way to query them.
+
+- id: vpc-traffic-mirroring
+  prompt: >-
+    A security team must inspect the payloads of network packets sent to a fleet of EC2 instances
+    with an intrusion detection appliance. Which AWS feature provides the packets?
+  choices:
+    - text: VPC Traffic Mirroring
+      correct: true
+    - text: VPC Flow Logs
+      why: Flow logs record metadata only, not payloads.
+    - text: Amazon GuardDuty
+      why: GuardDuty analyzes logs and events; it does not hand packets to your tools.
+    - text: AWS CloudTrail data events
+      why: They record API calls to services, not network packets.
+  explanation: Traffic Mirroring copies packets from network interfaces to a monitoring target such as an NLB or Gateway Load Balancer.
+
+- id: vpc-gwlb
+  prompt: >-
+    A company must route all traffic between its VPCs and the internet through a fleet of
+    third-party firewall appliances that it already licenses. The fleet must scale and stay highly
+    available, and the appliances must see the original packets. Which solution meets these requirements?
+  choices:
+    - text: Deploy the appliances behind a Gateway Load Balancer and route traffic through Gateway Load Balancer endpoints
+      correct: true
+    - text: Deploy the appliances behind an Application Load Balancer
+      why: An ALB terminates HTTP connections; appliances would not see the original packets.
+    - text: Replace the appliances with security groups
+      why: The company must use its third-party appliances, which do far more than security groups.
+    - text: Deploy one appliance in each public subnet and point the route tables at its network interface
+      why: Single instances are neither scaled nor highly available.
+  explanation: Gateway Load Balancer inserts virtual appliances transparently (GENEVE) and spreads traffic across healthy ones.
+
+- id: vpc-session-manager
+  prompt: >-
+    Administrators need shell access to Linux instances in private subnets. The company wants no
+    inbound ports open, no SSH keys to manage, and a log of every session. Which solution meets
+    these requirements?
+  choices:
+    - text: AWS Systems Manager Session Manager, with an instance profile that allows the SSM agent to connect
+      correct: true
+    - text: A bastion host in a public subnet that allows SSH from the office IP range
+      why: It opens port 22 and requires key management.
+    - text: EC2 Instance Connect through public IP addresses on the instances
+      why: The instances would need public addresses and an open SSH port.
+    - text: A Site-to-Site VPN, with SSH allowed from the corporate network
+      why: SSH keys and an open port remain.
+  explanation: Session Manager connects outbound from the agent, authorizes with IAM and logs sessions.
+
+- id: vpc-block-public-access
+  prompt: >-
+    A security team must guarantee that no VPC in the company's accounts can send traffic to or
+    receive traffic from the internet through internet gateways — including VPCs that already have
+    internet gateways attached. Which solution meets this requirement?
+  choices:
+    - text: Turn on VPC Block Public Access, enforced across the organization with a declarative policy
+      correct: true
+    - text: An SCP that denies ec2:CreateInternetGateway and ec2:AttachInternetGateway
+      why: It stops new internet gateways but leaves existing ones working.
+    - text: An AWS Config rule that detects internet gateways
+      why: A detective control reports; it does not block traffic.
+    - text: A network ACL on every subnet that denies 0.0.0.0/0
+      why: Account administrators could change it, and it breaks other traffic too.
+  explanation: VPC Block Public Access blocks internet gateway traffic regardless of routes, and declarative policies keep it on across accounts.
+
+- id: vpc-nat-sg
+  type: truefalse
+  exam: false
+  prompt: You can attach a security group to a NAT gateway.
+  answer: false
+  explanation: NAT gateways do not support security groups; the network ACL of their subnet applies.
+
+- id: vpc-local-route
+  type: truefalse
+  exam: false
+  prompt: You can delete the local route of a VPC route table to isolate two subnets from each other.
+  answer: false
+  explanation: The local route cannot be deleted. Isolate subnets with network ACLs and security groups.
+
+- id: vpc-sg-stateful
+  prompt: >-
+    A security group allows inbound TCP 443 from 0.0.0.0/0, and all of its outbound rules have been
+    removed. What happens to responses to HTTPS requests from clients?
+  choices:
+    - text: They are delivered, because security groups are stateful
+      correct: true
+    - text: They are dropped, because no outbound rule allows them
+      why: Responses to allowed inbound traffic are allowed automatically.
+    - text: They are delivered only if the subnet's network ACL allows outbound 443
+      why: The NACL must allow the ephemeral ports of the clients, not 443.
+    - text: They are delivered only to clients in the same VPC
+      why: Statefulness applies to every allowed connection.
+  explanation: Security groups track connections; return traffic for an allowed request is always permitted.
+
+- id: vpc-nacl-order
+  prompt: >-
+    A network ACL has inbound rule 100 that allows TCP 22 from 0.0.0.0/0 and rule 110 that denies
+    TCP 22 from 203.0.113.5/32. Can 203.0.113.5 open an SSH connection (other rules permitting)?
+  choices:
+    - text: Yes, because rule 100 matches first; the deny rule needs a lower number than the allow rule
+      correct: true
+    - text: No, because deny rules always take precedence over allow rules
+      why: That is how IAM policies work, not NACLs.
+    - text: No, because the more specific CIDR block wins
+      why: NACLs do not use longest-prefix matching; the lowest rule number wins.
+    - text: Yes, because network ACLs cannot deny traffic
+      why: NACLs support explicit deny rules.
+  explanation: NACL rules are evaluated in ascending order, and the first match decides.
+
+- id: vpc-subnet-az
+  domain: resilient
+  prompt: Which statement about VPC subnets is correct?
+  choices:
+    - text: Each subnet resides in exactly one Availability Zone
+      correct: true
+    - text: A subnet spans all Availability Zones in the Region
+      why: The VPC does; each subnet is in one AZ.
+    - text: A subnet can be stretched to a second Availability Zone for high availability
+      why: Subnets cannot span AZs; create one subnet per AZ.
+    - text: A subnet can contain resources from several VPCs
+      why: A subnet belongs to one VPC (sharing a subnet with other accounts keeps it in the same VPC).
+  explanation: High availability comes from one subnet per AZ per tier, not from stretched subnets.
+
+- id: vpc-out-of-addresses
+  domain: performant
+  prompt: >-
+    A VPC with the CIDR block 10.0.0.0/20 has run out of free IP addresses, and more application
+    subnets are needed. What should the solutions architect do with the LEAST disruption?
+  choices:
+    - text: Associate a secondary IPv4 CIDR block with the VPC and create new subnets in it
+      correct: true
+    - text: Change the VPC's primary CIDR block to 10.0.0.0/16
+      why: The primary CIDR block cannot be changed after creation.
+    - text: Resize the existing subnets to larger CIDR blocks
+      why: Subnet CIDR blocks cannot be changed either.
+    - text: Create a new VPC and migrate every workload into it
+      why: It works, but it is far more disruptive than adding a CIDR block.
+  explanation: Secondary CIDR blocks extend a VPC's address space without touching existing subnets.
+
+- id: vpc-dns-firewall
+  prompt: >-
+    Malware on compromised instances could exfiltrate data by encoding it in DNS queries to
+    attacker-controlled domains. The company wants to block DNS queries for domains on threat lists
+    for all of its VPCs. Which service meets this requirement?
+  choices:
+    - text: Amazon Route 53 Resolver DNS Firewall
+      correct: true
+    - text: Security group outbound rules that deny UDP 53
+      why: Security groups cannot deny, and instances still need DNS.
+    - text: VPC Flow Logs
+      why: Flow logs do not record queries to the Amazon DNS server, and they block nothing.
+    - text: AWS Shield Advanced
+      why: Shield protects against DDoS attacks, not DNS exfiltration.
+  explanation: DNS Firewall filters queries that go through Route 53 Resolver with managed or custom domain lists.
+
+- id: vpc-reachability
+  prompt: >-
+    Before a change window, a network engineer must prove that an EC2 instance can reach an RDS
+    database on port 5432 under the current route tables, security groups and network ACLs, without
+    sending any test traffic. Which tool should the engineer use?
+  choices:
+    - text: VPC Reachability Analyzer
+      correct: true
+    - text: VPC Flow Logs
+      why: Flow logs need real traffic.
+    - text: AWS Trusted Advisor
+      why: Trusted Advisor checks best practices, not specific paths.
+    - text: Amazon Inspector
+      why: Inspector finds vulnerabilities and network exposure, not a specific path to a database.
+  explanation: Reachability Analyzer analyzes the configuration and reports whether a path exists, and which component blocks it.
+
+- id: vpc-endpoint-hours
+  domain: cost
+  prompt: >-
+    A VPC with private subnets in three AZs needs private access to six AWS services. Which
+    statement about the cost of interface endpoints is correct?
+  choices:
+    - text: Each endpoint is billed per hour for every AZ it is deployed in, plus per GB processed
+      correct: true
+    - text: Interface endpoints are free; only gateway endpoints are billed
+      why: It is the other way round.
+    - text: Endpoints are billed per hour per VPC, whatever the number of AZs
+      why: Each AZ gets its own endpoint network interface and hourly charge.
+    - text: Endpoints are billed only for the requests that the endpoint policy denies
+      why: Charges are per hour and per GB.
+  explanation: Six services in three AZs means eighteen endpoint-hours each hour, plus data. Centralizing endpoints in a shared VPC can reduce that.

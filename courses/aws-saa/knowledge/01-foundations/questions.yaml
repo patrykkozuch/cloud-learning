@@ -1,0 +1,262 @@
+- id: fnd-az-definition
+  prompt: Which statement BEST describes an AWS Availability Zone?
+  choices:
+    - text: One or more discrete data centres with redundant power and networking, within a Region
+      correct: true
+    - text: A single data centre that hosts an entire Region
+      why: A Region has at least three AZs, and an AZ can itself contain several data centres.
+    - text: A CloudFront edge location that caches content near users
+      why: Edge locations are a separate global network for CloudFront, Route 53 and Global Accelerator.
+    - text: A group of Regions that share a single control plane
+      why: Regions are isolated from each other; AZs are inside a Region.
+  explanation: AZs are isolated failure domains inside a Region, connected by low-latency links. Spreading a workload across AZs protects it from a data-centre failure.
+
+- id: fnd-shared-rds
+  domain: secure
+  prompt: A company runs its database on Amazon RDS for PostgreSQL. Under the shared responsibility model, which task belongs to the company?
+  choices:
+    - text: Controlling which networks can reach the database with security groups
+      correct: true
+    - text: Applying operating system patches to the database host
+      why: On RDS, AWS patches the host OS during your maintenance window.
+    - text: Replacing failed storage hardware
+      why: Physical infrastructure is always AWS's responsibility.
+    - text: Installing the PostgreSQL engine binaries
+      why: RDS installs and patches the engine for you.
+  explanation: AWS operates the database host and engine; the customer configures access (security groups, database users, IAM authentication), encryption and backup settings.
+
+- id: fnd-least-ops
+  prompt: >-
+    A startup needs a relational database for a new web application. The team has no database
+    administrators and wants the LEAST operational overhead. Which option should a solutions
+    architect recommend?
+  choices:
+    - text: Amazon RDS with automated backups and Multi-AZ enabled
+      correct: true
+    - text: MySQL installed on an EC2 instance, with a cron job for backups
+      why: Works, but the team would own OS and engine patching, backups and failover.
+    - text: MySQL on two EC2 instances with replication configured by hand
+      why: Even more operational work than a single instance.
+    - text: A relational database running in containers on a self-managed Kubernetes cluster
+      why: Adds a cluster to operate on top of the database.
+  explanation: Managed services move undifferentiated work (patching, backups, failover) to AWS — the usual answer when the qualifier is LEAST operational overhead.
+
+- id: fnd-pillar-reliability
+  prompt: Which Well-Architected pillar focuses on a workload's ability to recover from failures and to meet demand?
+  choices:
+    - text: Reliability
+      correct: true
+    - text: Performance efficiency
+      why: Choosing and sizing resources well, not recovering from failures.
+    - text: Operational excellence
+      why: Running, observing and improving operations; recovering from failures and meeting demand belong to reliability.
+    - text: Sustainability
+      why: Minimizing the workload's environmental impact.
+  explanation: Reliability covers fault tolerance, recovery and scaling to demand. Performance efficiency is about choosing and sizing resources well.
+
+- id: fnd-region-choice
+  type: multi
+  prompt: >-
+    A European insurer is choosing an AWS Region for a new claims system. Customer data must stay
+    inside the EU, and most users are in Germany. Which TWO factors should decide the Region first?
+    (Choose TWO.)
+  choices:
+    - text: Data residency requirements
+      correct: true
+    - text: Network latency to the users in Germany
+      correct: true
+    - text: The number of edge locations worldwide
+      why: Edge locations serve CloudFront and DNS globally; they do not decide where data is stored.
+    - text: The Region with the lowest price anywhere in the world
+      why: Price only matters among Regions that already meet the compliance and latency needs.
+    - text: Which Region the team used for a previous project
+      why: Habit is not a requirement.
+  explanation: Compliance comes first, then latency, then service availability and price.
+
+- id: fnd-az-names
+  prompt: >-
+    Two AWS accounts in the same organization must place resources in the same physical
+    Availability Zone to keep latency between them low. How should the teams identify the zone?
+  choices:
+    - text: By its AZ ID, such as use1-az2
+      correct: true
+    - text: By its AZ name, such as us-east-1b
+      why: AZ names map to different physical zones in different accounts.
+    - text: By the CIDR block of the default subnet
+      why: Default subnet CIDRs do not identify physical zones.
+    - text: By the Region name only
+      why: A Region contains several AZs.
+  explanation: AZ IDs are consistent across accounts; AZ names are randomised per account to spread load.
+
+- id: fnd-local-zone
+  domain: performant
+  prompt: >-
+    A video-effects studio in Los Angeles renders frames on EC2 and needs single-digit-millisecond
+    latency between artists' workstations and the render instances. The nearest Region is too far
+    away. What should a solutions architect use?
+  choices:
+    - text: An AWS Local Zone in Los Angeles
+      correct: true
+    - text: Amazon CloudFront with a long cache TTL
+      why: CloudFront caches content; it does not run render instances near the artists.
+    - text: AWS Global Accelerator
+      why: Global Accelerator improves the network path to a Region but cannot beat the distance to it.
+    - text: A larger instance type in the nearest Region
+      why: More CPU does not reduce network latency.
+  explanation: Local Zones extend a Region into a metro area with a subset of services such as EC2 and EBS, for single-digit-millisecond latency to local users.
+
+- id: fnd-outposts
+  domain: performant
+  prompt: >-
+    A manufacturer must process sensor data in its factory with very low latency, and regulations
+    require the raw data to stay on site. The team wants to use the same AWS APIs and tools it uses
+    in the cloud. Which service meets these requirements?
+  choices:
+    - text: AWS Outposts
+      correct: true
+    - text: AWS Wavelength
+      why: Wavelength runs inside telecom 5G networks, not inside the factory.
+    - text: An AWS Local Zone
+      why: Local Zones are AWS-operated facilities in metro areas, not in your building.
+    - text: AWS Direct Connect to the nearest Region
+      why: A dedicated line still sends the data to the Region, which the regulation forbids.
+  explanation: Outposts installs AWS-managed infrastructure on premises, running services such as EC2, EBS and RDS with the same APIs.
+
+- id: fnd-wavelength
+  domain: performant
+  prompt: An augmented-reality game must respond to players' 5G phones with the lowest possible latency. Where should the game servers run?
+  choices:
+    - text: AWS Wavelength Zones
+      correct: true
+    - text: AWS Outposts in a data centre
+      why: Outposts bring AWS into your own data center, not into the 5G network the players use.
+    - text: CloudFront edge locations
+      why: Edge locations cache content and run lightweight functions; they don't host game servers.
+    - text: A second AWS Region
+      why: Still far from the players' mobile network.
+  explanation: Wavelength Zones embed AWS compute in telecom providers' 5G networks, so traffic from mobile devices does not leave the carrier network.
+
+- id: fnd-ebs-az
+  prompt: An EBS volume in us-east-1a must be used by an instance in us-east-1b. What should you do?
+  choices:
+    - text: Create a snapshot of the volume and create a new volume from it in us-east-1b
+      correct: true
+    - text: Attach the volume to the instance in us-east-1b directly
+      why: An EBS volume can only be attached to instances in its own Availability Zone.
+    - text: Enable cross-zone load balancing on the volume
+      why: Cross-zone load balancing is a load balancer setting.
+    - text: Move the volume with S3 Cross-Region Replication
+      why: Replication copies S3 objects, not EBS volumes.
+  explanation: EBS volumes are zonal. Snapshots are stored regionally, so a snapshot can be restored in any AZ of the Region (and copied to other Regions).
+
+- id: fnd-global-services
+  type: multi
+  prompt: Which TWO of these services are global rather than tied to a single Region? (Choose TWO.)
+  choices:
+    - text: AWS Identity and Access Management (IAM)
+      correct: true
+    - text: Amazon Route 53
+      correct: true
+    - text: Amazon EC2
+      why: Instances run in a specific AZ of a specific Region.
+    - text: Amazon DynamoDB
+      why: Tables are regional; global tables replicate between Regions you choose.
+    - text: Amazon VPC
+      why: A VPC belongs to one Region.
+  explanation: IAM, Route 53, CloudFront and Organizations are global. Most other services are regional or zonal.
+
+- id: fnd-artifact
+  domain: secure
+  prompt: An auditor asks for evidence that AWS data centres meet ISO 27001 and SOC 2 controls. Where can the company download these reports?
+  choices:
+    - text: AWS Artifact
+      correct: true
+    - text: AWS Config
+      why: Records your own resources' configurations, not AWS's audit reports.
+    - text: AWS Trusted Advisor
+      why: Recommends improvements to your account; it holds no compliance reports.
+    - text: AWS Security Hub
+      why: Checks your own resources against security standards; it doesn't hold AWS's audit reports.
+  explanation: AWS Artifact provides on-demand access to AWS's compliance reports and lets you accept agreements such as a HIPAA BAA.
+
+- id: fnd-shared-ec2
+  domain: secure
+  type: multi
+  prompt: A company runs a web application on Amazon EC2. Which TWO are the company's responsibility? (Choose TWO.)
+  choices:
+    - text: Patching the guest operating system
+      correct: true
+    - text: Configuring security groups for the instances
+      correct: true
+    - text: Maintaining the hypervisor
+      why: The virtualisation layer is AWS's responsibility.
+    - text: Physical access control to the data centre
+      why: Physical security is AWS's responsibility.
+    - text: Replacing failed network switches
+      why: Network hardware is AWS's responsibility.
+  explanation: On infrastructure services such as EC2 the customer owns everything from the guest OS upward, plus network configuration and data.
+
+- id: fnd-design-principle
+  prompt: >-
+    A retailer buys servers sized for its Black Friday peak, and they sit mostly idle for the rest
+    of the year. Which design principle would fix this on AWS?
+  choices:
+    - text: Stop guessing capacity needs — scale with demand
+      correct: true
+    - text: Test systems at production scale
+      why: Useful, but it does not address idle capacity.
+    - text: Use multiple Regions for every workload
+      why: Adds cost and does not match capacity to demand.
+    - text: Prefer larger instances to reduce the number of servers
+      why: Still sized for the peak.
+  explanation: Elastic capacity (Auto Scaling, serverless) lets you pay for what each hour actually needs.
+
+- id: fnd-cost-qualifier
+  domain: cost
+  prompt: >-
+    A question asks for the MOST cost-effective design that keeps data durable if an Availability
+    Zone is lost. One option is cheaper but stores data in a single AZ. How should you treat it?
+  choices:
+    - text: Eliminate it, because it fails the durability requirement
+      correct: true
+    - text: Choose it, because MOST cost-effective means cheapest
+      why: The qualifier only chooses between options that meet every requirement.
+    - text: Choose it if the price difference is large
+      why: Requirements are not negotiable in exam scenarios.
+    - text: Choose it and add a note about the risk
+      why: The exam has no notes; the design must meet the requirements.
+  explanation: First eliminate options that miss a requirement, then apply the qualifier to the rest.
+
+- id: fnd-exam-format
+  type: truefalse
+  exam: false
+  prompt: On the SAA-C03 exam, an unanswered question is scored the same as a wrong answer, so you should answer every question.
+  answer: true
+  explanation: There is no penalty for guessing. Flag uncertain questions and come back to them.
+
+- id: fnd-exam-scoring
+  type: truefalse
+  exam: false
+  prompt: You must reach the passing score in each of the four domains to pass SAA-C03.
+  answer: false
+  explanation: The scoring is compensatory — you need 720 overall, not a minimum per domain.
+
+- id: fnd-sustainability
+  prompt: Which choice supports BOTH the sustainability and the cost optimisation pillars?
+  choices:
+    - text: Right-sizing over-provisioned instances and moving suitable workloads to Graviton-based instances
+      correct: true
+    - text: Running a full copy of production in a second Region at all times
+      why: Doubles resource use; justified only by strict recovery requirements.
+    - text: Choosing the largest instance type to finish jobs faster
+      why: Larger is not more efficient unless the work needs it.
+    - text: Keeping development environments running overnight for convenience
+      why: Idle resources waste both energy and money.
+  explanation: Using fewer, more efficient resources lowers both the bill and the environmental footprint.
+
+- id: fnd-region-isolation
+  type: text
+  exam: false
+  prompt: Data stored in an AWS Region stays there unless you move it. What is the AWS term for the area that is isolated from all others in this way?
+  answers: [Region, AWS Region, a Region, an AWS Region]
+  explanation: Regions are isolated from each other, which is why they are the unit of data residency.

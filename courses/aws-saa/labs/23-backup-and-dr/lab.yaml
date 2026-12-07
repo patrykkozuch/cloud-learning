@@ -1,0 +1,39 @@
+title: Back up the order service and survive a Regional outage
+summary: Turn a weekly, short-lived backup into a daily AWS Backup plan with 35-day retention, encrypted vaults, cross-Region copies and tag-based selection, lock the vault against early deletion, and add point-in-time recovery to the orders table.
+difficulty: intermediate
+mode: faded
+minutes: 35
+domain: resilient
+modules: [resilience]
+tags: [terraform, aws-backup, dynamodb, kms, disaster-recovery]
+objectives:
+  - Define backup frequency and retention from the recovery point objective and compliance needs
+  - Copy backups to another Region, encrypted with that Region's keys, for disaster recovery
+  - Select resources for backup by tag so new resources are protected automatically
+  - Protect backups from deletion with AWS Backup Vault Lock
+  - Combine scheduled backups with point-in-time recovery for DynamoDB
+open: [backup.tf, tables.tf]
+checks:
+  - name: Configuration is valid
+    run: terraform validate -no-color
+    hint: Click **Init** first, then fix the errors shown.
+  - name: The vault encrypts backups with the team's own key
+    run: python "$LAB_DIR/checks/check.py" vault
+  - name: A recovery vault in us-west-2 has its own key
+    run: python "$LAB_DIR/checks/check.py" dr-vault
+    hint: Both the key and the vault need `provider = aws.dr`.
+  - name: Backups run daily, are kept 35 days and are copied to us-west-2
+    run: python "$LAB_DIR/checks/check.py" plan
+    hint: A `copy_action` block inside the rule takes the destination vault's ARN and its own `lifecycle`.
+  - name: Everything tagged backup = daily is protected, and nothing else
+    run: python "$LAB_DIR/checks/check.py" selection
+  - name: The vault is locked against early deletion
+    run: python "$LAB_DIR/checks/check.py" lock
+  - name: The orders table has point-in-time recovery
+    run: python "$LAB_DIR/checks/check.py" pitr
+  - name: A fresh backup can't be deleted
+    run: python "$LAB_DIR/checks/check.py" end-to-end
+    hint: The check starts an on-demand backup of saa-orders, then tries to delete the new recovery point. Each run adds one recovery point to the vault.
+hints:
+  - A vault lock is its own resource, `aws_backup_vault_lock_configuration`, with `min_retention_days` and `max_retention_days`.
+  - '`selection_tag` takes `type = "STRINGEQUALS"`, a `key` and a `value`; remove the `resources` list.'
